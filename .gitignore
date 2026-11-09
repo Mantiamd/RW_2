@@ -1,0 +1,13 @@
+# Arma 3 build outputs
+*.pbo
+*.bisign
+*.biprivatekey
+
+# Keys folder (signing keys)
+keys/
+
+# Temp/build files
+*.log
+*.tmp
+thumbs.db
+desktop.ini

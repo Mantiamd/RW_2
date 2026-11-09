@@ -1,0 +1,13 @@
+name = "RW";
+author = "GoonSix";
+picture = "mod.paa";
+logo = "mod.paa";
+logoOver = "mod.paa";
+logoSmall = "mod.paa";
+tooltip = "RW";
+tooltipOwned = "RW";
+overview = "RW campaign framework.";
+action = "";
+actionName = "";
+hideName = 0;
+hidePicture = 0;

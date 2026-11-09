@@ -1,0 +1,26 @@
+/*
+    Server-side init for the RW Core module. Enables the campaign system and loads the import file.
+*/
+params [["_logic", objNull, [objNull]], ["_units", [], [[]]], ["_activated", true, [true]]];
+
+if (!isServer || !_activated) exitWith { true };
+
+// A second module is almost always a copy-paste mistake; using both would load the import twice.
+if (missionNamespace getVariable ["RW_core_active", false]) exitWith {
+    ["Multiple RW Core modules placed. Only the first is used."] call RW_fnc_warn;
+    true
+};
+
+private _campaignId = _logic getVariable ["CampaignId", ""];
+if (_campaignId isEqualTo "") then {
+    ["Campaign ID is empty on the RW Core module."] call RW_fnc_warn;
+};
+
+RW_core_formatVersion = 1;
+RW_core_campaignId = _campaignId;
+RW_core_active = true;
+publicVariable "RW_core_active";
+
+[_campaignId] call RW_fnc_importLoad;
+
+true

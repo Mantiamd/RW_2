@@ -1,0 +1,73 @@
+/*
+    Reads and validates rw_import.txt from the mission folder, stores state, then runs instructions.
+    The file is parsed as pure data and never executed.
+*/
+params [["_campaignId", "", [""]]];
+
+private _fileName = "rw_import.txt";
+private _path = getMissionPath _fileName;
+
+if (!fileExists _path) exitWith {
+    [format ["Import file '%1' not found in mission folder.", _fileName]] call RW_fnc_warn;
+};
+
+private _import = [parseSimpleArray loadFile _path] call RW_fnc_pairsToHashMap;
+if (isNil "_import") exitWith {
+    [format ["Import file '%1' is not valid data.", _fileName]] call RW_fnc_warn;
+};
+
+private _header = [_import getOrDefault ["header", []]] call RW_fnc_pairsToHashMap;
+if (isNil "_header") exitWith {
+    ["Import header is missing or malformed."] call RW_fnc_warn;
+};
+
+private _type = _header getOrDefault ["type", ""];
+private _fileCampaignId = _header getOrDefault ["campaignId", ""];
+private _map = _header getOrDefault ["map", ""];
+private _cycle = _header getOrDefault ["cycle", ""];
+private _formatVersion = _header getOrDefault ["formatVersion", ""];
+
+private _errors = [];
+if !(_type isEqualTo "import") then {
+    _errors pushBack format ["Header type is '%1', expected 'import'.", _type];
+};
+if !(_fileCampaignId isEqualTo _campaignId) then {
+    _errors pushBack format ["Campaign ID is '%1', module expects '%2'.", _fileCampaignId, _campaignId];
+};
+if (!(_map isEqualType "") || {_map != worldName}) then {
+    _errors pushBack format ["Map is '%1', current map is '%2'.", _map, worldName];
+};
+if !(_cycle isEqualType 0) then {
+    _errors pushBack "Cycle number is missing.";
+};
+if !(_formatVersion isEqualTo RW_core_formatVersion) then {
+    _errors pushBack format ["Format version is '%1', supported version is %2.", _formatVersion, RW_core_formatVersion];
+};
+
+// Applying state from a mismatched file would silently corrupt the campaign, so stop here.
+if (_errors isNotEqualTo []) exitWith {
+    { [_x] call RW_fnc_warn } forEach _errors;
+};
+
+RW_core_cycle = _cycle;
+RW_core_state = _import getOrDefault ["state", []];
+
+private _instructions = _import getOrDefault ["instructions", []];
+if !(_instructions isEqualType []) exitWith {
+    ["Import instructions section is malformed."] call RW_fnc_warn;
+};
+
+private _handlers = missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap];
+{
+    private _instruction = [_x] call RW_fnc_pairsToHashMap;
+    if (isNil "_instruction") then {
+        [format ["Instruction %1 is malformed.", _forEachIndex + 1]] call RW_fnc_warn;
+    } else {
+        private _instructionType = _instruction getOrDefault ["type", ""];
+        if (_instructionType in _handlers) then {
+            [_instruction] call (_handlers get _instructionType);
+        } else {
+            [format ["Instruction type '%1' is not supported by this mission.", _instructionType]] call RW_fnc_warn;
+        };
+    };
+} forEach _instructions;
