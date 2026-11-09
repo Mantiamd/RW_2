@@ -4,14 +4,14 @@
 */
 params [["_campaignId", "", [""]]];
 
+// Mission-relative on purpose: fileExists does not resolve the absolute path from getMissionPath.
 private _fileName = "rw_import.txt";
-private _path = getMissionPath _fileName;
 
-if (!fileExists _path) exitWith {
+if (!fileExists _fileName) exitWith {
     [format ["Import file '%1' not found in mission folder.", _fileName]] call RW_fnc_warn;
 };
 
-private _import = [parseSimpleArray loadFile _path] call RW_fnc_pairsToHashMap;
+private _import = [parseSimpleArray loadFile _fileName] call RW_fnc_pairsToHashMap;
 if (isNil "_import") exitWith {
     [format ["Import file '%1' is not valid data.", _fileName]] call RW_fnc_warn;
 };
