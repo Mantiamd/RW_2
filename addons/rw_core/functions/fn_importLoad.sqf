@@ -52,6 +52,13 @@ if (_errors isNotEqualTo []) exitWith {
 RW_core_cycle = _cycle;
 RW_core_state = _import getOrDefault ["state", []];
 
+private _settings = [_import getOrDefault ["settings", []]] call RW_fnc_pairsToHashMap;
+if (isNil "_settings") then {
+    ["Import settings section is malformed."] call RW_fnc_warn;
+    _settings = createHashMap;
+};
+RW_core_settings = _settings;
+
 private _instructions = _import getOrDefault ["instructions", []];
 if !(_instructions isEqualType []) exitWith {
     ["Import instructions section is malformed."] call RW_fnc_warn;

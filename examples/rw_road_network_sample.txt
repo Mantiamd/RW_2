@@ -1,0 +1,23 @@
+[
+  ["header", [
+    ["type", "roadNetwork"],
+    ["map", "Tanoa"],
+    ["worldSize", 15360],
+    ["types", ["TRAIL", "TRACK", "ROAD", "MAIN ROAD"]],
+    ["formatVersion", 1]
+  ]],
+  ["nodes", [
+    [["id", 0], ["pos", [6781, 10234]], ["grid", "06781023"], ["kind", "junction"], ["lines", [0, 1, 2]]],
+    [["id", 1], ["pos", [7120, 10511]], ["grid", "07121051"], ["kind", "deadEnd"], ["lines", [0]]],
+    [["id", 2], ["pos", [6402, 9876]], ["grid", "06400987"], ["kind", "typeChange"], ["lines", [1]]],
+    [["id", 3], ["pos", [6950, 15301]], ["grid", "06951530"], ["kind", "mapEdge"], ["lines", [2]]]
+  ]],
+  ["lines", [
+    [["id", 0], ["type", "TRAIL"], ["pedestrian", true], ["width", 2.5], ["length", 512], ["bridge", false], ["startNode", 0], ["endNode", 1],
+      ["points", [[6781, 10234], [6842, 10301], [6990, 10388], [7120, 10511]]]],
+    [["id", 1], ["type", "TRACK"], ["pedestrian", false], ["width", 5], ["length", 588], ["bridge", false], ["startNode", 0], ["endNode", 2],
+      ["points", [[6781, 10234], [6655, 10102], [6402, 9876]]]],
+    [["id", 2], ["type", "ROAD"], ["pedestrian", false], ["width", 7], ["length", 5240], ["bridge", true], ["startNode", 0], ["endNode", 3],
+      ["points", [[6781, 10234], [6801, 12500], [6950, 15301]]]]
+  ]]
+]

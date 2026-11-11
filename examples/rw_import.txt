@@ -7,5 +7,9 @@
     ["formatVersion", 1]
   ]],
   ["state", []],
-  ["instructions", []]
+  ["instructions", []],
+  ["settings", [
+    ["playerOptions", []],
+    ["aiTweaks", []]
+  ]]
 ]

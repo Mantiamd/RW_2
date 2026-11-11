@@ -1,0 +1,53 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "Altis"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "convoy"],
+      ["id", "CV_SupplyRun"],
+      ["grid", "03561310"],
+      ["startGrid", "edge"],
+      ["poiGrid", ["09201890", "cv_supply_depot"]],
+      ["poiHalt", 120],
+      ["endGrid", "edge"],
+      ["targetSide", "east"],
+      ["vehicleClassnames", ["O_MRAP_02_hmg_F", "O_Truck_03_transport_F", "O_Truck_03_ammo_F", "O_MRAP_02_hmg_F"]],
+      ["vehicleSpacing", 40],
+      ["crewClassname", "O_crew_F"],
+      ["passengerClassnames", ["O_Soldier_F", "O_Soldier_AR_F", "O_medic_F"]],
+      ["cargoItems", ["FirstAidKit", "30Rnd_65x39_caseless_green", "B_Carryall_ocamo"]],
+      ["routeTypes", ["mainroad", "road"]],
+      ["snapRadius", 200],
+      ["behaviour", "SAFE"],
+      ["speedMode", "LIMITED"],
+      ["combatMode", "YELLOW"],
+      ["spawnMode", "timer"],
+      ["spawnDelay", 300],
+      ["repeat", true],
+      ["repeatInterval", 1800],
+      ["maxActive", 1],
+      ["triggerSide", "west"],
+      ["deleteSafeDistance", 500],
+      ["detectionThreshold", 1.5],
+      ["detectAi", false],
+      ["debug", true]
+    ],
+    [
+      ["type", "convoy"],
+      ["id", "CV_Minimal"],
+      ["grid", "0460 1190"],
+      ["endGrid", "1420 1650"],
+      ["vehicleClassnames", ["O_MRAP_02_F", "O_Truck_02_covered_F"]]
+    ]
+  ]],
+  ["settings", [
+    ["playerOptions", []],
+    ["aiTweaks", []]
+  ]]
+]

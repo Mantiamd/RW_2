@@ -1,0 +1,79 @@
+/*
+    Builds one Foot Patrol's settings from an Eden module (object) or an import instruction (hashmap).
+    Missing or invalid values use the defaults below. Returns nil, after warning, when the patrol has no
+    valid unit classnames.
+*/
+params ["_source", ["_id", "", [""]]];
+
+private _sides = ["east", "west", "independent", "civilian"];
+
+// [key, Eden variable, default, allowed values]. The default also decides the expected type.
+private _spec = [
+    ["targetSide", "TargetSide", "east", _sides],
+    ["debug", "Debug", false],
+    ["unitClassnames", "UnitClassnames", []],
+    ["minGroupSize", "MinGroupSize", 3],
+    ["maxGroupSize", "MaxGroupSize", 6],
+    ["routeMode", "RouteMode", "outAndBack", ["outAndBack", "loop"]],
+    ["routeTypes", "RouteTypes", ["trail", "track", "hidden"]],
+    ["maxRouteLength", "MaxRouteLength", 1500],
+    ["snapRadius", "SnapRadius", 100],
+    ["waypointSpacing", "WaypointSpacing", 40],
+    ["completionRadius", "CompletionRadius", 8],
+    ["endPauseMin", "EndPauseMin", 15],
+    ["endPauseMax", "EndPauseMax", 45],
+    ["behaviour", "Behaviour", "SAFE", ["CARELESS", "SAFE", "AWARE", "COMBAT", "STEALTH"]],
+    ["speedMode", "SpeedMode", "LIMITED", ["LIMITED", "NORMAL", "FULL"]],
+    ["combatMode", "CombatMode", "YELLOW", ["BLUE", "GREEN", "WHITE", "YELLOW", "RED"]],
+    ["formation", "Formation", "FILE", ["COLUMN", "STAG COLUMN", "WEDGE", "ECH LEFT", "ECH RIGHT", "VEE", "LINE", "FILE", "DIAMOND"]],
+    ["spawnMode", "SpawnMode", "trigger", ["trigger", "timer"]],
+    ["triggerSide", "TriggerSide", "west", _sides],
+    ["triggerRadius", "TriggerRadius", 500],
+    ["triggerHeight", "TriggerHeight", 20],
+    ["spawnDelay", "SpawnDelay", 0],
+    ["repeat", "Repeat", false],
+    ["repeatInterval", "RepeatInterval", 600],
+    ["maxActive", "MaxActive", 1],
+    ["detectionThreshold", "DetectionThreshold", 1.5],
+    ["detectAi", "DetectAI", false],
+    ["dynamicSimulation", "DynamicSimulation", true],
+    ["lambsReinforce", "LambsReinforce", true]
+];
+
+private _settings = [_source, _spec, format ["Foot Patrol '%1'", _id]] call RW_fnc_readSettings;
+
+private _minSize = (round (_settings get "minGroupSize")) max 1;
+_settings set ["minGroupSize", _minSize];
+_settings set ["maxGroupSize", (round (_settings get "maxGroupSize")) max _minSize];
+_settings set ["maxRouteLength", (_settings get "maxRouteLength") max 100];
+_settings set ["snapRadius", (_settings get "snapRadius") max 10];
+_settings set ["waypointSpacing", (_settings get "waypointSpacing") max 10];
+_settings set ["completionRadius", (_settings get "completionRadius") max 2];
+private _pauseMin = (_settings get "endPauseMin") max 0;
+_settings set ["endPauseMin", _pauseMin];
+_settings set ["endPauseMax", (_settings get "endPauseMax") max _pauseMin];
+_settings set ["spawnDelay", (_settings get "spawnDelay") max 0];
+_settings set ["repeatInterval", (_settings get "repeatInterval") max 0];
+_settings set ["maxActive", (round (_settings get "maxActive")) max 1];
+
+private _types = [_settings get "routeTypes", format ["Foot Patrol '%1'", _id]] call RW_fnc_rnParseTypes;
+if (_types isEqualTo []) then {
+    [format ["Foot Patrol '%1' has no valid route types, so it uses trail, track and hidden.", _id]] call RW_fnc_warn;
+    _types = ["TRAIL", "TRACK", "HIDE"];
+};
+_settings set ["routeTypes", _types];
+
+private _classes = (_settings get "unitClassnames") select {
+    private _valid = isClass (configFile >> "CfgVehicles" >> _x) && {_x isKindOf "CAManBase"};
+    if (!_valid) then {
+        [format ["Foot Patrol '%1' unit class '%2' is not an infantry class, so it is ignored.", _id, _x]] call RW_fnc_warn;
+    };
+    _valid
+};
+if (_classes isEqualTo []) exitWith {
+    [format ["Foot Patrol '%1' has no valid unit classnames, so it was skipped.", _id]] call RW_fnc_warn;
+    nil
+};
+_settings set ["unitClassnames", _classes];
+
+_settings

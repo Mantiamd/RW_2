@@ -5,8 +5,11 @@ if (!isServer) exitWith {};
 
 private _owner = remoteExecutedOwner;
 
+// The player on the server's own machine (single player, Eden preview, player-hosted MP) already has admin
+// rights and can't log in, so only remote players need the logged-in admin check.
 // 2 = logged-in admin; voted admins are intentionally excluded.
-if (admin _owner != 2) exitWith {
+private _isHost = hasInterface && {_owner in [0, clientOwner]};
+if (!_isHost && {admin _owner != 2}) exitWith {
     ["RW Core: Export requires being logged in as admin."] remoteExec ["systemChat", _owner];
 };
 
@@ -18,7 +21,7 @@ private _export = [
         ["cycle", missionNamespace getVariable ["RW_core_cycle", -1]],
         ["formatVersion", RW_core_formatVersion]
     ]],
-    ["results", missionNamespace getVariable ["RW_core_results", []]]
+    ["results", (missionNamespace getVariable ["RW_core_results", createHashMap]) toArray false]
 ];
 
 [str _export] remoteExec ["RW_fnc_exportReceive", _owner];

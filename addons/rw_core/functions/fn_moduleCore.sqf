@@ -23,4 +23,7 @@ publicVariable "RW_core_active";
 
 [_campaignId] call RW_fnc_importLoad;
 
+// Set even when the import fails, so modules waiting on settings don't hang.
+RW_core_importDone = true;
+
 true

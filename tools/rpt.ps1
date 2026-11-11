@@ -1,0 +1,89 @@
+# Summarizes an Arma 3 RPT log: script errors, engine warnings, RW Core warnings and RW Test results.
+# Defaults to the newest log in the client log folder. Pass a dedicated server's -profiles folder or a single .rpt
+# file with -Path. -ShowPass also lists passing tests.
+# Usage: powershell -ExecutionPolicy Bypass -File tools\rpt.ps1 [-Path <folder or .rpt>] [-ShowPass]
+
+param(
+    [string]$Path = (Join-Path $env:LOCALAPPDATA "Arma 3"),
+    [switch]$ShowPass
+)
+
+$ErrorActionPreference = "Stop"
+
+if (Test-Path -LiteralPath $Path -PathType Container) {
+    $file = Get-ChildItem -LiteralPath $Path -Filter *.rpt | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $file) { throw "No .rpt files in $Path" }
+} else {
+    $file = Get-Item -LiteralPath $Path
+}
+
+$lines = @(Get-Content -LiteralPath $file.FullName)
+
+function Remove-Timestamp([string]$line) { $line -replace '^\s*\d{1,2}:\d{2}:\d{2}(\.\d+)?\s', '' }
+
+function Add-Count($table, [string]$key, $detail) {
+    if ($table.Contains($key)) { $table[$key].Count++ } else { $table[$key] = [pscustomobject]@{ Count = 1; Detail = $detail } }
+}
+
+$errors = [ordered]@{}
+$engineWarnings = [ordered]@{}
+$rwWarnings = [ordered]@{}
+$testLines = New-Object System.Collections.Generic.List[string]
+$passCount = 0
+
+for ($i = 0; $i -lt $lines.Count; $i++) {
+    $line = Remove-Timestamp $lines[$i]
+
+    if ($line -like 'Error in expression*') {
+        # The quoted code in an error block can span several untimestamped lines, so scan ahead for the parts.
+        $message = $null; $position = $null; $location = $null
+        $end = [Math]::Min($i + 40, $lines.Count - 1)
+        $j = $i + 1
+        while ($j -le $end) {
+            $next = (Remove-Timestamp $lines[$j]).Trim()
+            if ($next -like 'Error in expression*') { $j--; break }
+            if (-not $position -and $next -like 'Error position:*') { $position = $next }
+            elseif (-not $message -and $next -match '^Error ') { $message = $next }
+            elseif ($next -match '^File .+, line \d+') { $location = $next; break }
+            $j++
+        }
+        $i = [Math]::Min($j, $end)
+        if (-not $message) { $message = "Error (no message)" }
+        if ($position -and $position.Length -gt 140) { $position = $position.Substring(0, 140) + "..." }
+        Add-Count $errors "$message | $location" ([pscustomobject]@{ Message = $message; Location = $location; Position = $position })
+    }
+    elseif ($line -like 'Warning Message:*') { Add-Count $engineWarnings $line $null }
+    elseif ($line -like 'RW Core:*') { Add-Count $rwWarnings $line $null }
+    elseif ($line -like 'RW Test *') {
+        if ($line -like 'RW Test PASS*') {
+            $passCount++
+            if ($ShowPass) { $testLines.Add($line) }
+        } else {
+            $testLines.Add($line)
+        }
+    }
+}
+
+Write-Host "Log: $($file.FullName)"
+Write-Host "Last written: $($file.LastWriteTime)"
+Write-Host ""
+
+Write-Host "== Script errors ($($errors.Count) unique) =="
+foreach ($entry in $errors.Values) {
+    Write-Host "[$($entry.Count)x] $($entry.Detail.Message)"
+    if ($entry.Detail.Location) { Write-Host "      $($entry.Detail.Location)" }
+    if ($entry.Detail.Position) { Write-Host "      $($entry.Detail.Position)" }
+}
+Write-Host ""
+
+Write-Host "== RW Core warnings ($($rwWarnings.Count) unique) =="
+foreach ($key in $rwWarnings.Keys) { Write-Host "[$($rwWarnings[$key].Count)x] $key" }
+Write-Host ""
+
+Write-Host "== Engine warnings ($($engineWarnings.Count) unique) =="
+foreach ($key in $engineWarnings.Keys) { Write-Host "[$($engineWarnings[$key].Count)x] $key" }
+Write-Host ""
+
+$passNote = if ($ShowPass) { "" } else { ", listed with -ShowPass" }
+Write-Host "== RW Test results ($passCount passed$passNote) =="
+foreach ($line in $testLines) { Write-Host $line }

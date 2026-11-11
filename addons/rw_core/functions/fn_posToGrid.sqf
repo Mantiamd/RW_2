@@ -1,0 +1,25 @@
+/*
+    Converts a position to an 8-digit grid string (10 m precision), e.g. "04521873".
+    Assumes the standard grid with its origin at the map corner, which is what most maps use.
+*/
+params [["_pos", [], [[]]]];
+
+private _ws = worldSize;
+
+// Some maps count northing down from the top edge. Comparing the engine's grid at two heights tells which.
+private _gridLow = mapGridPosition [_ws * 0.25, _ws * 0.25];
+private _gridHigh = mapGridPosition [_ws * 0.25, _ws * 0.75];
+private _half = floor (count _gridLow / 2);
+
+private _northing = _pos select 1;
+if (_half > 0 && {parseNumber (_gridHigh select [_half, _half]) < parseNumber (_gridLow select [_half, _half])}) then {
+    _northing = _ws - _northing;
+};
+
+private _fnc_digits = {
+    private _text = str ((floor (_this / 10)) max 0 min 9999);
+    while { count _text < 4 } do { _text = "0" + _text };
+    _text
+};
+
+((_pos select 0) call _fnc_digits) + (_northing call _fnc_digits)
