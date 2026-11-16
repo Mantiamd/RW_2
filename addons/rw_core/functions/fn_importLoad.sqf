@@ -50,6 +50,21 @@ if (_errors isNotEqualTo []) exitWith {
 };
 
 RW_core_cycle = _cycle;
+
+// Optional, so older import files still load. The export echoes both so the backend can tell which import a result
+// belongs to, and a repeated paste of the same export from a later one.
+private _fnc_headerText = {
+    params ["_key"];
+    private _value = _header getOrDefault [_key, ""];
+    if !(_value isEqualType "") then {
+        [format ["Import header '%1' must be text, so it is left empty.", _key]] call RW_fnc_warn;
+        _value = "";
+    };
+    _value
+};
+RW_core_packageId = ["packageId"] call _fnc_headerText;
+RW_core_missionId = ["missionId"] call _fnc_headerText;
+
 RW_core_state = _import getOrDefault ["state", []];
 
 private _settings = [_import getOrDefault ["settings", []]] call RW_fnc_pairsToHashMap;
