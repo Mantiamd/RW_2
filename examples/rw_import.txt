@@ -4,10 +4,7 @@
     ["campaignId", "RW_Campaign1"],
     ["map", "Altis"],
     ["cycle", 1],
-    ["formatVersion", 1],
-    ["packageId", "8f14e45f-ceea-4a7e-9d2b-3c6a1f0b7d21"],
-    ["missionId", "OP_001"],
-    ["createdAt", "2026-11-16T18:00:00Z"]
+    ["formatVersion", 1]
   ]],
   ["state", []],
   ["instructions", []],

@@ -13,23 +13,13 @@ if (!_isHost && {admin _owner != 2}) exitWith {
     ["RW Core: Export requires being logged in as admin."] remoteExec ["systemChat", _owner];
 };
 
-// Counts exports in this mission run, so the backend can order two exports taken in the same second.
-private _exportSeq = (missionNamespace getVariable ["RW_core_exportSeq", 0]) + 1;
-RW_core_exportSeq = _exportSeq;
-
 private _export = [
     ["header", [
         ["type", "export"],
         ["campaignId", missionNamespace getVariable ["RW_core_campaignId", ""]],
         ["map", worldName],
         ["cycle", missionNamespace getVariable ["RW_core_cycle", -1]],
-        ["formatVersion", RW_core_formatVersion],
-        // Echoed from the import header; empty when the import had none or did not load.
-        ["packageId", missionNamespace getVariable ["RW_core_packageId", ""]],
-        ["missionId", missionNamespace getVariable ["RW_core_missionId", ""]],
-        // [year, month, day, hour, minute, second, millisecond] UTC from the server's clock.
-        ["exportedAt", systemTimeUTC],
-        ["exportSeq", _exportSeq]
+        ["formatVersion", RW_core_formatVersion]
     ]],
     ["results", (missionNamespace getVariable ["RW_core_results", createHashMap]) toArray false]
 ];
