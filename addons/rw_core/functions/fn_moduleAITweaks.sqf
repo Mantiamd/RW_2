@@ -112,7 +112,7 @@ private _profiles = missionNamespace getVariable ["RW_aiTweaks_profiles", create
 _profiles set [_side, createHashMapFromArray [
     ["default", _default],
     ["byClass", _byClass],
-    ["debug", _logic getVariable ["Debug", false]]
+    ["debug", ([_logic, [["debug", "Debug", false]], "AI Tweaks"] call RW_fnc_readSettings) get "debug"]
 ]];
 RW_aiTweaks_profiles = _profiles;
 publicVariable "RW_aiTweaks_profiles";

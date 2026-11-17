@@ -64,6 +64,19 @@ if !(_instructions isEqualType []) exitWith {
     ["Import instructions section is malformed."] call RW_fnc_warn;
 };
 
+// Home Base has to exist before an HVT or POW, which refuses to spawn when none is registered.
+private _bases = [];
+private _rest = [];
+{
+    private _parsed = [_x] call RW_fnc_pairsToHashMap;
+    if (!isNil "_parsed" && {(_parsed getOrDefault ["type", ""]) isEqualTo "homeBase"}) then {
+        _bases pushBack _x;
+    } else {
+        _rest pushBack _x;
+    };
+} forEach _instructions;
+_instructions = _bases + _rest;
+
 private _handlers = missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap];
 {
     private _instruction = [_x] call RW_fnc_pairsToHashMap;

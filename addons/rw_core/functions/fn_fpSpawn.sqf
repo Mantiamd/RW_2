@@ -76,6 +76,7 @@ _patrol set ["groupSize", count units _group];
     }];
 } forEach units _group;
 
+[units _group, _settings, format ["Foot Patrol '%1'", _id]] call RW_fnc_intelDrop;
 [_patrol, [_group], _settings, RW_fnc_fpReport] call RW_fnc_trackContacts;
 
 if (_debug) then {

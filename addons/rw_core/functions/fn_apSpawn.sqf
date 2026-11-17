@@ -76,8 +76,13 @@ _patrol set ["groupSize", count units _group];
     }];
 } forEach units _group;
 
+[units _group, _settings, format ["Area Patrol '%1'", _id]] call RW_fnc_intelDrop;
 [_patrol, [_group], _settings, RW_fnc_apReport] call RW_fnc_trackContacts;
 
 if (_debug) then {
     diag_log format ["RW Area Patrol '%1': spawned %2 units at %3 with %4 waypoints, radius %5 m.", _id, count units _group, _center, _count, _radius];
+    [_id, [
+        ["icon", _center, "mil_dot", "ColorRed", format ["Area Patrol %1 spawned", _id]],
+        ["line", (waypoints _group) apply { waypointPosition _x }, "ColorRed"]
+    ]] call RW_fnc_dbDraw;
 };

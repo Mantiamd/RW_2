@@ -11,7 +11,7 @@ if (missionNamespace getVariable ["RW_core_active", false]) exitWith {
     true
 };
 
-private _campaignId = _logic getVariable ["CampaignId", ""];
+private _campaignId = _logic getVariable ["CampaignId", "RW_Campaign1"];
 if (_campaignId isEqualTo "") then {
     ["Campaign ID is empty on the RW Core module."] call RW_fnc_warn;
 };

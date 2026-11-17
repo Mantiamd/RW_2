@@ -6,17 +6,7 @@ params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [cre
 
 if (!isServer) exitWith {};
 
-// Results from every module share one table keyed by ID, so an ID used by a patrol or convoy would overwrite
-// that one's outcome in the export.
-private _ids = missionNamespace getVariable ["RW_waterway_ids", []];
-private _otherIds = (missionNamespace getVariable ["RW_areaPatrol_ids", []])
-    + (missionNamespace getVariable ["RW_footPatrol_ids", []])
-    + (missionNamespace getVariable ["RW_convoy_ids", []]);
-if (_id in _ids || {_id in _otherIds}) exitWith {
-    [format ["Waterway lane ID '%1' is already used by another lane, patrol or convoy, so this one was skipped.", _id]] call RW_fnc_warn;
-};
-_ids pushBack _id;
-RW_waterway_ids = _ids;
+if !([_id, "Waterway lane"] call RW_fnc_claimId) exitWith {};
 
 private _lane = createHashMapFromArray [
     ["id", _id],
@@ -52,7 +42,10 @@ if (_settings get "debug") then {
         _id, count _route, [_route select 0] call RW_fnc_posToGrid, _settings get "routeMode",
         count (_settings get "haltIndices"), _settings get "spawnMode"];
     private _drawn = if ((_settings get "routeMode") == "loop") then { _route + [_route select 0] } else { _route };
-    [_drawn, format ["RW_waterway_%1", _id], "ColorCIV", 8] call RW_fnc_rnDrawPath;
+    [_id, [
+        ["line", _drawn, "ColorCIV"],
+        ["icon", _route select 0, "mil_start", "ColorCIV", format ["Waterway %1", _id]]
+    ]] call RW_fnc_dbDraw;
 };
 
 // The spawn scheduler waits on triggers and timers, so it must run scheduled.

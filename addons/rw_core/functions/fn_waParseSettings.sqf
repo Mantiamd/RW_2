@@ -13,8 +13,15 @@ private _sides = ["east", "west", "independent", "civilian"];
 // [key, Eden variable, default, allowed values]. The default also decides the expected type.
 private _spec = [
     ["debug", "Debug", false],
-    ["boatClassnames", "BoatClassnames", ["c_boat_civil_01_f"]],
-    ["crewClassnames", "CrewClassnames", ["c_man_1"]],
+    ["boatClassnames", "BoatClassnames", [
+        "vn_c_boat_01_03", "vn_c_boat_01_04", "vn_c_boat_01_00", "vn_c_boat_01_01", "vn_c_boat_01_02",
+        "vn_c_boat_02_03", "vn_c_boat_02_04", "vn_c_boat_02_01", "vn_c_boat_02_02", "vn_c_boat_08_02",
+        "vn_c_boat_07_01"
+    ]],
+    ["crewClassnames", "CrewClassnames", [
+        "vn_c_men_22", "vn_c_men_24", "vn_c_men_26", "vn_c_men_26", "vn_c_men_28", "vn_c_men_31",
+        "vn_c_men_15", "vn_c_men_17", "vn_c_men_01", "vn_c_men_02", "vn_c_men_03", "vn_c_men_04"
+    ]],
     ["boatSpeed", "BoatSpeed", 22],
     ["routeMode", "RouteMode", "oneWay", ["oneWay", "loop"]],
     ["haltMin", "HaltMin", 30],

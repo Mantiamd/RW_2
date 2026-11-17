@@ -32,6 +32,7 @@ private _spec = [
 ];
 
 private _settings = [_source, _spec, format ["Area Patrol '%1'", _id]] call RW_fnc_readSettings;
+_settings merge ([_source, format ["Area Patrol '%1'", _id]] call RW_fnc_intelDropSettings);
 
 private _minSize = (round (_settings get "minGroupSize")) max 1;
 _settings set ["minGroupSize", _minSize];

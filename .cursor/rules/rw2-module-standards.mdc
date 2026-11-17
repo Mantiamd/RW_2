@@ -1,0 +1,130 @@
+---
+description: RW_2 standard structure for every system and objective module (file set, entry points, settings, IDs, results, logging)
+alwaysApply: true
+---
+
+# RW_2 Module Standards
+
+Every RW_2 system follows this structure so systems stay consistent with each other. Apply it to new systems and keep existing ones aligned. If a system must deviate, explain why in its header comment. Change this rule only with the user's approval.
+
+Items marked **Planned** are approved designs that do not exist yet. Do not build them unless asked; follow the stated interim pattern until they exist.
+
+RW_2 requires CBA, ACE and the SOG Prairie Fire cDLC (`requiredAddons` lists `cba_main`, the ACE components in use and `loadorder_f_vietnam`), so systems may use ACE and SOG Prairie Fire classes directly without checking that they are loaded. Add an ACE component to `requiredAddons` before depending on it.
+
+## File set
+
+A system has a unique two-letter lowercase prefix `xx` (in use: `ap`, `fp`, `cv`, `wa`, `pm`, `po`, `ai`, `rn`, `wn`, `fa`, `ds`, `cg`, `hv`, `pw`, `ps`, `sd`, `it`, `cp`, `go`, `aa`, `ph`, `ss`, `tr`, `db`, `az`, `dr`, `jp`, `sp`, `wx`, `rd`, `rf`, `hb`, `as`, `sc`, `ac`, `sb`, `es`, `mq`, `py`, `bi`, `fi`, `kc`, `ct`, `pp`, `bc`, `mi`, `sr`, `bl`) and these files in `addons/rw_core/functions/`:
+
+- `fn_module<Name>.sqf`: Eden module entry.
+- `fn_init<Name>.sqf`: `preInit = 1`; registers the import instruction with `["<type>", RW_fnc_xxInstruction] call RW_fnc_registerInstruction;`.
+- `fn_xxInstruction.sqf`: import instruction handler.
+- `fn_xxParseSettings.sqf`: returns the settings hashmap, or nil after a warning when the system can't run.
+- `fn_xxCreate.sqf`: claims the ID, builds the tracked hashmap, reports once, starts the spawn cycle.
+- `fn_xxSpawn.sqf`: spawns one instance. When called by `RW_fnc_spawnScheduler` it returns the group or `grpNull`.
+- `fn_xxReport.sqf`: the only place the system calls `RW_fnc_setResult`.
+
+Add further `xx` helpers only when a step is too large. Register everything in a `CfgFunctions` class named after the system with `file = "\rw_core\functions"`.
+
+Settings-only modules (Player Options, AI Tweaks, Smarter AA, Weather, Radio, Side Chat, Eldest Son, Psych Warfare, Player Persistence) read an import `settings` section through `RW_fnc_getSettings` instead of instructions. Smarter AA, Radio, Eldest Son, Psych Warfare and Player Persistence report. Each is mission-wide, so its result uses a fixed ID (`smarterAA`, `radio`, `eldestSon`, `psychWarfare`, `players`) claimed with `RW_fnc_claimId`. Radio has no instruction; its client init is `postInit`, because the ACRE listeners run on each player. Weather does not report. Side Chat does not report and has no instruction. Its client init is `postInit`, because the channel limits run on each player. Eldest Son has no instruction; its player and headless init is `postInit`. The `chance` value in its settings section is the carried supply chance, which the next import sends back. Its result `status` is `pending` until a round is planted on a dead soldier of the target side or in a container outside every Home Base, and then `completed`. Psych Warfare has no instruction; its player and headless init is `postInit`. The `planted` value in its settings section is the carried card count, which the next import sends back. Its result `status` is `pending` below the threshold, `active` while courage and commanding are falling, and `broken` at the floor. Player Persistence has no instruction; its client init is `postInit`, because the restore request, the `#rwwipe` command and the ACE wipe action run on each player. The `players` value in its settings section is the carried player state, which the next import sends back. A dead player's record is dropped. `#rwexport` refreshes players who are still connected before it sends the results. A logged-in admin removes one record with `#rwwipe` or the ACE action; a player who is still in the session is saved again from the life they are playing.
+
+Area Arsenal (`az`), Disable ACE Rations (`dr`), JIP (`jp`), ACE Spectator (`sp`), AI Crew (`ac`), STABO (`sb`) and Bad Civi (`bc`) are placed facilities. They take an import instruction and claim an ID, and they do not spawn or report. Bad Civi disguises synced men: they look unarmed until the trigger side comes close, then they may draw a pistol. POW, HVT, Destroy and Camp can spawn the same men at a live site, including decoys, and those men count on the parent result. Home Base (`hb`) is a placed facility too. It claims an ID and does not spawn. A synced object writes the existing intel turn-in row under the Home Base ID, and with no object it writes nothing. Ambient Sound (`as`) is a placed zone. It claims an ID and does not spawn or report. Kit Carson (`kc`) is a placed informant. It claims an ID and reports. It spawns a disarmed civilian when no unit is synced, and it can spawn a composition at that spot. There is no spawn cycle: the person and composition are placed once in Create. Each line can be bought once per mission session by anyone on the server, and that lock is not read back from the next import.
+
+Civilian Traffic (`ct`) is ambience. Random mode keeps single civilian vehicles driving inside a zone while the trigger side is there. Route mode sends single vehicles along a planned road route from a start to an end, one way or back. A vehicle that is shot, wrecked or taken is left in the world. It reports those outcomes and who killed the drivers. It does not drop intel or carry passengers.
+
+Developer tools in the `RW_Indexing` category (Road Network Export, Flat Area Tool, Water Network Export, Building Index, Field Index, Map Index, Composition Grabber) have only a module and its helpers: no instruction, ID or result. They copy their output to the clipboard, so they warn and exit on a dedicated server. Map Index runs the road, water, building, field and flat-area map scans in one pass and copies one bundle (`RW_fnc_miBundle`): a `mapIndex` header followed by each scan's export unchanged as a named section.
+
+Admin tools in the `RW_AdminTools` category (Performance Monitoring, Debug) have no instruction, ID or result. Admins reach them through a chat command and an ACE self-interaction entry that only send a request; the server checks admin status (`fn_pmRequest.sqf`, `fn_dbRequest.sqf`).
+
+## Entry points
+
+The Eden module and the import instruction must converge on the same `xxParseSettings` and `xxCreate`.
+
+```sqf
+// fn_module<Name>.sqf
+params [["_logic", objNull, [objNull]], ["_units", [], [[]]], ["_activated", true, [true]]];
+if (!isServer || !_activated) exitWith { true };
+private _pos = getPosATL _logic;
+private _id = (_logic getVariable ["<Name>Id", ""]) trim [" ", 0];
+if (_id isEqualTo "") then { _id = [_pos] call RW_fnc_posToGrid };
+private _settings = [_logic, _id] call RW_fnc_xxParseSettings;
+if (isNil "_settings") exitWith { true };
+[_id, _pos, _settings] call RW_fnc_xxCreate;
+true
+```
+
+The instruction handler requires a non-empty `id` and an 8-digit `grid` given as text (leading zeros), converts it with `RW_fnc_gridToPos`, warns and skips on failure, then calls the same parse and create. Follow `fn_fpInstruction.sqf`.
+
+## Settings
+
+- Define every setting once in a `RW_fnc_readSettings` spec: `[importKey, EdenVariable, default, allowedValues]`. Import keys are lowerCamel; Eden variables are the PascalCase attribute class names.
+- Range clamps and cross-setting checks go in `xxParseSettings` after `readSettings`.
+- Spec defaults must match the config `defaultValue`.
+- Sides are the lowercase words `east`, `west`, `independent`, `civilian`.
+- Module classes are `RW_Core_<Name>: Module_F` with `isGlobal = 0`, listed in `CfgPatches` `units[]`. Wrap each class in `#define RW_MODULE <Class>` / `#undef RW_MODULE` and build attributes with the `RW_A_*` and `RW_HEADING` macros. Tooltips and labels contain no commas or apostrophes (they are macro arguments).
+
+## IDs
+
+- IDs are unique across all systems because every result shares one table.
+- Create claims the ID first with `if !([_id, "<Name>"] call RW_fnc_claimId) exitWith {};`. Never keep per-system ID lists.
+
+## Results
+
+- Create owns a tracked hashmap; spawn code and event handlers update it and call `xxReport` after every change.
+- Report writes `[_id, [["type", "<instructionType>"], ...]]`. Field names are lowerCamel and stable because the backend reads them; renaming one is a format change.
+- Systems that spawn units report `kia`, `enemyKilled` and `contacts`, using `RW_fnc_trackContacts` and `RW_fnc_recordContact`.
+
+## Objectives
+
+Each objective type is its own system and module in the `RW_Objectives` Eden category ("RW Objectives"); the instruction type is the objective name (Destroy uses `destroy`). Follow the Destroy files (`fn_ds*.sqf`) as the reference objective.
+
+- The tracked hashmap holds `id`, `type`, `completeStatus` (the type's completed state), `status`, `progress`, `grid`, `completedBy`, `completedAt`, `detected`, `kia`, `enemyKilled`, `contacts` and `report` (the type's Report function).
+- Report starts with `[_objective] call RW_fnc_objectiveResult`, which returns the shared result core (`type`, `status`, `progress` as `[done, required]`, `grid`, `completedBy`, `completedAt`, `detected`, `kia`, `enemyKilled`, `contacts`) and moves `spawned` to `engaged`; type-specific fields are appended after it.
+- `status` is `pending`, `spawned`, `engaged`, the type's completed state (`destroyed` for Destroy), or `failed`.
+- The import accepts the same `status` values the export writes, so the backend can carry state into the next cycle. An objective imported with its completed state spawns in that state and does not re-arm.
+- Completion goes only through `[_objective, _completedBy] call RW_fnc_objectiveComplete`. Pass `true` as a third value to keep the progress the type set, when it can complete without every part done.
+- Objective sites spawn through `RW_fnc_objectiveSite` (ground clearing, composition, freeze, damage protection).
+- Decoy sites (the objective's composition and defenders without the objective) are read by `RW_fnc_objectiveDecoys`. The objective owns them, spawns each with its own `RW_fnc_spawnScheduler`, and counts their defenders in its own results.
+- People an objective must bring out alive (HVT, POW) share one engine: `RW_fnc_objectivePerson` validates each person (class, name, face, speaker, loadout), and `RW_fnc_objectiveCaptive` spawns them unarmed (no guns or throwables; magazines, binoculars and rangefinders stay) and unable to walk or fight, optionally handcuffed, and calls the type's state handler as they become `free`, `restrained`, `extracted` (handcuffed inside a Home Base turn-in cylinder) or `dead`. The type's handler turns those states into its own status, progress and fields. Identity reaches every machine through `RW_fnc_objectiveIdentity`.
+- Defenders come only from `RW_fnc_objectiveGarrison` (sentries and patrols), with their settings read by `RW_fnc_objectiveGarrisonSettings` and merged into the type's settings. The Eden attributes are the `RW_OBJ_DEFENDERS` macro. The sentry group and each patrol group roll a spawn chance (`sentryChance`, `patrolChance`, percent, default 100). Patrols use `patrolClassnames`, falling back to `defenderClassnames` when empty, and each walks its own radius between `patrolRadius` and `patrolRadiusMax`. An objective that wants a patrol radius range by default passes the maximum as the fourth `RW_fnc_objectiveGarrisonSettings` value and uses `RW_OBJ_DEFENDERS_DEF(classes, max)` with the same number. Outer patrols (`outerPatrolCount`, `outerPatrolChance`, `outerPatrolRadius` 200, `outerPatrolRadiusMax` 400) walk a wider band with the patrol classnames and sizes; the count defaults to 0, and an objective that wants them by default passes the count as the fifth value and uses `RW_OBJ_DEFENDERS_OUTER(classes, max, count)` with the same numbers.
+- Brightlight (`bl`) is a downed aircrew rescue. Its crash type (`f100`, `f4`, `a1`, `uh1`) supplies the wreck, the pilot class and whether an empty ejector seat falls under a parachute (jets only, `RW_fnc_blSeat`). Its pilot does not use `RW_fnc_objectiveCaptive`, because he must crawl away from defender-side AI; `RW_fnc_blPilot` spawns him and copies the captive extraction (handcuffed inside a Home Base turn-in cylinder). Its completed state is `rescued`.
+- An objective spawns once: its parser fixes `repeat` false and `maxActive` 1 for `RW_fnc_spawnScheduler`.
+- Smell hints: the parser merges `[_source, _label, _defaultMessages] call RW_fnc_objectiveSmellSettings` (`smellHints`, `smellRadius` default 100, `smellMessages` falling back to the type's own messages), the module adds `RW_OBJ_SMELL(100)`, and spawn code calls `[_pos, _settings, _objective] call RW_fnc_objectiveSmell` once per site (decoys included) when the site spawns not yet complete. Each player of the trigger side below the trigger height gets one hint per site; the hints stop when the objective completes or fails. Soil Sample starts it from Create and has a trigger side and height only for smell. Camp uses the same helpers with a 150 m radius.
+
+## Intel
+
+- Every system that spawns enemy AI can give its units intel. Its parser merges `[_source, _label] call RW_fnc_intelDropSettings` (`intelChance` as a percent, `intelCarriers` where empty means every unit the system spawns, `intelItems` as item or magazine classnames repeated for weight), and its module adds the `RW_INTEL_DROPS` attributes.
+- Spawn code calls `[_units, _settings, _label] call RW_fnc_intelDrop` once per spawn, next to `RW_fnc_trackContacts`. Each carrier is rolled once and gets at most one item. Objective defenders get it through `RW_fnc_objectiveGarrison`; POW prisoners carry no intel, only their defenders do.
+- Intel Turn-In (`it`) is the only place intel is handed in. It accepts every class any system's intel settings can drop and reports each turn-in; the backend decides what intel is worth.
+- Objectives completed by handing in an item do it through Intel Turn-In, not their own turn-in action. Photograph (`ph`) and Soil Sample (`ss`) do: `RW_fnc_itTurnIn` calls `RW_fnc_phTurnIn` and `RW_fnc_ssTurnIn` before removing the player's intel. They credit each objective whose item (a film roll or full can, matched by magazine ID through `RW_fnc_phFilmIds`) the player carries and return `[objective ID, class]` pairs; those items are reported under `photographs` and `soilSamples` instead of `items`. Items for an objective that is already complete are not claimed and count as intel. SR71 Blackbox Recovery (`sr`) does too: `RW_fnc_srTurnIn` credits each MADAR blackbox to the oldest unfinished SR71 objective whose blackbox has been picked up, matched by class rather than magazine ID so a dropped blackbox still counts, and those are reported under `blackboxes`. Its built-in SR-71 wreck spawns when its composition is empty.
+- Soil Sample spawns nothing (no site, defenders or spawn cycle), so it has no `ssSpawn` and its `kia`, `enemyKilled` and `contacts` stay 0.
+
+## Compositions
+
+- Composition data is a list of `[classname, [x, y, z], direction, isTarget]` entries; `isTarget` is optional. `BIS_fnc_objectsGrabber` output (six or more values per entry) is also accepted; only its first three values are used and its entries cannot mark the target. Offsets are meters from the centre with the composition facing north, z is height above ground, and the whole composition turns with the objective's direction.
+- The backend owns the composition library and sends each objective's composition inline in its import instruction (`composition` key). Eden modules take the same data as text in a paste field (`Composition`, `EditMulti5`).
+- Container contents (Convoy cargo, objective target inventory) are a classname list, repeated for quantity, checked with `RW_fnc_parseCargo` and applied with `RW_fnc_fillCargo`.
+- Capture compositions with the Composition Grabber module (`RW_fnc_cgGrab`), which writes the RW layout with the target marked.
+- Validate with `RW_fnc_parseComposition` (accepts the list or its text) and spawn with `RW_fnc_spawnComposition`.
+- The target is identified by classname: an entry marked `true` (RW layout only) wins, otherwise the first entry of the target class, otherwise the target spawns alone at the centre with a warning.
+
+## Logging
+
+- Problems a mission maker must fix: `RW_fnc_warn`, naming the system and ID and stating the outcome, for example `"Foot Patrol '%1' has no valid unit classnames, so it was skipped."`.
+- Debug output only when `_settings get "debug"`: `diag_log format ["RW <System> '%1': ...", _id]`.
+
+## Debug
+
+- One `Debug` setting per system (`["debug", "Debug", false]`, Eden label `Debug`) turns on both its RPT log and its map markers. A placed Debug module (`RW_Core_Debug`) turns every system's `debug` on: `RW_fnc_readSettings` forces any `debug` key true when the mission has one. Read `debug` only through `RW_fnc_readSettings`.
+- Map markers go only through `[_owner, _markers] call RW_fnc_dbDraw` on the server, never `createMarker`. It replaces everything `_owner` (usually the system ID) has drawn; an empty list removes it. Markers are `["icon", pos, type, color, text, dir, size]`, `["circle", pos, radius, color]` or `["line", [pos, ...], color]`.
+- The server keeps every owner's markers and sends them only to admins who turned them on with `#rwdebug` or the ACE menu (`RW_fnc_dbRequest`), as local markers, so players never see them. Single player shows them automatically.
+- Draw static markers (site, route, zone) once in Create, and redraw when the state they show changes. Live markers (moving groups, trails) refresh on an interval no faster than the system already updates, and clear when the thing they follow is gone.
+- `RW_fnc_spawnScheduler` draws an armed trigger's radius itself, so systems don't draw their trigger.
+- Objectives: Create sets `debugDraw` to `[_pos, _settings]` on the tracked hashmap when `debug` is on, before its first report. `RW_fnc_objectiveResult` then calls `RW_fnc_objectiveDebug` on every report, which draws the site coloured by status with its decoys, smell radius, sample area and fire target.
+
+## New system checklist
+
+- Config class, `CfgPatches` `units[]` and `CfgFunctions` entries.
+- `fn_init<Name>.sqf` registers the instruction.
+- An example import in `examples/rw_import_<type>.txt`.
+- Tests in `tests/` for pure functions (parsers, maths), run through `tests/run.sqf`.
+- Check the RPT with the `check-rpt` skill after the first in-game test.

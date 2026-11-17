@@ -6,13 +6,7 @@ params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [cre
 
 if (!isServer) exitWith {};
 
-// Results are keyed by ID, so a duplicate would overwrite another patrol's outcome in the export.
-private _ids = missionNamespace getVariable ["RW_areaPatrol_ids", []];
-if (_id in _ids) exitWith {
-    [format ["Area Patrol ID '%1' is used more than once. Only the first is created.", _id]] call RW_fnc_warn;
-};
-_ids pushBack _id;
-RW_areaPatrol_ids = _ids;
+if !([_id, "Area Patrol"] call RW_fnc_claimId) exitWith {};
 
 if (surfaceIsWater _pos) exitWith {
     [format ["Area Patrol '%1' is placed on water, so it was skipped.", _id]] call RW_fnc_warn;
@@ -41,4 +35,10 @@ _trigger setVariable ["RW_areaPatrol", [_patrol, _settings]];
 
 if (_settings get "debug") then {
     diag_log format ["RW Area Patrol '%1': trigger created at %2 (grid %3) for side %4, radius %5 m.", _id, _pos, [_pos] call RW_fnc_posToGrid, _triggerSide, _radius];
+    // RW_fnc_apSpawn replaces these with the patrol route once the trigger fires.
+    [_id, [
+        ["icon", _pos, "mil_dot", "ColorRed", format ["Area Patrol %1", _id]],
+        ["circle", _pos, _settings get "patrolRadius", "ColorRed"],
+        ["circle", _pos, _radius, "ColorOrange"]
+    ]] call RW_fnc_dbDraw;
 };

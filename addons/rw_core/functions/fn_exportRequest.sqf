@@ -13,6 +13,11 @@ if (!_isHost && {admin _owner != 2}) exitWith {
     ["RW Core: Export requires being logged in as admin."] remoteExec ["systemChat", _owner];
 };
 
+// Connected players are snapshotted here, not on a timer. Anyone who already left keeps the record taken at disconnect.
+if (missionNamespace getVariable ["RW_pp_ready", false]) then {
+    [] call RW_fnc_ppCapture;
+};
+
 private _export = [
     ["header", [
         ["type", "export"],

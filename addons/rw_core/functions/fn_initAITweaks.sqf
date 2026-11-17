@@ -17,6 +17,8 @@ if ((entities "RW_Core_AITweaks") isEqualTo []) exitWith {};
 ["CAManBase", "Local", {
     params ["_unit", "_isLocal"];
     if (!_isLocal) exitWith {};
+    // AI Crew keeps its own skills and cannot be damaged. Applying a profile here would undo both.
+    if (_unit getVariable ["RW_ac_crew", false]) exitWith {};
     _unit setVariable ["RW_aiTweaks_applied", false];
     [_unit] call RW_fnc_aiConfigureUnit;
 }] call CBA_fnc_addClassEventHandler;

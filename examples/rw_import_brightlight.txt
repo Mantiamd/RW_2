@@ -1,0 +1,55 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "homeBase"],
+      ["id", "HUB_Base"],
+      ["grid", "05260606"],
+      ["turnInRadius", 50],
+      ["exclusionRadius", 500],
+      ["height", 50]
+    ],
+    [
+      ["type", "brightlight"],
+      ["id", "L11_BL_Phantom"],
+      ["grid", "05610626"],
+      ["direction", 45],
+      ["crashType", "f4"],
+      ["pilotName", "Capt. Hal Mercer"],
+      ["seatMinDistance", 100],
+      ["seatMaxDistance", 300],
+      ["pilotMinDistance", 50],
+      ["pilotMaxDistance", 100],
+      ["evadeRadius", 50],
+      ["spawnMode", "timer"],
+      ["spawnDelay", 0],
+      ["triggerSide", "west"],
+      ["defenderSide", "east"],
+      ["defenderClassnames", ["vn_o_men_nva_01", "vn_o_men_nva_02"]],
+      ["sentryChance", 50],
+      ["patrolChance", 50],
+      ["patrolRadius", 100],
+      ["outerPatrolCount", 1],
+      ["outerPatrolChance", 100],
+      ["outerPatrolRadius", 200],
+      ["outerPatrolRadiusMax", 400],
+      ["intelChance", 25],
+      ["debug", true]
+    ],
+    [
+      ["type", "brightlight"],
+      ["id", "L11_BL_Slick"],
+      ["grid", "05900650"],
+      ["crashType", "uh1"],
+      ["debug", true]
+    ]
+  ]],
+  ["settings", []]
+]

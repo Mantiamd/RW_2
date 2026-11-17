@@ -1,25 +1,37 @@
 # Summarizes an Arma 3 RPT log: script errors, engine warnings, RW Core warnings and RW Test results.
-# Defaults to the newest log in the client log folder. Pass a dedicated server's -profiles folder or a single .rpt
-# file with -Path. -ShowPass also lists passing tests.
+# Defaults to the newest log in the default client log folder or the launcher's "Other Profiles" folder (used when
+# the game starts with -profiles). Pass a dedicated server's -profiles folder or a single .rpt file with -Path.
+# -ShowPass also lists passing tests.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\rpt.ps1 [-Path <folder or .rpt>] [-ShowPass]
 
 param(
-    [string]$Path = (Join-Path $env:LOCALAPPDATA "Arma 3"),
+    [string]$Path = "",
     [switch]$ShowPass
 )
 
 $ErrorActionPreference = "Stop"
 
-if (Test-Path -LiteralPath $Path -PathType Container) {
-    $file = Get-ChildItem -LiteralPath $Path -Filter *.rpt | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $file) { throw "No .rpt files in $Path" }
+$folders = if ($Path -eq "") {
+    @((Join-Path $env:LOCALAPPDATA "Arma 3"), (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Arma 3 - Other Profiles"))
+} elseif (Test-Path -LiteralPath $Path -PathType Container) {
+    @($Path)
+} else {
+    @()
+}
+
+if ($folders.Count -gt 0) {
+    $file = $folders | Where-Object { Test-Path -LiteralPath $_ } |
+        ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter *.rpt } |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $file) { throw "No .rpt files in $($folders -join ' or ')" }
 } else {
     $file = Get-Item -LiteralPath $Path
 }
 
 $lines = @(Get-Content -LiteralPath $file.FullName)
 
-function Remove-Timestamp([string]$line) { $line -replace '^\s*\d{1,2}:\d{2}:\d{2}(\.\d+)?\s', '' }
+# diag_log of a string writes it wrapped in double quotes, so those are stripped too.
+function Remove-Timestamp([string]$line) { ($line -replace '^\s*\d{1,2}:\d{2}:\d{2}(\.\d+)?\s', '') -replace '^"(.*)"$', '$1' }
 
 function Add-Count($table, [string]$key, $detail) {
     if ($table.Contains($key)) { $table[$key].Count++ } else { $table[$key] = [pscustomobject]@{ Count = 1; Detail = $detail } }

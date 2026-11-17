@@ -9,6 +9,7 @@
     _label names the owner in warnings, for example "Convoy 'C1'".
 
     Range limits and cross-setting checks are left to the caller, because they differ per system.
+    A "debug" setting is always true when the mission has a Debug module.
 */
 params ["_source", "_spec", ["_label", "", [""]]];
 
@@ -49,6 +50,13 @@ private _settings = createHashMap;
         } else {
             _value = _allowed select _index;
         };
+    };
+
+    // A placed Debug module turns every system's debug on. Checking for the module here, rather than having it set a
+    // flag, works whichever order the modules run in.
+    if (_key == "debug") then {
+        if (isNil "RW_debug_all") then { RW_debug_all = (entities "RW_Core_Debug") isNotEqualTo [] };
+        if (RW_debug_all) then { _value = true };
     };
 
     _settings set [_key, _value];

@@ -117,22 +117,7 @@ private _passengers = [];
 private _cargo = _settings get "cargoItems";
 if (_cargo isNotEqualTo []) then {
     // Every vehicle starts empty so the listed items are the only cargo anywhere in the convoy.
-    {
-        clearItemCargoGlobal _x;
-        clearWeaponCargoGlobal _x;
-        clearMagazineCargoGlobal _x;
-        clearBackpackCargoGlobal _x;
-    } forEach _vehicles;
-    {
-        _x params ["_item", "_kind"];
-        private _vehicle = selectRandom _vehicles;
-        switch (_kind) do {
-            case "weapon": { _vehicle addWeaponCargoGlobal [_item, 1] };
-            case "magazine": { _vehicle addMagazineCargoGlobal [_item, 1] };
-            case "backpack": { _vehicle addBackpackCargoGlobal [_item, 1] };
-            default { _vehicle addItemCargoGlobal [_item, 1] };
-        };
-    } forEach _cargo;
+    [_vehicles, _cargo] call RW_fnc_fillCargo;
 };
 
 private _halt = _settings get "poiHalt";
@@ -161,6 +146,7 @@ _convoy set ["spawnCount", (_convoy get "spawnCount") + 1];
     }];
 } forEach (_vehicles + units _group + _passengers);
 
+[units _group + _passengers, _settings, format ["Convoy '%1'", _id]] call RW_fnc_intelDrop;
 [_convoy, [_group] + _passengerGroups, _settings, RW_fnc_cvReport] call RW_fnc_trackContacts;
 
 [_convoy, _settings, _group, _vehicles, _passengerGroups] call RW_fnc_cvMonitor;

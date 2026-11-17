@@ -1,6 +1,7 @@
 /*
-    Debug only: draws a path on this machine's map as solid lines. Markers are local so debug drawing never
-    reaches other players; on a dedicated server nothing is drawn and the RPT log is the debug output.
+    Draws a path on this machine's map as solid lines, for the indexing tools, which run on a player's machine.
+    Markers are local so the drawing never reaches other players. System debug markers use RW_fnc_dbDraw instead,
+    which also works on a dedicated server.
 */
 params [["_points", [], [[]]], ["_prefix", "", [""]], ["_color", "ColorRed", [""]], ["_width", 8, [0]]];
 

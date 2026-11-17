@@ -13,6 +13,9 @@ if (-not $toolsKey) { throw "Arma 3 Tools install not found in the registry. Run
 $builder = Join-Path $toolsKey.path "AddonBuilder\AddonBuilder.exe"
 
 if (-not (Test-Path $builder)) { throw "Addon Builder not found at $builder" }
+if (-not (Get-Process steam -ErrorAction SilentlyContinue)) {
+    throw "Steam is not running. Addon Builder needs Steam to find Arma 3 Tools, so start Steam and try again."
+}
 
 if (Test-Path $out) {
     # Fails if Arma or the launcher holds a lock on a PBO; stop rather than ship a partial build.
@@ -30,6 +33,8 @@ foreach ($addon in Get-ChildItem "$root\addons" -Directory) {
     $argLine = "`"$($addon.FullName)`" `"$out\addons`" -clear -packonly -prefix=$prefix"
     $proc = Start-Process -FilePath $builder -ArgumentList $argLine -Wait -PassThru -NoNewWindow
     if ($proc.ExitCode -ne 0) { throw "Addon Builder failed on $($addon.Name) (exit code $($proc.ExitCode))" }
+    $pbo = Join-Path "$out\addons" "$($addon.Name).pbo"
+    if (-not (Test-Path $pbo)) { throw "Addon Builder did not write $pbo" }
 }
 
 Copy-Item "$root\mod.cpp" $out

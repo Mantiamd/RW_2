@@ -1,0 +1,43 @@
+/*
+    Strips one man, puts him in his own group of the unit side, and attaches a server-local trigger.
+    The hold (no walk, forced stance, no weapon) is applied where he is local. The trigger stays on the server
+    and calls RW_fnc_bcTry when the trigger side is present. Server only.
+*/
+params [["_unit", objNull, [objNull]], ["_settings", createHashMap, [createHashMap]]];
+
+if (!isServer || {isNull _unit} || {!alive _unit}) exitWith {};
+if (_unit getVariable ["RW_bc_ready", false]) exitWith {};
+
+_unit setVariable ["RW_bc_ready", true, true];
+_unit setVariable ["RW_bc_armed", false, true];
+_unit setVariable ["RW_bc_side", _settings get "unitSide", true];
+_unit setVariable ["RW_bc_hold", _settings get "disableMovement", true];
+_unit setVariable ["RW_bc_stand", _settings get "forceStanding", true];
+
+// The owner applies the disguise. Passing the values avoids waiting for the public variables to arrive.
+private _hold = ["hold", _unit, _settings get "unitSide", _settings get "disableMovement", _settings get "forceStanding"];
+if (local _unit) then { _hold call RW_fnc_bcTry } else { _hold remoteExec ["RW_fnc_bcTry", _unit] };
+
+private _distance = _settings get "detectionDistance";
+private _trigger = createTrigger ["EmptyDetector", getPosATL _unit];
+_trigger setTriggerArea [_distance, _distance, 0, false, 10];
+
+private _activation = switch (_settings get "triggerSide") do {
+    case "east": { "EAST" };
+    case "west": { "WEST" };
+    case "independent": { "GUER" };
+    case "civilian": { "CIV" };
+    default { "WEST" };
+};
+// Repeating, so a failed roll is tried again the next time the side leaves and comes back.
+_trigger setTriggerActivation [_activation, "PRESENT", true];
+_trigger setTriggerStatements ["this", "[thisTrigger] call RW_fnc_bcTry", ""];
+_trigger attachTo [_unit];
+_trigger setVariable ["RW_bc_unit", _unit];
+_trigger setVariable ["RW_bc_settings", _settings];
+_unit setVariable ["RW_bc_trigger", _trigger];
+
+if (_settings get "debug") then {
+    diag_log format ["RW Bad Civi '%1': %2 (%3) will draw %4 within %5 m of %6.",
+        _settings getOrDefault ["id", ""], name _unit, typeOf _unit, _settings get "weapon", _distance, _settings get "triggerSide"];
+};

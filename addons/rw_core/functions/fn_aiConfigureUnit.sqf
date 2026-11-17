@@ -5,6 +5,7 @@
 params [["_unit", objNull, [objNull]]];
 
 if (!local _unit || {!alive _unit} || {isPlayer _unit} || {!(_unit isKindOf "CAManBase")}) exitWith {};
+if (_unit getVariable ["RW_ac_crew", false]) exitWith {};
 if (_unit getVariable ["RW_aiTweaks_applied", false]) exitWith {};
 
 private _sideProfiles = (missionNamespace getVariable ["RW_aiTweaks_profiles", createHashMap]) get (side group _unit);
@@ -35,9 +36,47 @@ if !(_unit getVariable ["RW_aiTweaks_inventoryDone", false]) then {
     };
 };
 
-{ _unit setSkill [_x, _y] } forEach (_profile getOrDefault ["skills", createHashMap]);
+// Courage and commanding take the Psych Warfare factor. It stays 1 until that side crosses its card threshold,
+// and the profile value is the baseline so a later card does not multiply an already reduced skill.
+private _morale = [side group _unit] call RW_fnc_pySkillFactor;
+{
+    private _value = _y;
+    if (_x in ["courage", "commanding"]) then { _value = _y * _morale };
+    _unit setSkill [_x, _value];
+} forEach (_profile getOrDefault ["skills", createHashMap]);
 { _unit disableAI _x } forEach (_profile getOrDefault ["disableAI", []]);
-if (_profile getOrDefault ["forceWalk", false]) then { _unit forceWalk true };
+
+// forceWalk does not survive a change of owner. The group flag is what stops that
+// reapply from pinning a group that has already been released by a fight.
+if (_profile getOrDefault ["forceWalk", false]) then {
+    _unit setVariable ["RW_aiTweaks_forceWalk", true, true];
+    private _group = group _unit;
+    private _released = _group getVariable ["RW_aiTweaks_walkReleased", false];
+
+    // Spawned into contact: do not pin them in the middle of a fight. The watch
+    // covers anyone they notice later, because spotting fires no event handler.
+    if (!_released && {local leader _group} && {!(_group getVariable ["RW_tracker_signalShot", false])}) then {
+        private _enemy = leader _group findNearestEnemy leader _group;
+        if (!isNull _enemy && {!(_enemy getVariable ["RW_signalTarget", false])}) then {
+            [_group] call RW_fnc_aiReleaseWalk;
+            _released = true;
+        };
+    };
+    _unit forceWalk (!_released);
+
+    // Handlers live on this machine only, so a unit coming back from a headless client must not stack a second set.
+    if !(_unit getVariable ["RW_aiTweaks_walkEh", false]) then {
+        _unit setVariable ["RW_aiTweaks_walkEh", true];
+        _unit addEventHandler ["Fired", { [group (_this select 0)] call RW_fnc_aiReleaseWalk }];
+        _unit addEventHandler ["FiredNear", { [group (_this select 0)] call RW_fnc_aiReleaseWalk }];
+        _unit addEventHandler ["Hit", { [group (_this select 0)] call RW_fnc_aiReleaseWalk }];
+    };
+
+    if (isNil "RW_aiTweaks_walkWatch") then {
+        RW_aiTweaks_walkWatch = [RW_fnc_aiWalkWatch, 5, []] call CBA_fnc_addPerFrameHandler;
+    };
+};
+
 if (_profile getOrDefault ["forceStand", false]) then { _unit setUnitPos "UP" };
 
 if (_unit getVariable ["RW_aiTweaks_flashlight", false]) then {

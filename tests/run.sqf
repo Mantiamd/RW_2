@@ -6,7 +6,7 @@
 */
 
 // Add each new tests\test_<name>.sqf here.
-private _files = ["parseList", "pairsToHashMap", "simplifyPath", "rnParseTypes", "grid", "fpParseSettings", "contacts"];
+private _files = ["parseList", "pairsToHashMap", "simplifyPath", "rnParseTypes", "grid", "fpParseSettings", "contacts", "claimId", "parseComposition", "dsParseSettings", "cgBuild", "parseCargo", "hvParseSettings", "pwParseSettings", "psParseSettings", "sdParseSettings", "intelDropSettings", "itParseSettings", "cpParseSettings", "goParseSettings", "aaParseSettings", "esParseSettings", "esCounts", "pyParseSettings", "pyFactor", "pyCounts", "wtParseSettings", "phParseSettings", "ssParseSettings", "srParseSettings", "blParseSettings", "objectiveSmellSettings", "trParseSettings", "trDirection", "rfParseSettings", "rfPos", "mqParseSettings", "inArea", "hbContains", "hbParseSettings", "wxParseSettings", "drParseSettings", "jpParseSettings", "azParseSettings", "spParseSettings", "rdParseSettings", "asParseSettings", "scParseSettings", "acParseSettings", "bcParseSettings", "bcSiteSettings", "sbParseSettings", "biIndex", "fiIndex", "kcParseSettings", "ppParseSettings", "ppMatch", "ctParseSettings", "miBundle"];
 
 RW_test_pass = 0;
 RW_test_fail = 0;

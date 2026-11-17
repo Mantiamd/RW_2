@@ -41,6 +41,7 @@ private _spec = [
 ];
 
 private _settings = [_source, _spec, format ["Convoy '%1'", _id]] call RW_fnc_readSettings;
+_settings merge ([_source, format ["Convoy '%1'", _id]] call RW_fnc_intelDropSettings);
 
 _settings set ["vehicleSpacing", (_settings get "vehicleSpacing") max 15];
 _settings set ["poiHalt", (_settings get "poiHalt") max 0];
@@ -137,25 +138,7 @@ _settings set ["passengerClassnames", (_settings get "passengerClassnames") sele
     _ok
 }];
 
-// Each kind of item needs its own cargo command, so the kind is worked out once here instead of at every spawn.
-private _cargo = [];
-{
-    private _kind = switch (true) do {
-        case (isClass (configFile >> "CfgMagazines" >> _x)): { "magazine" };
-        case (isClass (configFile >> "CfgWeapons" >> _x)): {
-            // Rifles, pistols and launchers; everything else in CfgWeapons (uniforms, binoculars, maps) is an item.
-            ["item", "weapon"] select ((getNumber (configFile >> "CfgWeapons" >> _x >> "type")) in [1, 2, 4])
-        };
-        case (isClass (configFile >> "CfgVehicles" >> _x) && {_x isKindOf "Bag_Base"}): { "backpack" };
-        case (isClass (configFile >> "CfgGlasses" >> _x)): { "item" };
-        default { "" };
-    };
-    if (_kind isEqualTo "") then {
-        [format ["Convoy '%1' cargo item '%2' is not an item, weapon, magazine or backpack class, so it is ignored.", _id, _x]] call RW_fnc_warn;
-    } else {
-        _cargo pushBack [_x, _kind];
-    };
-} forEach (_settings get "cargoItems");
-_settings set ["cargoItems", _cargo];
+// The kind of each item is worked out once here instead of at every spawn.
+_settings set ["cargoItems", [_settings get "cargoItems", format ["Convoy '%1'", _id]] call RW_fnc_parseCargo];
 
 _settings

@@ -6,7 +6,7 @@ params [["_logic", objNull, [objNull]], ["_units", [], [[]]], ["_activated", tru
 
 if (!isServer || !_activated) exitWith { true };
 
-private _mode = _logic getVariable ["Mode", "check"];
+private _mode = _logic getVariable ["Mode", "scan"];
 
 // copyToClipboard only works on the server in multiplayer, so a dedicated server has nowhere to put the text.
 if (_mode isEqualTo "scan" && isDedicated) exitWith {
@@ -25,7 +25,7 @@ private _settings = [
     (_logic getVariable ["SearchStep", 10]) max 1,
     _logic getVariable ["ScanRadii", "15 25 40"],
     (_logic getVariable ["ScanStep", 50]) max 5,
-    _logic getVariable ["DrawMarkers", true]
+    _logic getVariable ["DrawMarkers", false]
 ];
 
 _settings spawn {

@@ -2,6 +2,7 @@
     Runs a module's spawn cycle. Spawn mode "trigger" waits for the trigger side to come near _pos; "timer"
     waits the spawn delay. With repeat on, it waits until fewer than maxActive of its groups are alive, then
     the repeat interval, then spawns again. _spawnArgs call _spawnFnc must return the spawned group or grpNull.
+    With debug on, an armed trigger shows as a debug marker until it fires.
     Must run scheduled on the server; it never returns while repeat is on.
 */
 params [
@@ -15,6 +16,13 @@ private _triggerSide = ["EAST", "WEST", "GUER", "CIV"] select (["east", "west", 
 private _maxActive = _settings get "maxActive";
 private _groups = [];
 private _count = 0;
+
+// Settings don't carry the system ID, so each debugged cycle gets its own numbered owner for its trigger marker.
+private _debugOwner = "";
+if (_settings getOrDefault ["debug", false]) then {
+    RW_debug_triggerCount = (missionNamespace getVariable ["RW_debug_triggerCount", 0]) + 1;
+    _debugOwner = format ["trigger %1", RW_debug_triggerCount];
+};
 
 while { true } do {
     if (_count > 0) then {
@@ -33,8 +41,10 @@ while { true } do {
         _trigger setTriggerArea [_radius, _radius, 0, false, _settings get "triggerHeight"];
         _trigger setTriggerActivation [_triggerSide, "PRESENT", false];
         _trigger setTriggerStatements ["this", "", ""];
+        if (_debugOwner != "") then { [_debugOwner, [["circle", _pos, _radius, "ColorOrange"]]] call RW_fnc_dbDraw };
         waitUntil { sleep 1; triggerActivated _trigger };
         deleteVehicle _trigger;
+        if (_debugOwner != "") then { [_debugOwner, []] call RW_fnc_dbDraw };
     } else {
         if (_count == 0) then { sleep (_settings get "spawnDelay") };
     };

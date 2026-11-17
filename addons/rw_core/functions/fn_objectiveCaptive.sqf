@@ -1,0 +1,152 @@
+/*
+    Spawns one person an objective must bring out alive (an HVT or a prisoner) and watches them until they are
+    extracted or dead. Server only.
+
+    _captive is a person from RW_fnc_objectivePerson; this sets its "unit", "state" ("free", "restrained",
+    "extracted" or "dead"), "killedBy" and "extractedBy" (player group callsigns, or ""). After every state change
+    it calls [_objective, _captive] call _onChange, which updates the objective and reports.
+
+    The unit is placed at a position taken out of _positions (so captives sharing a list don't stack), or beside
+    _pos when it is empty. It spawns without guns or throwables, and can't walk, aim or flee, so it stays where it
+    was put until players move it with ACE. _restrain spawns it handcuffed. It is extracted once it is handcuffed
+    and inside any Home Base turn-in cylinder. "triggerSide" is the side of the players who can be credited.
+*/
+params [
+    ["_objective", createHashMap, [createHashMap]],
+    ["_captive", createHashMap, [createHashMap]],
+    ["_side", civilian, [civilian]],
+    ["_positions", [], [[]]],
+    ["_pos", [], [[]]],
+    ["_restrain", false, [false]],
+    ["_settings", createHashMap, [createHashMap]],
+    ["_onChange", {}, [{}]]
+];
+
+if (!isServer) exitWith {};
+
+private _class = _captive get "class";
+private _spawnPos = if (_positions isEqualTo []) then {
+    private _free = _pos findEmptyPosition [2, 15, _class];
+    [_free, _pos getPos [3, random 360]] select (_free isEqualTo [])
+} else {
+    _positions deleteAt (floor random count _positions)
+};
+
+private _group = createGroup [_side, true];
+private _unit = _group createUnit [_class, _spawnPos, [], 0, "CAN_COLLIDE"];
+_unit setPosATL _spawnPos;
+
+private _loadout = _captive get "loadout";
+if (_loadout isNotEqualTo []) then {
+    // Arsenal templates can carry a baked ACRE radio ID, and two units sharing one ID break each other's radios.
+    if (!isNil "acre_api_fnc_filterUnitLoadout") then { _loadout = [+_loadout] call acre_api_fnc_filterUnitLoadout };
+    _unit setUnitLoadout _loadout;
+};
+
+// Captives are disarmed after the loadout so neither the class gear nor a custom loadout arms them. Magazines,
+// binoculars and rangefinders stay as loot.
+{ _unit removeWeapon _x } forEach ([primaryWeapon _unit, handgunWeapon _unit, secondaryWeapon _unit] select { _x isNotEqualTo "" });
+private _throw = configFile >> "CfgWeapons" >> "Throw";
+private _throwables = [];
+{ _throwables append ((getArray (_throw >> _x >> "magazines")) apply { toLower _x }) } forEach getArray (_throw >> "muzzles");
+{ _unit removeMagazines _x } forEach ((magazinesAmmoFull _unit) apply { _x select 0 } select { toLower _x in _throwables });
+
+// ACE escorting and vehicle loading move the unit by attaching it, so it needs no movement AI of its own.
+_group setBehaviour "CARELESS";
+_unit allowFleeing 0;
+{ _unit disableAI _x } forEach ["MOVE", "PATH", "TARGET", "AUTOTARGET"];
+if (_settings get "dynamicSimulation") then { _group enableDynamicSimulation true };
+
+if ([_captive get "name", _captive get "face", _captive get "speaker"] findIf { _x isNotEqualTo "" } != -1) then {
+    // The JIP entry is keyed to the unit, so it is dropped when the unit is deleted.
+    [_unit, _captive get "name", _captive get "face", _captive get "speaker"] remoteExec ["RW_fnc_objectiveIdentity", 0, _unit];
+};
+
+if (_restrain) then {
+    // ACE sets up its captive animation and state on the unit's first frame, so handcuffing waits a frame.
+    [{ [_this, true] call ace_captives_fnc_setHandcuffed }, _unit] call CBA_fnc_execNextFrame;
+};
+
+_captive set ["unit", _unit];
+_captive set ["state", ["free", "restrained"] select _restrain];
+_captive set ["killedBy", ""];
+_captive set ["extractedBy", ""];
+
+private _debug = _settings get "debug";
+private _fnc_log = {
+    params ["_objective", "_captive", "_debug"];
+    if (_debug) then {
+        diag_log format ["RW Objective '%1': %2 (%3) is %4.", _objective get "id", _captive get "name", _captive get "class", _captive get "state"];
+    };
+};
+
+// Killed fires where the unit is local. Being escorted or loaded into a vehicle doesn't move it off the server.
+_unit setVariable ["RW_captive", [_objective, _captive, _onChange, _fnc_log, _debug]];
+_unit addEventHandler ["Killed", {
+    params ["_unit", "_killer", "_instigator"];
+    (_unit getVariable "RW_captive") params ["_objective", "_captive", "_onChange", "_fnc_log", "_debug"];
+    if ((_captive get "state") == "extracted") exitWith {};
+
+    // The instigator is the gunner or driver when a vehicle does the killing.
+    private _shooter = [_instigator, _killer] select (isNull _instigator);
+    if (!isNull _shooter && {!(_shooter isKindOf "CAManBase")}) then { _shooter = effectiveCommander _shooter };
+
+    _captive set ["state", "dead"];
+    _captive set ["killedBy", ["", groupId group _shooter] select (isPlayer _shooter)];
+    [_objective, _captive, _debug] call _fnc_log;
+    [_objective, _captive] call _onChange;
+}];
+
+// Checked every 2 s rather than every frame because the result only feeds the export.
+[{
+    params ["_args", "_handle"];
+    _args params ["_unit", "_objective", "_captive", "_onChange", "_fnc_log", "_debug", "_enemySide"];
+
+    if (isNull _unit || {!alive _unit} || {(_captive get "state") in ["extracted", "dead"]}) exitWith {
+        [_handle] call CBA_fnc_removePerFrameHandler;
+    };
+
+    private _restrained = _unit getVariable ["ace_captives_isHandcuffed", false];
+    private _state = ["free", "restrained"] select _restrained;
+    if (_state != (_captive get "state")) then {
+        _captive set ["state", _state];
+        [_objective, _captive, _debug] call _fnc_log;
+        [_objective, _captive] call _onChange;
+    };
+
+    private _unitPos = getPosATL _unit;
+    private _inside = (missionNamespace getVariable ["RW_hb_areas", []]) findIf {
+        _x params ["", "_centre", "_radius", "", "_height"];
+        [_unitPos, _centre, _radius, _height] call RW_fnc_hbContains
+    } != -1;
+    if (!_restrained || {!_inside}) exitWith {};
+
+    // Credit the escort, then the vehicle's commander, then the nearest player of the enemy side.
+    private _by = objNull;
+    private _escort = attachedTo _unit;
+    if (isPlayer _escort) then { _by = _escort } else {
+        private _vehicle = objectParent _unit;
+        private _commander = [effectiveCommander _vehicle, objNull] select (isNull _vehicle);
+        if (isPlayer _commander) then { _by = _commander } else {
+            private _best = 25;
+            {
+                private _distance = _x distance _unit;
+                if (_distance <= _best) then { _best = _distance; _by = _x };
+            } forEach (allPlayers select { alive _x && {(side group _x) isEqualTo _enemySide} });
+        };
+    };
+
+    _captive set ["state", "extracted"];
+    _captive set ["extractedBy", ["", groupId group _by] select (!isNull _by)];
+    [_handle] call CBA_fnc_removePerFrameHandler;
+    [_objective, _captive, _debug] call _fnc_log;
+    [_objective, _captive] call _onChange;
+}, 2, [
+    _unit, _objective, _captive, _onChange, _fnc_log, _debug,
+    [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"))
+]] call CBA_fnc_addPerFrameHandler;
+
+if (_debug) then {
+    diag_log format ["RW Objective '%1': spawned %2 (%3) at grid %4, %5 positions left.",
+        _objective get "id", _captive get "name", _class, [_spawnPos] call RW_fnc_posToGrid, count _positions];
+};

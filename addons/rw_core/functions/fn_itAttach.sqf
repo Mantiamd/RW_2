@@ -1,0 +1,25 @@
+/*
+    Marks _objects as one intel turn-in for _id and records the initial export result. The caller has already
+    claimed the ID. Server only. Shared by Intel Turn-In and Home Base so both write the same result.
+*/
+params [["_id", "", [""]], ["_pos", [], [[]]], ["_objects", [], [[]]], ["_debug", false, [false]]];
+
+if (!isServer || {_objects isEqualTo []}) exitWith {};
+
+private _point = createHashMapFromArray [
+    ["id", _id],
+    ["grid", [_pos] call RW_fnc_posToGrid],
+    ["itemsTotal", 0],
+    ["turnIns", []],
+    ["debug", _debug]
+];
+
+{
+    _x setVariable ["RW_intelTurnIn_point", _point];
+    // Public so the class-based action shows only on turn-in objects, not on every object of the same class.
+    _x setVariable ["RW_intelTurnIn", true, true];
+    // Class-based and keyed by class: a per-object JIP message can reach a client before the object does.
+    [typeOf _x] remoteExec ["RW_fnc_itAction", 0, format ["RW_intelTurnIn_%1", toLower typeOf _x]];
+} forEach _objects;
+
+[_point] call RW_fnc_itReport;

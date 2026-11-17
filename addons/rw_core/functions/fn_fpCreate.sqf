@@ -6,16 +6,7 @@ params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [cre
 
 if (!isServer) exitWith {};
 
-// Results from every module share one table keyed by ID, so an ID used by another patrol, convoy or waterway
-// lane would overwrite that one's outcome in the export.
-private _ids = missionNamespace getVariable ["RW_footPatrol_ids", []];
-private _otherIds = (missionNamespace getVariable ["RW_areaPatrol_ids", []]) + (missionNamespace getVariable ["RW_convoy_ids", []])
-    + (missionNamespace getVariable ["RW_waterway_ids", []]);
-if (_id in _ids || {_id in _otherIds}) exitWith {
-    [format ["Foot Patrol ID '%1' is already used by another patrol, convoy or waterway lane, so this one was skipped.", _id]] call RW_fnc_warn;
-};
-_ids pushBack _id;
-RW_footPatrol_ids = _ids;
+if !([_id, "Foot Patrol"] call RW_fnc_claimId) exitWith {};
 
 private _patrol = createHashMapFromArray [
     ["id", _id],
@@ -46,7 +37,10 @@ private _patrol = createHashMapFromArray [
         diag_log format ["RW Foot Patrol '%1': %2 route of %3 m with %4 waypoints from %5 (grid %6), spawn mode %7.",
             _id, _route get "mode", _route get "length", count (_route get "points"), _route get "spawnPos",
             [_route get "spawnPos"] call RW_fnc_posToGrid, _settings get "spawnMode"];
-        [_route get "line", format ["RW_footPatrol_%1", _id], "ColorRed", 6] call RW_fnc_rnDrawPath;
+        [_id, [
+            ["line", _route get "line", "ColorRed"],
+            ["icon", _route get "spawnPos", "mil_start", "ColorRed", format ["Foot Patrol %1", _id]]
+        ]] call RW_fnc_dbDraw;
     };
 
     [_settings, _pos, RW_fnc_fpSpawn, [_patrol, _settings]] call RW_fnc_spawnScheduler;

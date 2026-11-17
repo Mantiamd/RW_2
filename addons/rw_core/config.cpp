@@ -18,7 +18,7 @@
 #define RW_HEADING(N,TITLE) class N { data = "AttributeSystemSubcategory"; control = "SubCategory"; displayName = QUOTE(TITLE); title = QUOTE(TITLE); description = ""; };
 
 // One AI Tweaks profile slot. P is the variable prefix and PL the name shown in the section headings.
-#define RW_AI_SLOT(P,PL,SK,ACC,SHAKE,SPEED,SPOTD,SPOTT,COUR,COMM,GEN,RELOAD,WALK,STAND,ANIM,MINE,NVG) \
+#define RW_AI_SLOT(P,PL,SK,ACC,SHAKE,SPEED,SPOTD,SPOTT,COUR,COMM,GEN,RELOAD,WALK,STAND,ANIM,COVER,MINE,NVG) \
     RW_HEADING(RW_N(P,HeadingSkills),PL - Skills) \
     RW_A_BOOL(RW_N(P,SetSkills),Set skills,"Off leaves the unit skills untouched. Values are 0 to 1.",SK) \
     RW_A_NUM(RW_N(P,AimingAccuracy),Aiming accuracy,"",ACC) \
@@ -31,11 +31,11 @@
     RW_A_NUM(RW_N(P,General),General,"",GEN) \
     RW_A_NUM(RW_N(P,ReloadSpeed),Reload speed,"",RELOAD) \
     RW_HEADING(RW_N(P,HeadingBehavior),PL - Behavior) \
-    RW_A_BOOL(RW_N(P,ForceWalk),Force walk,"Units can only walk.",WALK) \
+    RW_A_BOOL(RW_N(P,ForceWalk),Force walk,"Units walk until shots or a known enemy releases the whole group.",WALK) \
     RW_A_BOOL(RW_N(P,ForceStand),Force stand,"Units stay standing.",STAND) \
     RW_A_NUM(RW_N(P,AnimSpeedCoef),Animation speed,"1 is normal speed.",ANIM) \
     RW_HEADING(RW_N(P,HeadingFeatures),PL - AI Features) \
-    RW_A_BOOL(RW_N(P,DisableCover),Disable cover,"",false) \
+    RW_A_BOOL(RW_N(P,DisableCover),Disable cover,"",COVER) \
     RW_A_BOOL(RW_N(P,DisableMineDetection),Disable mine detection,"",MINE) \
     RW_A_BOOL(RW_N(P,DisableNVG),Disable night vision,"",NVG) \
     RW_A_BOOL(RW_N(P,DisableSuppression),Disable suppression,"",false) \
@@ -44,14 +44,78 @@
     RW_A_STR(RW_N(P,RemoveItems),Items to remove,"Classnames of grenades or items removed from each unit. Separate with commas or new lines.","""""") \
     RW_A_STR(RW_N(P,Flashlight),Flashlight,"Weapon flashlight classname added to each unit. It switches on at night. Leave empty for none.","""""")
 
+// Defender, detection and performance attributes shared by every objective module, read by RW_fnc_objectiveGarrisonSettings.
+// PATROLMAX must match the maximum patrol radius the module's parser passes; 0 keeps every patrol on the minimum radius.
+// OUTERCOUNT must match the outer patrol count the module's parser passes; 0 spawns no outer patrols.
+#define RW_OBJ_DEFENDERS(CLASSES) RW_OBJ_DEFENDERS_OUTER(CLASSES,0,0)
+#define RW_OBJ_DEFENDERS_DEF(CLASSES,PATROLMAX) RW_OBJ_DEFENDERS_OUTER(CLASSES,PATROLMAX,0)
+#define RW_OBJ_DEFENDERS_OUTER(CLASSES,PATROLMAX,OUTERCOUNT) \
+    RW_HEADING(HeadingDefenders,Defenders) \
+    RW_A_SIDE(DefenderSide,Defender side,"Side of the spawned defenders.","""east""") \
+    RW_A_STR(DefenderClassnames,Defender classnames,"Infantry classnames for the sentries and for the patrols when Patrol classnames is empty. The first one always leads each group; the rest are picked at random. Empty spawns no sentries. Separate with commas or new lines.",CLASSES) \
+    RW_A_NUM(SentryChance,Sentry chance,"Percent chance from 0 to 100 that the sentries spawn.",100) \
+    RW_A_NUM(SentryMin,Minimum sentries,"Sentries hold posts around the site. 0 for none.",2) \
+    RW_A_NUM(SentryMax,Maximum sentries,"",4) \
+    RW_A_NUM(SentryRadius,Sentry radius,"Meters from the centre to the sentry posts.",25) \
+    RW_A_NUM(PatrolChance,Patrol chance,"Percent chance from 0 to 100 that each patrol group spawns.",100) \
+    RW_A_STR(PatrolClassnames,Patrol classnames,"Infantry classnames for the patrols. The first one always leads each group. Empty uses the defender classnames. Separate with commas or new lines.","""""") \
+    RW_A_NUM(PatrolCount,Patrol groups,"Groups that patrol a circle around the site. 0 for none.",1) \
+    RW_A_NUM(PatrolMinSize,Minimum patrol size,"",2) \
+    RW_A_NUM(PatrolMaxSize,Maximum patrol size,"",4) \
+    RW_A_NUM(PatrolRadius,Minimum patrol radius,"Meters from the centre to the patrol circle.",100) \
+    RW_A_NUM(PatrolRadiusMax,Maximum patrol radius,"Each patrol walks its own circle between the minimum and this radius. Below the minimum every patrol uses the minimum.",PATROLMAX) \
+    RW_A_NUM(OuterPatrolCount,Outer patrol groups,"Groups that patrol a wider circle around the site. They use the patrol classnames and sizes. 0 for none.",OUTERCOUNT) \
+    RW_A_NUM(OuterPatrolChance,Outer patrol chance,"Percent chance from 0 to 100 that each outer patrol group spawns.",100) \
+    RW_A_NUM(OuterPatrolRadius,Minimum outer patrol radius,"Meters from the centre to the outer patrol circle.",200) \
+    RW_A_NUM(OuterPatrolRadiusMax,Maximum outer patrol radius,"Each outer patrol walks its own circle between the minimum and this radius.",400) \
+    RW_HEADING(HeadingDetection,Detection) \
+    RW_A_NUM(DetectionThreshold,Detection threshold,"The defenders count as having detected the enemy once they know about one this well. The scale is 0 to 4; higher needs a clearer sighting. The enemy is the trigger side.",1.5) \
+    RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false) \
+    RW_HEADING(HeadingPerformance,Performance) \
+    RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the defenders while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes.",true) \
+    RW_A_BOOL(LambsReinforce,LAMBS reinforce,"Lets LAMBS Danger send defender groups to help nearby friendly groups in contact.",true)
+
+// Smell hint attributes shared by the objectives and Camp, read by RW_fnc_objectiveSmellSettings. RADIUS must match the
+// default radius the module's parser passes. The messages default is empty because each module supplies its own.
+#define RW_OBJ_SMELL(RADIUS) RW_OBJ_SMELL_DEF(RADIUS,true)
+#define RW_OBJ_SMELL_DEF(RADIUS,ON) \
+    RW_HEADING(HeadingSmell,Smell) \
+    RW_A_BOOL(SmellHints,Smell hints,"Players of the trigger side who come near the site get one hint that they smell it. Players above the trigger height do not.",ON) \
+    RW_A_NUM(SmellRadius,Smell radius,"Meters from the site. Minimum 10.",RADIUS) \
+    class SmellMessages: Edit { property = RW_PROP(SmellMessages); control = "EditMulti5"; displayName = "Smell messages"; \
+        tooltip = "One message per line. Each player gets one at random. Empty uses the built-in messages for this module."; typeName = "STRING"; defaultValue = """"""; };
+
+// Intel drop attributes shared by every module that spawns enemy AI, read by RW_fnc_intelDropSettings.
+#define RW_INTEL_DROPS \
+    RW_HEADING(HeadingIntel,Intel) \
+    RW_A_NUM(IntelChance,Intel chance,"Percent chance from 0 to 100 that each carrier spawns with one intel item. 0 turns intel off.",0) \
+    RW_A_STR(IntelCarriers,Intel carriers,"Unit classnames that can carry intel. Empty lets every unit this module spawns carry it. Separate with commas or new lines.","""""") \
+    RW_A_STR(IntelItems,Intel items,"Item or magazine classnames players turn in at an Intel Turn-In. Each carrier gets one at random. Repeat a classname to make it more likely. Use magazines that no weapon loads or the AI may fire them. Separate with commas or spaces or new lines.","""rw_inv_enemy_map_01 rw_inv_enemy_map_02 rw_inv_enemy_map_03 rw_inv_enemy_map_04 rw_inv_enemy_map_05 rw_inv_enemy_map_06 rw_inv_enemy_map_07 rw_inv_enemy_map_08 rw_inv_enemy_map_09 rw_inv_enemy_map_10 rw_inv_infil_card_1 rw_inv_infil_card_2 rw_inv_infil_card_3 rw_inv_infil_card_4 rw_inv_ledger rw_inv_officer_id_1 rw_inv_officer_id_2 rw_inv_officer_id_3 rw_inv_officer_id_4 rw_inv_page""")
+
+// Bad civi attributes shared by POW, HVT, Destroy and Camp, read by RW_fnc_bcSiteSettings.
+#define RW_BAD_CIVI \
+    RW_HEADING(HeadingBadCivi,Bad Civis) \
+    RW_A_BOOL(BadCivis,Bad civis,"Spawns men who look unarmed and draw a pistol when the trigger side comes within 5 meters. They fight for the defender or sentry side. Off spawns none.",false) \
+    RW_A_NUM(BadCiviCount,Bad civi count,"How many spawn at each site while Bad civis is on. 0 spawns none.",2)
+
+// One Side Chat section. P is the PascalCase prefix (TextEast) and the parser reads TextEastAll, TextEastGlobal and so on.
+#define RW_SC_CHANNELS(P) \
+    RW_A_BOOL(RW_N(P,All),Disable all,"Blocks all six channels for this side. Vanilla only. ACRE is not affected.",false) \
+    RW_A_BOOL(RW_N(P,Global),Global,"Stops this side sending on Global. Vanilla only. ACRE is not affected.",false) \
+    RW_A_BOOL(RW_N(P,Side),Side,"Stops this side sending on Side. Vanilla only. ACRE is not affected.",false) \
+    RW_A_BOOL(RW_N(P,Command),Command,"Stops this side sending on Command. Vanilla only. ACRE is not affected.",false) \
+    RW_A_BOOL(RW_N(P,Group),Group,"Stops this side sending on Group. Vanilla only. ACRE is not affected.",false) \
+    RW_A_BOOL(RW_N(P,Vehicle),Vehicle,"Stops this side sending on Vehicle. Vanilla only. ACRE is not affected.",false) \
+    RW_A_BOOL(RW_N(P,Direct),Direct,"Stops this side sending on Direct. Vanilla only. ACRE is not affected.",false)
+
 class CfgPatches {
     class rw_core {
         name = "RW Core";
         author = "RW";
-        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_Convoy", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_WaterwayAmbience"};
+        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_AmbientSound", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
-        requiredAddons[] = {"A3_Modules_F", "cba_main"};
+        requiredAddons[] = {"A3_Modules_F", "cba_main", "ace_main", "ace_captives", "ace_common", "ace_interact_menu", "ace_arsenal", "ace_spectator", "ace_field_rations", "ace_fastroping", "ace_medical", "loadorder_f_vietnam"};
     };
 };
 
@@ -72,10 +136,13 @@ class CfgFunctions {
             class parseList {};
             class readSettings {};
             class setResult {};
+            class claimId {};
             class posToGrid {};
             class gridToPos {};
             class simplifyPath {};
             class spawnScheduler {};
+            class inArea {};
+            class areaCorners {};
         };
         class PlayerOptions {
             file = "\rw_core\functions";
@@ -88,6 +155,27 @@ class CfgFunctions {
             class poPainSounds {};
             class poBodyBags {};
             class poNotebook {};
+            class poNotebookOpen {};
+            class poNotebookLoad {};
+            class poNotebookSave {};
+            class poNotebookClear {};
+            class poNotebookAnim {};
+        };
+        class PlayerPersistence {
+            file = "\rw_core\functions";
+            class modulePlayerPersistence {};
+            class initPlayerPersistence { postInit = 1; };
+            class ppParseSettings {};
+            class ppMatch {};
+            class ppSide {};
+            class ppPosOk {};
+            class ppReport {};
+            class ppStore {};
+            class ppCapture {};
+            class ppForget {};
+            class ppApply {};
+            class ppRequest {};
+            class ppWipe {};
         };
         class AITweaks {
             file = "\rw_core\functions";
@@ -95,12 +183,291 @@ class CfgFunctions {
             class initAITweaks { postInit = 1; };
             class aiParseProfile {};
             class aiConfigureUnit {};
+            class aiReleaseWalk {};
+            class aiWalkWatch {};
             class aiFlashlights {};
+        };
+        class SmarterAA {
+            file = "\rw_core\functions";
+            class moduleSmarterAA {};
+            class aaParseSettings {};
+            class aaTick {};
+            class aaScanGuns {};
+            class aaGunInfo {};
+            class aaAirType {};
+            class aaGunTick {};
+            class aaCanSee {};
+            class aaReleasable {};
+            class aaSolution {};
+            class aaFireLoop {};
+            class aaKilled {};
+            class aaReport {};
+            class aaDebugDraw {};
+        };
+        class EldestSon {
+            file = "\rw_core\functions";
+            class moduleEldestSon {};
+            class initEldestSon { postInit = 1; };
+            class esParseSettings {};
+            class esCounts {};
+            class esReport {};
+            class esTag {};
+            class esFired {};
+            class esDetonate {};
+            class esPlant {};
+        };
+        class PsychWarfare {
+            file = "\rw_core\functions";
+            class modulePsychWarfare {};
+            class initPsychWarfare { postInit = 1; };
+            class pyParseSettings {};
+            class pyFactor {};
+            class pyTier {};
+            class pyCounts {};
+            class pyReport {};
+            class pyRefresh {};
+            class pySkillFactor {};
+            class pyApply {};
+            class pyTag {};
+            class pyPlant {};
+        };
+        class Radio {
+            file = "\rw_core\functions";
+            class moduleRadio {};
+            class initRadio { postInit = 1; };
+            class rdParseSettings {};
+            class rdCrossings {};
+            class rdStart {};
+            class rdStop {};
+            class rdSetBattery {};
+            class rdPatrol {};
+            class rdHunters {};
+            class rdHunt {};
+            class rdTrail {};
+            class rdReport {};
+            class rdScan {};
         };
         class Contacts {
             file = "\rw_core\functions";
             class trackContacts {};
             class recordContact {};
+        };
+        class Cargo {
+            file = "\rw_core\functions";
+            class parseCargo {};
+            class fillCargo {};
+        };
+        class Intel {
+            file = "\rw_core\functions";
+            class intelDropSettings {};
+            class intelDrop {};
+        };
+        class IntelTurnIn {
+            file = "\rw_core\functions";
+            class moduleIntelTurnIn {};
+            class initIntelTurnIn { preInit = 1; };
+            class itInstruction {};
+            class itParseSettings {};
+            class itCreate {};
+            class itAttach {};
+            class itAction {};
+            class itTurnIn {};
+            class itReport {};
+        };
+        class KitCarson {
+            file = "\rw_core\functions";
+            class moduleKitCarson {};
+            class initKitCarson { preInit = 1; };
+            class kcInstruction {};
+            class kcParseSettings {};
+            class kcLines {};
+            class kcCreate {};
+            class kcAction {};
+            class kcTalk {};
+            class kcReport {};
+        };
+        class Wiretap {
+            file = "\rw_core\functions";
+            class moduleWiretap {};
+            class initWiretap { preInit = 1; };
+            class wtInstruction {};
+            class wtParseSettings {};
+            class wtLine {};
+            class wtCreate {};
+            class wtSpawn {};
+            class wtPole {};
+            class wtWire {};
+            class wtAction {};
+            class wtClimb {};
+            class wtMove {};
+            class wtPlace {};
+            class wtRetrieve {};
+            class wtReport {};
+        };
+        class Compositions {
+            file = "\rw_core\functions";
+            class parseComposition {};
+            class spawnComposition {};
+        };
+        class CompositionGrabber {
+            file = "\rw_core\functions";
+            class moduleCompositionGrabber {};
+            class cgBuild {};
+            class cgGrab {};
+        };
+        class Objectives {
+            file = "\rw_core\functions";
+            class objectiveGarrisonSettings {};
+            class objectiveGarrison {};
+            class objectiveResult {};
+            class objectiveComplete {};
+            class objectiveSite {};
+            class objectiveDecoys {};
+            class objectivePerson {};
+            class objectiveCaptive {};
+            class objectiveIdentity {};
+            class objectiveSmellSettings {};
+            class objectiveSmell {};
+            class objectiveRove {};
+            class objectiveDebug {};
+        };
+        class Destroy {
+            file = "\rw_core\functions";
+            class moduleDestroy {};
+            class initDestroy { preInit = 1; };
+            class dsInstruction {};
+            class dsParseSettings {};
+            class dsCreate {};
+            class dsSpawn {};
+            class dsReport {};
+        };
+        class Photograph {
+            file = "\rw_core\functions";
+            class modulePhotograph {};
+            class initPhotograph { preInit = 1; };
+            class phInstruction {};
+            class phParseSettings {};
+            class phCreate {};
+            class phSpawn {};
+            class phCamera {};
+            class phShot {};
+            class phPhoto {};
+            class phFilm {};
+            class phRecord {};
+            class phFilmIds {};
+            class phTurnIn {};
+            class phReport {};
+        };
+        class SoilSample {
+            file = "\rw_core\functions";
+            class moduleSoilSample {};
+            class initSoilSample { preInit = 1; };
+            class ssInstruction {};
+            class ssParseSettings {};
+            class ssCreate {};
+            class ssSite {};
+            class ssCollect {};
+            class ssRecord {};
+            class ssTurnIn {};
+            class ssReport {};
+        };
+        class SR71Recovery {
+            file = "\rw_core\functions";
+            class moduleSR71Recovery {};
+            class initSR71Recovery { preInit = 1; };
+            class srInstruction {};
+            class srParseSettings {};
+            class srCreate {};
+            class srSpawn {};
+            class srTurnIn {};
+            class srReport {};
+        };
+        class Brightlight {
+            file = "\rw_core\functions";
+            class moduleBrightlight {};
+            class initBrightlight { preInit = 1; };
+            class blInstruction {};
+            class blParseSettings {};
+            class blCreate {};
+            class blSpawn {};
+            class blSeat {};
+            class blPilot {};
+            class blReport {};
+        };
+        class GenericObjective {
+            file = "\rw_core\functions";
+            class moduleGenericObjective {};
+            class initGenericObjective { preInit = 1; };
+            class goInstruction {};
+            class goParseSettings {};
+            class goCreate {};
+            class goSpawn {};
+            class goReport {};
+        };
+        class HVT {
+            file = "\rw_core\functions";
+            class moduleHVT {};
+            class initHVT { preInit = 1; };
+            class hvInstruction {};
+            class hvParseSettings {};
+            class hvCreate {};
+            class hvSpawn {};
+            class hvReport {};
+        };
+        class POW {
+            file = "\rw_core\functions";
+            class modulePOW {};
+            class initPOW { preInit = 1; };
+            class pwInstruction {};
+            class pwParseSettings {};
+            class pwCreate {};
+            class pwSpawn {};
+            class pwReport {};
+        };
+        class POOSite {
+            file = "\rw_core\functions";
+            class modulePOOSite {};
+            class initPOOSite { preInit = 1; };
+            class psInstruction {};
+            class psParseSettings {};
+            class psCreate {};
+            class psSpawn {};
+            class psFire {};
+            class psReport {};
+        };
+        class StaticDefense {
+            file = "\rw_core\functions";
+            class moduleStaticDefense {};
+            class initStaticDefense { preInit = 1; };
+            class sdInstruction {};
+            class sdParseSettings {};
+            class sdCreate {};
+            class sdSpawn {};
+            class sdWatch {};
+            class sdReport {};
+        };
+        class Camp {
+            file = "\rw_core\functions";
+            class moduleCamp {};
+            class initCamp { preInit = 1; };
+            class cpInstruction {};
+            class cpParseSettings {};
+            class cpCreate {};
+            class cpSpawn {};
+            class cpAlert {};
+            class cpReport {};
+        };
+        class BadCivi {
+            file = "\rw_core\functions";
+            class moduleBadCivi {};
+            class initBadCivi { preInit = 1; };
+            class bcInstruction {};
+            class bcParseSettings {};
+            class bcCreate {};
+            class bcSetup {};
+            class bcTry {};
+            class bcSpawn {};
+            class bcSiteSettings {};
         };
         class AreaPatrol {
             file = "\rw_core\functions";
@@ -139,6 +506,48 @@ class CfgFunctions {
             class fpSpawn {};
             class fpReport {};
         };
+        class Tracker {
+            file = "\rw_core\functions";
+            class moduleTracker {};
+            class initTracker { preInit = 1; };
+            class trInstruction {};
+            class trParseSettings {};
+            class trCreate {};
+            class trSpawn {};
+            class trReport {};
+            class trRecord {};
+            class trHunt {};
+            class trDirection {};
+            class trFilterTargets {};
+            class trSignalShot {};
+            class trDog {};
+            class trDogTick {};
+            class trSound {};
+            class trDebug {};
+        };
+        class Reinforcements {
+            file = "\rw_core\functions";
+            class moduleReinforcements {};
+            class initReinforcements { preInit = 1; };
+            class rfInstruction {};
+            class rfParseSettings {};
+            class rfCreate {};
+            class rfSpawn {};
+            class rfHunt {};
+            class rfReport {};
+            class rfPos {};
+        };
+        class MountedQRF {
+            file = "\rw_core\functions";
+            class moduleMountedQRF {};
+            class initMountedQRF { preInit = 1; };
+            class mqInstruction {};
+            class mqParseSettings {};
+            class mqCreate {};
+            class mqSpawn {};
+            class mqMonitor {};
+            class mqReport {};
+        };
         class Convoy {
             file = "\rw_core\functions";
             class moduleConvoy {};
@@ -169,6 +578,30 @@ class CfgFunctions {
             class wnSkeleton {};
             class wnExportBuild {};
         };
+        class BuildingIndex {
+            file = "\rw_core\functions";
+            class moduleBuildingIndex {};
+            class biTypes {};
+            class biRole {};
+            class biId {};
+            class biGroup {};
+            class biProbe {};
+            class biScan {};
+        };
+        class FieldIndex {
+            file = "\rw_core\functions";
+            class moduleFieldIndex {};
+            class fiMatch {};
+            class fiGroup {};
+            class fiRect {};
+            class fiProbe {};
+            class fiScan {};
+        };
+        class MapIndex {
+            file = "\rw_core\functions";
+            class moduleMapIndex {};
+            class miBundle {};
+        };
         class WaterwayAmbience {
             file = "\rw_core\functions";
             class moduleWaterwayAmbience {};
@@ -180,6 +613,147 @@ class CfgFunctions {
             class waMove {};
             class waMonitor {};
             class waReport {};
+        };
+        class CivilianTraffic {
+            file = "\rw_core\functions";
+            class moduleCivilianTraffic {};
+            class initCivilianTraffic { preInit = 1; };
+            class ctInstruction {};
+            class ctParseSettings {};
+            class ctRoute {};
+            class ctTrip {};
+            class ctCreate {};
+            class ctSpawn {};
+            class ctDrive {};
+            class ctRelease {};
+            class ctReport {};
+        };
+        class AmbientSound {
+            file = "\rw_core\functions";
+            class moduleAmbientSound {};
+            class initAmbientSound { preInit = 1; };
+            class asInstruction {};
+            class asParseSettings {};
+            class asCreate {};
+            class asSource {};
+            class asFire {};
+            class asPlay {};
+            class asPlayLocal {};
+        };
+        class PerfMonitor {
+            file = "\rw_core\functions";
+            class modulePerfMonitor {};
+            class initPerfMonitor { postInit = 1; };
+            class pmRequest {};
+            class pmTick {};
+            class pmReport {};
+            class pmCollect {};
+            class pmHeadlessRequest {};
+            class pmHeadlessStore {};
+            class pmShow {};
+        };
+        class Weather {
+            file = "\rw_core\functions";
+            class moduleWeather {};
+            class wxParseSettings {};
+            class wxPreset {};
+            class wxHour {};
+            class wxApply {};
+            class wxRequest {};
+            class wxMenu {};
+        };
+        class SideChat {
+            file = "\rw_core\functions";
+            class moduleSideChat {};
+            class initSideChat { postInit = 1; };
+            class scParseSettings {};
+            class scApply {};
+        };
+        class AreaArsenal {
+            file = "\rw_core\functions";
+            class moduleAreaArsenal {};
+            class initAreaArsenal { preInit = 1; };
+            class azInstruction {};
+            class azParseSettings {};
+            class azCreate {};
+            class azSync {};
+        };
+        class DisableRations {
+            file = "\rw_core\functions";
+            class moduleDisableRations {};
+            class initDisableRations { preInit = 1; };
+            class drInstruction {};
+            class drParseSettings {};
+            class drCreate {};
+            class drSync {};
+        };
+        class JIP {
+            file = "\rw_core\functions";
+            class moduleJIP {};
+            class initJIP { preInit = 1; };
+            class jpInstruction {};
+            class jpParseSettings {};
+            class jpCreate {};
+            class jpSync {};
+            class jpGrace {};
+            class jpTeleport {};
+        };
+        class HomeBase {
+            file = "\rw_core\functions";
+            class moduleHomeBase {};
+            class initHomeBase { preInit = 1; };
+            class hbInstruction {};
+            class hbParseSettings {};
+            class hbCreate {};
+            class hbContains {};
+        };
+        class Spectator {
+            file = "\rw_core\functions";
+            class moduleSpectator {};
+            class initSpectator { preInit = 1; };
+            class spInstruction {};
+            class spParseSettings {};
+            class spCreate {};
+            class spSync {};
+            class spEnter {};
+            class spRestore {};
+        };
+        class AICrew {
+            file = "\rw_core\functions";
+            class moduleAICrew {};
+            class initAICrew { preInit = 1; };
+            class acInstruction {};
+            class acParseSettings {};
+            class acCreate {};
+            class acSync {};
+            class acRequest {};
+            class acDismiss {};
+            class acRelease {};
+            class acFollow {};
+            class acMonitor {};
+        };
+        class Stabo {
+            file = "\rw_core\functions";
+            class moduleStabo {};
+            class initStabo { preInit = 1; };
+            class sbInstruction {};
+            class sbParseSettings {};
+            class sbCreate {};
+            class sbSync {};
+            class sbDrop {};
+            class sbRaise {};
+            class sbAttach {};
+            class sbFollow {};
+            class sbBoard {};
+            class sbRelease {};
+        };
+        class Debug {
+            file = "\rw_core\functions";
+            class moduleDebug {};
+            class initDebug { postInit = 1; };
+            class dbDraw {};
+            class dbShow {};
+            class dbRequest {};
         };
     };
 };
@@ -238,6 +812,15 @@ class CfgFactionClasses {
     class RW_Ambience: NO_CATEGORY {
         displayName = "RW Ambience";
     };
+    class RW_AdminTools: NO_CATEGORY {
+        displayName = "RW Admin Tools";
+    };
+    class RW_Objectives: NO_CATEGORY {
+        displayName = "RW Objectives";
+    };
+    class RW_QOL: NO_CATEGORY {
+        displayName = "RW QOL";
+    };
 };
 
 class CfgVehicles {
@@ -273,7 +856,7 @@ class CfgVehicles {
                 displayName = "Campaign ID";
                 tooltip = "Must match campaignId in the rw_import.txt header.";
                 typeName = "STRING";
-                defaultValue = """""";
+                defaultValue = """RW_Campaign1""";
             };
             class ModuleDescription: ModuleDescription {};
         };
@@ -307,8 +890,8 @@ class CfgVehicles {
             RW_A_STR(ViewDistanceExempt,View distance exempt units,"Unit classnames not limited by the view distance maximums. Separate with commas or new lines.","""""")
             RW_HEADING(HeadingTraits,Player Traits)
             RW_A_BOOL(TraitsEnabled,Set player traits,"Set how easily AI see and hear players.",true)
-            RW_A_NUM(CamouflageCoef,Camouflage,"Lower is harder for AI to see. 1 is the game default.",0.6)
-            RW_A_NUM(AudibleCoef,Audibility,"Lower is harder for AI to hear. 1 is the game default.",0.6)
+            RW_A_NUM(CamouflageCoef,Camouflage,"Lower is harder for AI to see. 1 is the game default.",0.2)
+            RW_A_NUM(AudibleCoef,Audibility,"Lower is harder for AI to hear. 1 is the game default.",0.2)
             RW_A_NUM(OverrideCamouflageCoef,Override camouflage,"Camouflage for the override units below.",0.6)
             RW_A_NUM(OverrideAudibleCoef,Override audibility,"Audibility for the override units below.",0.6)
             RW_A_STR(TraitOverrideUnits,Trait override units,"Unit classnames that use the override values instead. Separate with commas or new lines.","""""")
@@ -316,20 +899,52 @@ class CfgVehicles {
             RW_A_BOOL(ForcedFacesEnabled,Force faces,"Players in the forced face units get a face from the face list.",false)
             RW_A_NUM(FaceCheckInterval,Face check interval,"Seconds between checks that re-apply a forced face.",300)
             RW_A_STR(ForcedFaceUnits,Forced face units,"Unit classnames that get a forced face. Separate with commas or new lines.","""""")
-            RW_A_STR(ForcedFaces,Forced faces,"Face classnames to pick from. Separate with commas or new lines.","""""")
+            // Written out because the classname list contains commas, which the attribute macros treat as argument breaks.
+            class ForcedFaces: Edit {
+                property = "RW_Core_PlayerOptions_ForcedFaces";
+                displayName = "Forced faces";
+                tooltip = "Face classnames to pick from. Separate with commas or new lines.";
+                typeName = "STRING";
+                defaultValue = """vn_b_AsianHead_A3_06_02,vn_b_AsianHead_A3_07_02,vn_b_AsianHead_A3_07_03,vn_b_AsianHead_A3_07_04,vn_b_AsianHead_A3_07_05,vn_b_AsianHead_A3_07_06,vn_b_AsianHead_A3_07_07,vn_b_AsianHead_A3_07_08,vn_b_AsianHead_A3_07_09""";
+            };
             RW_HEADING(HeadingACE,ACE)
             RW_A_BOOL(RationsExemptEnabled,Rations exemption,"Players in the exempt units do not get hungry or thirsty. Requires ACE Field Rations.",false)
             RW_A_STR(RationsExemptUnits,Rations exempt units,"Unit classnames exempt from hunger and thirst. Separate with commas or new lines.","""""")
             RW_A_BOOL(LimitPainSounds,Mute pain moans,"Mutes player ACE Medical moaning. Hit sounds still play.",true)
             RW_A_BOOL(CarryBodyBags,Carry body bags,"Lets players drag and carry ACE body bags.",true)
             RW_HEADING(HeadingNotebook,Notebook)
-            RW_A_BOOL(NotebookGiveAll,Give notebook,"Give every player the notebook item. It is given again after respawn.",false)
-            RW_A_STR(NotebookItem,Notebook item,"","""acex_intelitems_notepad""")
+            RW_A_BOOL(NotebookGiveAll,Give notebook,"Hands every player the notebook item again after respawn. The notebook opens from the self-interaction menu when this is on or the player carries the item.",false)
+            RW_A_STR(NotebookItem,Notebook item,"Item a player must carry to open the notebook. Give notebook hands one to every player.","""acex_intelitems_notepad""")
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
             description = "Player restrictions and quality-of-life settings, applied on each player machine. Configure everything here. If rw_import.txt has a playerOptions section, it replaces all of these values; keys it leaves out use the built-in defaults.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_PlayerPersistence
+    class RW_Core_PlayerPersistence: Module_F {
+        scope = 2;
+        displayName = "Player Persistence";
+        category = "RW_Core";
+        function = "RW_fnc_modulePlayerPersistence";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_BOOL(Debug,Debug,"Log saves restores wipes and dropped players to the server RPT.",false)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Place one per mission. Saves position direction and loadout for each player and puts that player back next session or when they rejoin after disconnecting. A player who dies is dropped and comes back with the slot kit. A saved position in the water in the air or inside a vehicle sends them to a Home Base or leaves them at the mission start and still restores the gear. The save is applied only when they are on the same side. Players without a UID are not saved. Logged-in admins wipe a save with #rwwipe and a name or UID or with the ACE action on that player. The wiped player is saved again from the life they are playing if they are still in the session. If rw_import.txt has a playerPersistence settings section it replaces the Eden values. The saved players are reported under the ID players.";
         };
     };
 #undef RW_MODULE
@@ -361,30 +976,549 @@ class CfgVehicles {
                     class Civilian { name = "Civilian"; value = 3; };
                 };
             };
-            RW_A_BOOL(Debug,Debug logging,"Log each configured unit and its profile to the RPT of the machine that owns it.",false)
+            RW_A_BOOL(Debug,Debug,"Log each configured unit and its profile to the RPT of the machine that owns it.",false)
 
             // Default applies to every unit of the side that is not matched by another slot.
             RW_HEADING(HeadingDefault,Default Profile)
             RW_A_BOOL(Default_Enabled,Enabled,"Apply this profile to units not matched by another slot.",true)
-            RW_AI_SLOT(Default,Default,true,0.1,0.1,0.1,0.1,0.1,1,1,0.1,0.3,true,true,1.5,true,true)
+            RW_AI_SLOT(Default,Default,true,0.1,0.1,0.1,0.1,0.1,1,1,0.1,0.3,true,true,1.2,false,true,true)
 
             RW_HEADING(HeadingSlot2,Slot 2 Profile)
             RW_A_BOOL(Slot2_Enabled,Enabled,"Apply this profile to the unit classes listed below.",false)
-            RW_A_STR(Slot2_Name,Name,"Used in log messages. Do not call it default.","""Elite""")
-            RW_A_STR(Slot2_Classnames,Unit classnames,"Unit classnames that use this profile. Separate with commas or new lines.","""""")
-            RW_AI_SLOT(Slot2,Slot 2,true,0.4,0.3,0.4,0.5,0.4,1,0.8,0.4,0.5,false,false,1,true,false)
+            RW_A_STR(Slot2_Name,Name,"Used in log messages. Do not call it default.","""AA Gunners""")
+            RW_A_STR(Slot2_Classnames,Unit classnames,"Unit classnames that use this profile. Separate with commas or new lines.","""vn_o_men_nva_65_16""")
+            RW_AI_SLOT(Slot2,Slot 2,true,0.9,0.8,0.9,1,0.9,1,0.8,0.9,0.75,false,false,1,true,true,true)
 
             RW_HEADING(HeadingSlot3,Slot 3 Profile)
             RW_A_BOOL(Slot3_Enabled,Enabled,"Apply this profile to the unit classes listed below.",false)
             RW_A_STR(Slot3_Name,Name,"Used in log messages. Do not call it default.","""AA""")
             RW_A_STR(Slot3_Classnames,Unit classnames,"Unit classnames that use this profile. Separate with commas or new lines.","""""")
-            RW_AI_SLOT(Slot3,Slot 3,true,0.6,0.1,0.6,0.9,0.8,1,0.7,0.1,0.3,false,false,1,true,false)
+            RW_AI_SLOT(Slot3,Slot 3,true,0.6,0.1,0.6,0.9,0.8,1,0.7,0.1,0.3,false,false,1,false,true,false)
 
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
             description = "Applies skill profiles to AI of the target side, on the server and headless clients. Configure up to three profiles here. If rw_import.txt has an aiTweaks entry for the side, it replaces all three.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_SmarterAA
+    class RW_Core_SmarterAA: Module_F {
+        scope = 2;
+        displayName = "Smarter AA";
+        category = "RW_Core";
+        function = "RW_fnc_moduleSmarterAA";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(GunWhitelist,Gun whitelist,"Static weapon classnames this module manages. Child classes are included. Required. Any other gun keeps the normal game AI. Separate with commas or new lines.","""""")
+            RW_A_BOOL(Debug,Debug,"Log state changes and bursts to the server RPT and draw each gun as a debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingHearing,Hearing)
+            RW_A_NUM(AudibleRangeHelo,Helicopter hearing range,"Meters at which crews hear a helicopter with its engine on and turn their gun toward it.",2500)
+            RW_A_NUM(AudibleRangePlane,Plane hearing range,"Meters at which crews hear a propeller plane. Jets are never heard because they arrive before their sound.",2000)
+
+            RW_HEADING(HeadingFire,Scripted Fire)
+            RW_A_BOOL(Blindfire,Blind fire,"Crews fire at the sound of an aircraft they cannot see through the canopy.",true)
+            RW_A_NUM(BlindfireRange,Blind fire range,"Meters. Minimum 100.",800)
+            RW_A_BOOL(AimedFire,Aimed fire,"Crews fire aimed bursts at an aircraft they can see but that is too far for the normal AI to shoot at.",true)
+            RW_A_NUM(AimedRange,Aimed fire range,"Meters. At least the blind fire range.",1800)
+            RW_A_BOOL(FireHelos,Fire at helicopters,"Scripted fire may target helicopters. Crews still hear and track every aircraft.",true)
+            RW_A_BOOL(FirePlanes,Fire at planes,"Scripted fire may target propeller planes. Off leaves a spotter plane circling high alone.",false)
+            RW_A_STR(FireBlacklist,Aircraft blacklist,"Aircraft classnames scripted fire never targets. Child classes are included. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingAccuracy,Accuracy)
+            RW_A_NUM(ErrorBase,Base error,"Meters of scatter on a hovering aircraft.",7)
+            RW_A_NUM(ErrorPerMs,Error per crossing speed,"Extra meters of scatter for each meter per second the aircraft crosses the line of fire. Higher makes speed better protection.",0.5)
+            RW_A_NUM(ErrorMax,Maximum error,"Meters. Caps the scatter so misses still pass near the aircraft.",45)
+            RW_A_NUM(RampTime,Tracking time,"Seconds of tracking one aircraft for the scatter to shrink from the start to the end multiplier.",60)
+            RW_A_NUM(RampStart,Start multiplier,"Scatter multiplier on the first burst at a new aircraft.",1.5)
+            RW_A_NUM(RampEnd,End multiplier,"Scatter multiplier after the full tracking time.",0.45)
+            RW_A_NUM(AimedErrorFactor,Aimed fire multiplier,"Scatter multiplier when the crew can see the aircraft.",0.35)
+
+            RW_HEADING(HeadingBursts,Bursts)
+            RW_A_NUM(BurstMin,Minimum burst,"Rounds per scripted burst.",6)
+            RW_A_NUM(BurstMax,Maximum burst,"",12)
+            RW_A_NUM(ShotInterval,Shot interval,"Seconds between rounds in a burst. Minimum 0.05.",0.15)
+            RW_A_NUM(PauseMin,Minimum pause,"Seconds between bursts.",3)
+            RW_A_NUM(PauseMax,Maximum pause,"",7)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Place one per mission. AI crews of the whitelisted static guns hear helicopters and propeller planes coming and turn toward the sound, fire blind through canopy with lead, and fire aimed bursts at aircraft too far for the normal AI. Once the normal AI is willing to fight it takes over. Works on editor-placed and spawned guns whose crews stay on the server. Reports in the export the aircraft heard and the aircraft shot down. If rw_import.txt has a smarterAA settings section, it replaces all of these values.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_EldestSon
+    class RW_Core_EldestSon: Module_F {
+        scope = 2;
+        displayName = "Eldest Son";
+        category = "RW_Core";
+        function = "RW_fnc_moduleEldestSon";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_SIDE(Side,Target side,"Soldiers of this side can detonate from sabotaged ammunition.","""east""")
+            RW_A_NUM(ChancePerItem,Chance per item,"Percent added to the supply chance for each rigged round planted. From 0.1 to 10.",1)
+            RW_A_NUM(MaxChance,Maximum chance,"Highest supply chance. From 1 to 100.",5)
+            RW_A_STR(Items,Rigged rounds,"Magazine classnames that count as rigged rounds. Separate with spaces or new lines.","""rw_inv_eldest_son_rounds""")
+            RW_A_BOOL(Debug,Debug,"Log plants and detonations to the server RPT.",false)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Place one per mission. Players plant rigged rounds on a dead soldier of the target side or into a container outside every Home Base exclusion area. Each round raises the chance that an enemy who appears later detonates the first time he fires a rifle or pistol. The chance is reported and the next import can send it back. If rw_import.txt has an eldestSon settings section it replaces all of these values.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_PsychWarfare
+    class RW_Core_PsychWarfare: Module_F {
+        scope = 2;
+        displayName = "Psychological Warfare";
+        category = "RW_Core";
+        function = "RW_fnc_modulePsychWarfare";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_SIDE(Side,Target side,"Soldiers of this side lose courage and commanding as cards are planted.","""east""")
+            RW_A_NUM(MinThreshold,Minimum cards,"Planted cards required before courage and commanding drop. The drop starts on this card. Minimum 1.",3)
+            RW_A_NUM(ReductionPerItem,Reduction per card,"Percent removed from courage and commanding for each card from the threshold down to the floor. From 0.1 to 100.",10)
+            RW_A_NUM(FloorPercent,Skill floor,"Lowest courage and commanding can fall as a percent of the configured skill. From 0 to 100.",25)
+            RW_A_STR(Items,Death cards,"Magazine or item classnames that count as a death card. Separate with spaces or new lines.","""rw_inv_card_1_ace rw_inv_card_1_jsar rw_inv_card_1_seal_1 rw_inv_card_1_seal_2""")
+            RW_HEADING(HeadingReadings,Readings)
+            RW_A_STR(ReadingDormant,Dormant,"Shown to the planting side while the enemy is unaffected.","""The enemy has not noticed your unit yet.""")
+            RW_A_STR(ReadingRattled,Rattled,"Shown to the planting side once courage and commanding have started to fall.","""The jungle carries rumors faster than the radios do.""")
+            RW_A_STR(ReadingBroken,Broken,"Shown to the planting side when courage and commanding have reached the floor.","""The enemy fears the Men with Green Faces.""")
+            RW_A_BOOL(Debug,Debug,"Log each accepted card to the server RPT.",false)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Place one per mission. Players leave a death card on a dead soldier of the target side outside every Home Base exclusion area. A body counts once. After the minimum number of cards that side's courage and commanding fall with each further card down to a floor. Aim is unchanged. The planted count is reported and the next import can send it back. If rw_import.txt has a psychWarfare settings section it replaces all of these values.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_Radio
+    class RW_Core_Radio: Module_F {
+        scope = 2;
+        displayName = "Radio";
+        category = "RW_Core";
+        function = "RW_fnc_moduleRadio";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingTeam,Team net)
+            RW_A_STR(TeamRadios,Team radios,"Radio classnames that use a battery and can draw a reaction patrol. Separate with commas or new lines.","""ACRE_PRC77""")
+            RW_A_BOOL(EnableBattery,Battery,"Talk time drains the battery. At empty the radio switches off.",true)
+            RW_A_NUM(BatteryCapacity,Battery life,"Seconds of talk time in a fresh battery.",360)
+            RW_A_NUM(DrainRate,Drain rate,"Talk time is multiplied by this. 1 uses one second of battery per second of talk.",1)
+            RW_A_STR(BatteryItems,Battery items,"Item classnames a player can fit in place of a drained battery. Empty means the battery cannot be replaced. Separate with commas or new lines.","""rw_inv_prc77_battery""")
+            RW_A_NUM(LowBatteryWarning,Low battery warning,"Percent left at which each later call warns the player. 0 warns only when empty.",20)
+            RW_A_BOOL(EnablePatrol,Reaction patrol,"A group is sent toward the speaker each time that group has talked for the interval. Off by default.",false)
+            RW_A_NUM(PatrolInterval,Patrol interval,"Seconds of talk time for one group between patrols.",300)
+            RW_A_STR(PatrolClassnames,Patrol classnames,"Infantry classnames. The first one always leads. Empty turns patrols off. Separate with commas or new lines.","""vn_o_men_nva_27 vn_o_men_nva_50 vn_o_men_nva_16 vn_o_men_nva_18 vn_o_men_nva_25 vn_o_men_nva_28 vn_o_men_nva_22""")
+            RW_A_SIDE(PatrolSide,Patrol side,"Side of the reaction patrol.","""east""")
+            RW_A_NUM(PatrolMin,Minimum patrol size,"",4)
+            RW_A_NUM(PatrolMax,Maximum patrol size,"",8)
+            RW_A_NUM(PatrolDistance,Patrol distance,"Meters from the speaker to the spawn point.",250)
+            RW_A_NUM(MaxPatrols,Maximum patrols,"Live reaction patrols at once. Further talk does not spawn another until one is wiped out.",4)
+
+            RW_HEADING(HeadingSurvival,Survival set)
+            RW_A_STR(SurvivalRadios,Survival radios,"Radio classnames with no battery. One long call sends hunters after that player. Separate with commas or new lines.","""ACRE_SEM52SL""")
+            RW_A_NUM(TransmissionThreshold,Call length,"Seconds one call must last before hunters are sent.",3)
+            RW_A_NUM(Cooldown,Cooldown,"Seconds before the same player can be hunted again.",300)
+            RW_A_SIDE(TargetSide,Target side,"Only this side is hunted for a long call on a survival radio.","""west""")
+            RW_A_STR(HunterClassnames,Hunter classnames,"Infantry classnames. The first one always leads. Empty means a long call sends nobody. Separate with commas or new lines.","""vn_o_men_nva_27 vn_o_men_nva_50 vn_o_men_nva_16 vn_o_men_nva_18 vn_o_men_nva_25 vn_o_men_nva_28 vn_o_men_nva_22""")
+            RW_A_SIDE(HunterSide,Hunter side,"Side of the hunters.","""east""")
+            RW_A_NUM(HunterMin,Minimum hunters,"",2)
+            RW_A_NUM(HunterMax,Maximum hunters,"",4)
+            RW_A_NUM(SpawnDistance,Spawn distance,"Meters from the call to the hunter spawn point. Minimum 50.",200)
+            RW_A_NUM(MaxHunters,Maximum hunter groups,"Live hunter groups at once. Further calls do nothing until one is wiped out.",4)
+            RW_A_NUM(SoundInterval,Sound interval,"Seconds between a whistle or a short radio call. 0 for silence. Players hear them out to 300 m.",30)
+
+            RW_HEADING(HeadingShared,Shared)
+            RW_A_STR(ExemptGroups,Exempt groups,"A group whose name contains one of these is ignored completely including battery drain. Separate with commas or new lines.","""""")
+            RW_A_STR(QuietPrefix,Quiet marker prefix,"A map marker whose name contains this is a quiet zone. Talk there still drains the battery and does not send a patrol or hunters. Empty for no quiet zones.","""NO_RADIO_""")
+            RW_A_NUM(QuietRadius,Quiet radius,"Meters around each quiet marker. Not the size the marker is drawn at.",500)
+            RW_A_BOOL(Debug,Debug,"Log calls to the server RPT and draw each live patrol and hunt for admins. Also logs duplicated ACRE radio IDs.",false)
+            RW_INTEL_DROPS
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Place one per mission. Team radios drain a battery and can send a reaction patrol after enough talk time. Survival radios have no battery: one long call sends hunters who follow that player. Needs ACRE. If it is not loaded this module does nothing. Nothing is drawn on the map for players. If rw_import.txt has a radio settings section it replaces all of these values. Battery levels in that section are restored.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_Weather
+    class RW_Core_Weather: Module_F {
+        scope = 2;
+        displayName = "Weather Control";
+        category = "RW_Core";
+        function = "RW_fnc_moduleWeather";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            class DefaultWeather: Combo {
+                property = RW_PROP(DefaultWeather);
+                displayName = "Default weather";
+                tooltip = "Weather applied a few seconds after mission start.";
+                typeName = "STRING";
+                defaultValue = """clear""";
+                class Values {
+                    class Clear { name = "Clear"; value = "clear"; };
+                    class Overcast { name = "Overcast"; value = "overcast"; };
+                    class LightRain { name = "Light rain"; value = "lightrain"; };
+                    class Thunderstorm { name = "Thunderstorm"; value = "thunderstorm"; };
+                    class Fog { name = "Fog"; value = "fog"; };
+                    class DenseFog { name = "Dense fog"; value = "densefog"; };
+                };
+            };
+            RW_A_NUM(TransitionTime,Transition time,"Seconds for the weather to change. 0 applies it at once.",30)
+            class DefaultTime: Combo {
+                property = RW_PROP(DefaultTime);
+                displayName = "Default time";
+                tooltip = "Clock applied with the default weather. No change leaves the mission time alone.";
+                typeName = "STRING";
+                defaultValue = """none""";
+                class Values {
+                    class None { name = "No change"; value = "none"; };
+                    class Dawn { name = "Dawn 05:00"; value = "dawn"; };
+                    class Morning { name = "Morning 08:00"; value = "morning"; };
+                    class Noon { name = "Noon 12:00"; value = "noon"; };
+                    class Afternoon { name = "Afternoon 15:00"; value = "afternoon"; };
+                    class Dusk { name = "Dusk 19:00"; value = "dusk"; };
+                    class Night { name = "Night 22:00"; value = "night"; };
+                    class Midnight { name = "Midnight 00:00"; value = "midnight"; };
+                };
+            };
+            RW_A_BOOL(EnableTimeControl,Time control,"Adds time of day choices to the synced objects.",true)
+            RW_A_BOOL(AdminOnly,Admin only,"Only a logged-in admin may change the weather from the synced objects.",true)
+            RW_A_BOOL(Debug,Debug,"Log weather and time changes to the server RPT.",false)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Sets the mission weather and optionally the time of day. Sync objects to this module to give them an ACE menu that changes the weather. Place one. If rw_import.txt has a weather settings section it replaces these values. The synced objects stay an Eden concern.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_SideChat
+    class RW_Core_SideChat: Module_F {
+        scope = 2;
+        displayName = "Side Chat Control";
+        category = "RW_QOL";
+        function = "RW_fnc_moduleSideChat";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingTextEast,Text OPFOR)
+            RW_SC_CHANNELS(TextEast)
+            RW_HEADING(HeadingTextWest,Text BLUFOR)
+            RW_SC_CHANNELS(TextWest)
+            RW_HEADING(HeadingTextIndependent,Text Independent)
+            RW_SC_CHANNELS(TextIndependent)
+            RW_HEADING(HeadingTextCivilian,Text Civilian)
+            RW_SC_CHANNELS(TextCivilian)
+
+            RW_HEADING(HeadingMarkersEast,Markers OPFOR)
+            RW_SC_CHANNELS(MarkersEast)
+            RW_HEADING(HeadingMarkersWest,Markers BLUFOR)
+            RW_SC_CHANNELS(MarkersWest)
+            RW_HEADING(HeadingMarkersIndependent,Markers Independent)
+            RW_SC_CHANNELS(MarkersIndependent)
+            RW_HEADING(HeadingMarkersCivilian,Markers Civilian)
+            RW_SC_CHANNELS(MarkersCivilian)
+
+            RW_HEADING(HeadingVoiceEast,Voice OPFOR)
+            RW_SC_CHANNELS(VoiceEast)
+            RW_HEADING(HeadingVoiceWest,Voice BLUFOR)
+            RW_SC_CHANNELS(VoiceWest)
+            RW_HEADING(HeadingVoiceIndependent,Voice Independent)
+            RW_SC_CHANNELS(VoiceIndependent)
+            RW_HEADING(HeadingVoiceCivilian,Voice Civilian)
+            RW_SC_CHANNELS(VoiceCivilian)
+
+            RW_HEADING(HeadingDebug,Debug)
+            RW_A_BOOL(Debug,Debug,"Log blocked channels to the RPT.",false)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Place one per mission. A checked box stops that side from sending vanilla text, map markers or voice on that channel. ACRE is not affected. If rw_import.txt has a sideChat settings section it replaces all of these values.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_AreaArsenal
+    class RW_Core_AreaArsenal: Module_F {
+        scope = 2;
+        displayName = "Area Arsenal";
+        category = "RW_Core";
+        function = "RW_fnc_moduleAreaArsenal";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(AreaArsenalId,ID,"Names this arsenal. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup to the server RPT and draw the area on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+            RW_HEADING(HeadingArea,Area)
+            RW_A_NUM(Width,Width,"Meters across the module. The area is centred on the module and turns with it.",50)
+            RW_A_NUM(Length,Length,"Meters along the direction the module faces.",50)
+            RW_A_NUM(Height,Height,"Meters above the module. Players below the module are outside it.",25)
+            RW_HEADING(HeadingAccess,Access)
+            RW_A_STR(AllowedClassnames,Allowed classnames,"Unit classnames that may open this arsenal. Empty allows every player. Separate with spaces or new lines.","""""")
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Players inside the area get an ACE self-action that opens the arsenal on the synced object. Sync exactly one ammo box. Its cargo is used, or its virtual arsenal when one was added. An empty classname list allows every player. Arsenals can also be created from rw_import.txt with areaArsenal instructions, which name the box with referenceObject.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_DisableRations
+    class RW_Core_DisableRations: Module_F {
+        scope = 2;
+        displayName = "Disable ACE Rations";
+        category = "RW_Core";
+        function = "RW_fnc_moduleDisableRations";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(DisableRationsId,ID,"Names this area. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup to the server RPT and draw the area on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+            RW_HEADING(HeadingArea,Area)
+            RW_A_NUM(Width,Width,"Meters across the module. The area is centred on the module and turns with it.",100)
+            RW_A_NUM(Length,Length,"Meters along the direction the module faces.",100)
+            RW_A_NUM(Height,Height,"Meters above the module. Players below the module are outside it.",25)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Players inside the area do not get hungry or thirsty. This is in addition to the Player Options class exemption, which applies everywhere. Areas can also be created from rw_import.txt with disableRations instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_JIP
+    class RW_Core_JIP: Module_F {
+        scope = 2;
+        displayName = "JIP";
+        category = "RW_Core";
+        function = "RW_fnc_moduleJIP";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(JIPId,ID,"Names this area. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and each teleport to the server RPT and draw the area on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+            RW_HEADING(HeadingArea,Area)
+            RW_A_NUM(Width,Width,"Meters across the module. The area is centred on the module and turns with it.",100)
+            RW_A_NUM(Length,Length,"Meters along the direction the module faces.",100)
+            RW_A_NUM(Height,Height,"Meters above the module. Players below the module are outside it.",25)
+            RW_HEADING(HeadingGrace,Join grace)
+            RW_A_BOOL(GraceEnabled,Join grace,"Every player may teleport from anywhere for a short time after joining. The window restarts on each connect. If areas disagree grace stays on for the longest window.",true)
+            RW_A_NUM(GraceTime,Grace time,"Real seconds after joining. 0 closes the window.",120)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Players inside the area can teleport to their group leader. A leader goes to a random living member. For the grace window after each connect they can do it from anywhere. The server checks the request before anyone is moved. Areas can also be created from rw_import.txt with jip instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_HomeBase
+    class RW_Core_HomeBase: Module_F {
+        scope = 2;
+        displayName = "Home Base";
+        category = "RW_Core";
+        function = "RW_fnc_moduleHomeBase";
+        functionPriority = 0;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(HomeBaseId,ID,"Names this base. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup to the server RPT and draw the cylinders on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+            RW_HEADING(HeadingArea,Area)
+            RW_A_NUM(TurnInRadius,Turn-in radius,"Meters around the module where a handcuffed HVT or prisoner counts as turned in. Minimum 5.",50)
+            RW_A_NUM(ExclusionRadius,Exclusion radius,"Meters around the module where a radio call sends no patrol or hunters and nobody leaves footprints. Minimum 0.",500)
+            RW_A_NUM(Height,Height,"Meters above the module. Units below the module are outside both cylinders.",50)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "A base centred on this module. A handcuffed HVT or prisoner inside the turn-in radius is extracted. A radio call inside the exclusion radius still drains the battery and does not send a patrol or hunters, and nobody leaves footprints there for trackers. Sync an object so players can turn intel in there with ACE. Bases can also be created from rw_import.txt with homeBase instructions, which name that object with referenceObject.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_Spectator
+    class RW_Core_Spectator: Module_F {
+        scope = 2;
+        displayName = "ACE Spectator";
+        category = "RW_Core";
+        function = "RW_fnc_moduleSpectator";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(SpectatorId,ID,"Names this terminal. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log each use to the server RPT and mark the object on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+            RW_A_STR(ActionText,Action text,"Text on the ACE action.","""Enter Spectator""")
+            RW_HEADING(HeadingCamera,Camera)
+            RW_A_BOOL(AllowFreeCam,Free camera,"The free camera can go anywhere.",false)
+            RW_A_BOOL(AllowFirstPerson,First person,"View through a unit.",true)
+            RW_A_BOOL(AllowThirdPerson,Third person,"View from behind a unit.",true)
+            RW_HEADING(HeadingVision,Vision)
+            RW_A_BOOL(AllowNVG,Night vision,"Night vision in spectator.",false)
+            RW_A_BOOL(AllowThermal,Thermal,"Thermal vision in spectator.",false)
+            RW_HEADING(HeadingLimits,Limits)
+            RW_A_BOOL(RestrictToOwnSide,Own side only,"The player can only spectate their own side.",true)
+            RW_A_BOOL(PlayersOnly,Players only,"AI units are hidden. The list is taken when the player enters.",true)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Sync exactly one object. Players use it to enter ACE spectator with the camera and vision limits set here. Esc leaves and the previous spectator filters are restored. This is not the camera used when a player dies. Terminals can also be created from rw_import.txt with spectator instructions, which name the object with object.";
+        };
+    };
+#undef RW_MODULE
+
+// Rope endpoints. A helicopter is the only class ropeCreate will reliably attach, which is the same trick ACE
+// refuel uses. The parents are forward declarations so this does not replace the real Air or Helicopter classes.
+class Helicopter_Base_F;
+class RW_sb_Helper: Helicopter_Base_F {
+    scope = 1;
+    scopeCurator = 0;
+    displayName = "STABO Helper";
+    author = "RW";
+    model = "\A3\Weapons_f\empty";
+    armor = 999999;
+    destrType = "DestructNo";
+    transportSoldier = 0;
+    class HitPoints {};
+    class Turrets {};
+    class TransportItems {};
+};
+class ThingX;
+class RW_sb_Harness: ThingX {
+    scope = 1;
+    scopeCurator = 0;
+    displayName = "STABO Harness";
+    author = "RW";
+    model = "\A3\Weapons_f\empty";
+    destrType = "DestructNo";
+};
+
+#define RW_MODULE RW_Core_Stabo
+    class RW_Core_Stabo: Module_F {
+        scope = 2;
+        displayName = "STABO";
+        category = "RW_Core";
+        function = "RW_fnc_moduleStabo";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(StaboId,ID,"Names this module. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the rope to the server RPT and mark the helicopter on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingRope,Rope)
+            RW_A_STR(AnchorClass,Anchor classname,"Vehicle or item classname placed where the rope meets the ground. An item such as a vest is shown on the ground. Anything else uses the sandbag.","""vn_b_vest_anzac_07""")
+            RW_A_NUM(RopeLength,Rope length,"Meters of rope paid out. Minimum 5.",10)
+            RW_A_NUM(BreakDistance,Break distance,"Flying this far from the anchor hoists everyone clipped in. Minimum is the rope length.",15)
+
+            RW_HEADING(HeadingHeight,Drop altitude)
+            RW_A_NUM(MinHeight,Minimum altitude,"Lowest altitude above the ground where the crew can drop the rope.",3)
+            RW_A_NUM(MaxHeight,Maximum altitude,"Highest altitude above the ground where the crew can drop the rope.",35)
+
+            RW_HEADING(HeadingClip,Clipping in)
+            RW_A_NUM(SearchRadius,Search radius,"Meters. A player can attach an unconscious unit or a bodybag when a dropped rope is inside this range.",50)
+            RW_A_NUM(AttachDistance,Attach distance,"Meters from the anchor a player can clip in. Minimum 1.",6)
+            RW_A_NUM(DetachDistance,Detach distance,"A clipped-in player who walks farther than this from the anchor is unhooked. Never shorter than the attach distance.",8)
+            RW_A_NUM(MaxAttachments,Max on the rope,"Most people and bodybags on one rope. Minimum 1.",8)
+
+            RW_HEADING(HeadingGround,Ground request)
+            RW_A_NUM(GroundRadius,Ground radius,"Horizontal meters. A player on foot can ask a friendly AI pilot inside this distance.",50)
+            RW_A_NUM(GroundMinHeight,Minimum height above the player,"The helicopter must be at least this many meters above the player.",5)
+            RW_A_NUM(GroundMaxHeight,Maximum height above the player,"The helicopter must be no higher than this many meters above the player.",50)
+
+            RW_HEADING(HeadingHoist,Hoist)
+            RW_A_NUM(HoistTime,Hoist time,"Seconds after the rope is raised before everyone is pulled into the cabin. The crew can pull up sooner. Minimum 5.",20)
+            RW_A_NUM(ReleaseHeight,Release height,"Meters above the ground. The crew can release people still on the rope only at or below this height.",8)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Sync the helicopters that can drop a STABO rope. The crew or a player on foot talking to a friendly AI pilot drops the rope. Players clip in at the anchor and other players can attach an unconscious unit or a bodybag. Raising the rope hangs them under the helicopter and then pulls them into the cabin. The crew can pull up early or release them while low. A destroyed helicopter drops everyone still on the rope. Helicopters can also be named from rw_import.txt with stabo instructions.";
         };
     };
 #undef RW_MODULE
@@ -405,7 +1539,7 @@ class CfgVehicles {
             RW_HEADING(HeadingGeneral,General)
             RW_A_STR(PatrolId,ID,"Names this patrol in the export results. Leave empty to use the 8-digit grid of the module.","""""")
             RW_A_SIDE(TargetSide,Patrol side,"Side of the spawned patrol.","""east""")
-            RW_A_BOOL(Debug,Debug logging,"Log the trigger and spawn to the server RPT.",false)
+            RW_A_BOOL(Debug,Debug,"Log the trigger and spawn to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
 
             RW_HEADING(HeadingUnits,Units)
             RW_A_STR(UnitClassnames,Unit classnames,"Infantry classnames. The first one always leads the group; the rest are picked at random. Separate with commas or new lines.","""""")
@@ -489,11 +1623,164 @@ class CfgVehicles {
             RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the patrol while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes.",true)
             RW_A_BOOL(LambsReinforce,LAMBS reinforce,"Lets LAMBS Danger send this group to help nearby friendly groups in contact.",true)
 
+            RW_INTEL_DROPS
+
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
             description = "Spawns a patrol at this module's position when the trigger side comes near, and reports in the export whether it detected the enemy, how many it lost and killed, and the grids of its latest contacts. Patrols can also be created from rw_import.txt with areaPatrol instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_StaticDefense
+    class RW_Core_StaticDefense: Module_F {
+        scope = 2;
+        displayName = "Static Defense";
+        category = "RW_Systems";
+        function = "RW_fnc_moduleStaticDefense";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(StaticDefenseId,ID,"Names this defense in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and each gun spawn to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingGuns,Guns)
+            class Sites: Edit {
+                property = RW_PROP(Sites);
+                control = "EditMulti5";
+                displayName = "Sites";
+                tooltip = "A list with one entry per gun. An entry is an 8-digit grid such as ""03561310"", or [grid, direction, classname] with direction and classname optional, for example [""03561310"", 45, ""O_static_AA_F""]. Empty places one gun at the module facing the module direction.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_STR(GunClassnames,Gun classnames,"Static weapon classnames. A site without its own classname gets one at random. Separate with commas or new lines.","""vn_o_nva_static_dshkm_high_02 vn_o_nva_static_zgu1_01 vn_o_nva_static_zpu4""")
+            RW_A_SIDE(CrewSide,Crew side,"Side of the gun crews.","""east""")
+            RW_A_STR(CrewClassnames,Crew classnames,"Infantry classnames. Each crew seat gets one at random. Empty uses the default crew of each gun. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingSite,Site)
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Optional objects spawned around every gun such as sandbags or grass. Paste BIS_fnc_objectsGrabber output or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the gun with the gun facing north. An entry of the gun class is where the gun goes; otherwise the gun is at the centre.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around each gun where trees and bushes and rocks and walls are hidden when it spawns. Buildings are kept. 0 clears nothing.",20)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on every composition object except the gun. Saves performance. Frozen objects do not move or fall over.",true)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Timer spawns every gun after the spawn delay. Trigger spawns each gun when the trigger side comes within the trigger radius of it. Detected spawns every gun at once when the crew side spots a trigger side unit within the trigger radius of any gun and below the trigger height.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Timer { name = "Timer"; value = "timer"; };
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Detected { name = "Detected"; value = "detected"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The side that spawns the guns. This side is also the enemy that the crews detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters around each gun.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Raise it to let aircraft spawn AA guns. In detected mode only units below this height are watched.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before timer guns spawn.",0)
+            RW_A_NUM(SafetyRadius,Safety radius,"Detected mode only. A gun with a trigger side unit this many meters from it is not spawned for the rest of the mission.",200)
+
+            RW_HEADING(HeadingDetection,Detection)
+            RW_A_NUM(DetectionThreshold,Detection threshold,"How well the crew side must know about an enemy for it to count as spotted. The scale is 0 to 4; higher needs a clearer sighting. Also used for the contacts in the export.",1.5)
+            RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)
+
+            RW_INTEL_DROPS
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Spawns crewed static weapons at the listed grids. Crews never leave their guns and are not frozen by dynamic simulation so AA can engage aircraft at range. Reports in the export each gun's state (pending, manned, silenced, destroyed or skipped) and the crews' detections, losses and kills. Static defenses can also be created from rw_import.txt with staticDefense instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_Camp
+    class RW_Core_Camp: Module_F {
+        scope = 2;
+        displayName = "Camp";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleCamp";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(CampId,ID,"Names this camp in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn and alert to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingSite,Site)
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the camp facing north; z is height above ground. The camp turns with the module. Fires in it are lit and keep burning. Empty spawns a single campfire at the module.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around the module where trees and bushes and rocks and walls are hidden when the camp spawns. Buildings are kept. 0 clears nothing.",10)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on every composition object except fires. Saves performance. Frozen objects do not move or fall over.",true)
+
+            RW_HEADING(HeadingSentries,Sentries)
+            RW_A_SIDE(SentrySide,Sentry side,"Side of the camp sentries.","""east""")
+            RW_A_STR(SentryClassnames,Sentry classnames,"Infantry classnames. The first one always leads; the rest are picked at random. Without a valid classname the camp is skipped. Separate with commas or new lines.","""""")
+            RW_A_NUM(SentryMin,Minimum sentries,"At least 1.",2)
+            RW_A_NUM(SentryMax,Maximum sentries,"",3)
+            RW_A_NUM(SitRadius,Sit radius,"Meters from the module to where the sentries sit facing the centre.",3)
+            RW_A_STR(SitAnimations,Sit animations,"Animation names the sentries sit in. Each gets one at random. Separate with commas or new lines.","""AmovPsitMstpSrasWrflDnon AmovPsitMstpSrasWrflDnon_WeaponCheck1 AmovPsitMstpSrasWrflDnon_WeaponCheck2 AmovPsitMstpSrasWrflDnon_Smoking""")
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns the camp when the trigger side comes near the module. Timer spawns it after the spawn delay.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The camp spawns when this side enters the trigger. This side is also the enemy the sentries detect and whose kills they count and who smells the camp.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the camp so players do not see it appear.",500)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn or smelling the camp.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer camp spawns.",0)
+
+            RW_HEADING(HeadingDetection,Detection)
+            RW_A_NUM(DetectionThreshold,Detection threshold,"The sentries stand up once they know about an enemy this well. The scale is 0 to 4; higher needs a clearer sighting. Also used for the contacts in the export.",1.5)
+            RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)
+
+            RW_OBJ_SMELL(150)
+
+            RW_HEADING(HeadingPerformance,Performance)
+            RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the sentries while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes.",true)
+
+            RW_INTEL_DROPS
+            RW_BAD_CIVI
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Spawns a small enemy camp at this module with sentries sitting around the fire. They stand up and fight when they spot the enemy or come under fire or lose one of their own. It can also hide bad civis who draw a pistol at close range, and a hit on one of them stands the sentries up. Players nearing it may smell the smoke first. Reports in the export whether it spawned and was alerted and the sentries' detections, losses and kills. Camps can also be created from rw_import.txt with camp instructions.";
         };
     };
 #undef RW_MODULE
@@ -514,7 +1801,7 @@ class CfgVehicles {
             RW_HEADING(HeadingGeneral,General)
             RW_A_STR(PatrolId,ID,"Names this patrol in the export results. Leave empty to use the 8-digit grid of the module.","""""")
             RW_A_SIDE(TargetSide,Patrol side,"Side of the spawned patrol.","""east""")
-            RW_A_BOOL(Debug,Debug logging,"Log the route and spawns to the server RPT and draw the route on the map in single player or a hosted session.",false)
+            RW_A_BOOL(Debug,Debug,"Log the route and spawns to the server RPT and draw the route as a debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
 
             RW_HEADING(HeadingUnits,Units)
             RW_A_STR(UnitClassnames,Unit classnames,"Infantry classnames. The first one always leads the group; the rest are picked at random. Separate with commas or new lines.","""""")
@@ -627,6 +1914,8 @@ class CfgVehicles {
             RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the patrol while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes.",true)
             RW_A_BOOL(LambsReinforce,LAMBS reinforce,"Lets LAMBS Danger send this group to help nearby friendly groups in contact.",true)
 
+            RW_INTEL_DROPS
+
             class ModuleDescription: ModuleDescription {};
         };
 
@@ -636,11 +1925,235 @@ class CfgVehicles {
     };
 #undef RW_MODULE
 
+#define RW_MODULE RW_Core_Tracker
+    class RW_Core_Tracker: Module_F {
+        scope = 2;
+        displayName = "Tracker";
+        category = "RW_Systems";
+        function = "RW_fnc_moduleTracker";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(TrackerId,ID,"Names this tracker zone in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_SIDE(TargetSide,Tracker side,"Side of the spawned trackers.","""east""")
+            RW_A_BOOL(Debug,Debug,"Log spawns and the hunt to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingUnits,Units)
+            RW_A_STR(UnitClassnames,Unit classnames,"Infantry classnames. The first one always leads the group; the rest are picked at random. Separate with commas or new lines.","""vn_o_men_nva_26 vn_o_men_nva_16 vn_o_men_nva_20 vn_o_men_nva_46 vn_o_men_nva_24""")
+            RW_A_NUM(MinGroupSize,Minimum group size,"",2)
+            RW_A_NUM(MaxGroupSize,Maximum group size,"",4)
+            class SpeedMode: Combo {
+                property = RW_PROP(SpeedMode);
+                displayName = "Speed";
+                tooltip = "How fast the trackers follow the trail.";
+                typeName = "STRING";
+                defaultValue = """LIMITED""";
+                class Values {
+                    class Limited { name = "Limited"; value = "LIMITED"; };
+                    class Normal { name = "Normal"; value = "NORMAL"; };
+                    class Full { name = "Full"; value = "FULL"; };
+                };
+            };
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            RW_A_SIDE(TriggerSide,Trigger side,"Trackers spawn when this side enters the zone and hunt the nearest group of it on foot. This side is also the enemy whose detections and kills are counted.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters.",1000)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn or being detected by the dog.",45)
+            RW_A_BOOL(Repeat,Repeat,"Keep spawning new trackers. Each waits until fewer than the maximum are alive and then the repeat interval and then the trigger is armed again.",false)
+            RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",600)
+            RW_A_NUM(MaxActive,Maximum alive,"Tracker groups from this zone alive at the same time.",1)
+
+            RW_HEADING(HeadingTrail,Trail)
+            RW_A_NUM(AlwaysTrackChance,Always track chance,"Percent chance that the hunted group leaves footprints at any speed. Otherwise only moving faster than a walk leaves footprints.",20)
+            RW_A_NUM(FootprintLifetime,Footprint lifetime,"Minutes before a footprint is too old to follow.",20)
+            RW_A_STR(NoFootprintGrids,No-footprint grids,"8-digit grids written without spaces where nobody leaves footprints for any tracker. Separate with commas or spaces or new lines.","""""")
+            RW_A_NUM(NoFootprintRadius,No-footprint radius,"Meters around each no-footprint grid.",500)
+
+            RW_HEADING(HeadingPursuit,Pursuit)
+            RW_A_NUM(PredictMin,Minimum push distance,"Meters the trackers walk on along the last heading of a lost trail.",200)
+            RW_A_NUM(PredictMax,Maximum push distance,"Meters.",300)
+            RW_A_NUM(SearchTime,Search time,"Seconds the trackers search the area after the push.",90)
+            RW_A_NUM(GiveUpTime,Give up time,"Seconds after a failed search without a fresh trail before the trackers give up.",300)
+            RW_A_NUM(DespawnDistance,Despawn distance,"Trackers that gave up are deleted once no player of the trigger side is this many meters from them.",800)
+
+            RW_HEADING(HeadingTargets,Targets)
+            RW_A_NUM(IgnoreHeight,Ignore height,"Meters. Trackers ignore enemies in vehicles above this height and in any aircraft so they keep to the trail.",60)
+            RW_A_STR(IgnoreClassnames,Ignored classnames,"Unit or vehicle classnames the trackers ignore. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingDog,Dog)
+            RW_A_NUM(DogChance,Dog chance,"Percent chance that a tracker group has a dog.",50)
+            RW_A_STR(DogClassnames,Dog classnames,"Dog classnames. One is picked at random. Separate with commas or new lines.","""Alsatian_Random_F Alsatian_Black_F Alsatian_Sandblack_F Fin_random_F Fin_blackwhite_F Fin_ocherwhite_F""")
+            RW_A_NUM(DogDetectDay,Day detection range,"Meters at which the dog smells an enemy by day.",15)
+            RW_A_NUM(DogDetectNight,Night detection range,"Meters.",10)
+            RW_A_NUM(DogLead,Lead distance,"Meters the dog ranges ahead of its handler.",12)
+            RW_A_NUM(DogHarassRange,Harassment range,"Meters within which the dog runs at the enemy.",5)
+
+            RW_HEADING(HeadingSignals,Signal shots)
+            RW_A_BOOL(SignalShots,Signal shots,"A tracker fires into the air every few footprints and when the trail is found again.",true)
+            RW_A_NUM(SignalShotInterval,Signal shot interval,"Footprints reached between signal shots.",5)
+
+            RW_HEADING(HeadingDetection,Detection)
+            RW_A_NUM(DetectionThreshold,Detection threshold,"The trackers count as having detected the enemy once they know about one this well. The scale is 0 to 4; higher needs a clearer sighting.",1.5)
+            RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)
+
+            RW_INTEL_DROPS
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "A tracker zone centred on this module. When the trigger side enters it a small group of trackers spawns and follows the footprints of the nearest group on foot. Groups moving faster than a walk leave footprints. When the trail runs out the trackers push on and search and give up if they find nothing. A dog may come with them. Reports in the export how many groups spawned and gave up and the detections and losses and kills. Tracker zones can also be created from rw_import.txt with tracker instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_Reinforcements
+    class RW_Core_Reinforcements: Module_F {
+        scope = 2;
+        displayName = "Reinforcements";
+        category = "RW_Systems";
+        function = "RW_fnc_moduleReinforcements";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(ReinforcementsId,ID,"Names this reinforcements zone in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_SIDE(TargetSide,Reinforcement side,"Side of the spawned reinforcements.","""east""")
+            RW_A_BOOL(Debug,Debug,"Log the detection and the hunt to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingUnits,Units)
+            RW_A_STR(UnitClassnames,Unit classnames,"Infantry classnames. The first one always leads the group; the rest are picked at random. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingDetection,Detection)
+            RW_A_SIDE(TriggerSide,Trigger side,"A unit of the reinforcement side inside the radius that knows about this side calls the reinforcements. This side is also the enemy whose detections and kills are counted.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters around the module. Only a reinforcement-side unit inside it can call a party.",500)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Units above this are ignored both as callers and as the group being hunted.",20)
+            RW_A_NUM(Chance,Chance,"Percent chance from 0 to 100 that a detection sends reinforcements. Either result disarms the zone.",100)
+            RW_A_NUM(DetectionThreshold,Detection threshold,"A unit counts as having spotted the trigger side once it knows about one this well. The scale is 0 to 4; higher needs a clearer sighting.",1.5)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            RW_A_NUM(SpawnDistance,Spawn distance,"Meters behind the unit that made the detection.",300)
+            RW_A_NUM(SafetyDistance,Safety distance,"Meters. The main group spawns at least this far from the trigger side.",200)
+            RW_A_NUM(DelayMin,Minimum delay,"Seconds before the first wave appears. The wait is random between this and the maximum.",10)
+            RW_A_NUM(DelayMax,Maximum delay,"Seconds.",30)
+            RW_A_NUM(WaveMin,Minimum first group,"Men in the first group.",2)
+            RW_A_NUM(WaveMax,Maximum first group,"",4)
+            RW_A_NUM(PursuitMin,Minimum later wave,"Men in each later wave.",4)
+            RW_A_NUM(PursuitMax,Maximum later wave,"",6)
+            RW_A_NUM(ExtraWaves,Extra waves,"How many more waves can follow the first. Each starts when the previous one spots the trigger side. 0 to 4.",3)
+            RW_A_NUM(MaxGroups,Maximum groups,"Reinforcement groups from this zone alive at the same time. Includes the flank pairs.",20)
+            RW_A_BOOL(ReleaseForceWalk,Release force walk,"Groups without a dog are released from the AI Tweaks force walk after they spawn. A group with a dog stays at a walk.",false)
+
+            RW_HEADING(HeadingFlanks,Flanks)
+            RW_A_BOOL(SideGroups,Flank pairs,"Two pairs spawn to either side of the hunted group and close in with the first wave.",true)
+            RW_A_NUM(SideDistance,Flank distance,"Meters from the hunted group to each flank pair.",200)
+
+            RW_HEADING(HeadingDog,Dog)
+            RW_A_NUM(DogChance,Dog chance,"Percent chance that the first group has a dog.",50)
+            RW_A_STR(DogClassnames,Dog classnames,"Dog classnames. One is picked at random. Separate with commas or new lines.","""Alsatian_Random_F Alsatian_Black_F Alsatian_Sandblack_F Fin_random_F Fin_blackwhite_F Fin_ocherwhite_F""")
+            RW_A_NUM(DogDetectDay,Day detection range,"Meters at which the dog smells an enemy by day.",15)
+            RW_A_NUM(DogDetectNight,Night detection range,"Meters.",10)
+            RW_A_NUM(DogLead,Lead distance,"Meters the dog ranges ahead of its handler.",12)
+            RW_A_NUM(DogHarassRange,Harassment range,"Meters within which the dog runs at the enemy.",5)
+
+            RW_HEADING(HeadingTrail,Trail)
+            RW_A_NUM(FootprintLifetime,Footprint lifetime,"Minutes before a footprint is too old to follow.",20)
+            RW_A_NUM(GiveUpTime,Give up time,"Seconds without a fight and without a fresh footprint before a group is deleted where it stands. 0 keeps them out until they die.",360)
+
+            RW_HEADING(HeadingTargets,Targets)
+            RW_A_NUM(IgnoreHeight,Ignore height,"Meters. Reinforcements ignore enemies in vehicles above this height and in any aircraft so they keep to the trail.",60)
+            RW_A_STR(IgnoreClassnames,Ignored classnames,"Unit or vehicle classnames the reinforcements ignore. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingLimits,Limits)
+            RW_A_NUM(PartyCap,Party cap,"Reinforcement parties alive at once across every reinforcements zone. A zone at the cap stays armed.",6)
+            RW_A_NUM(GroupCooldown,Group cooldown,"Seconds before another zone can send a party after the same group.",120)
+
+            RW_HEADING(HeadingSounds,Sounds)
+            RW_A_NUM(SoundInterval,Sound interval,"Seconds between ambient sounds from the first wave and the flank pairs. 0 for none.",30)
+            RW_A_BOOL(Whistling,Whistling,"Those groups whistle as they close in.",true)
+            RW_A_BOOL(Silent,Silence,"An equal chance each interval that the group stays quiet.",false)
+            RW_A_BOOL(Radio,Radio,"Every wave plays radio chatter while within 100 meters of a player.",false)
+
+            RW_INTEL_DROPS
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "A reinforcements zone centred on this module. When a unit of the reinforcement side inside the radius knows about the trigger side a hunting party spawns behind them: a main group that may have a dog and two flank pairs. They follow the footprints of that group and later waves spawn when the hunters spot the trigger side. A group that loses the trail is deleted where it stands. The zone triggers once. Reports in the export whether it triggered and the wave reached and the detections and losses and kills. Reinforcements can also be created from rw_import.txt with reinforcements instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_MountedQRF
+    class RW_Core_MountedQRF: Module_F {
+        scope = 2;
+        displayName = "Mounted QRF";
+        category = "RW_Systems";
+        function = "RW_fnc_moduleMountedQRF";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(MountedQrfId,ID,"Names this mounted QRF zone in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_SIDE(TargetSide,Vehicle side,"Side of the spawned column. A unit of this side inside the radius calls the column when it knows about the trigger side.","""east""")
+            RW_A_BOOL(Debug,Debug,"Log the detection and the column to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingVehicles,Vehicles)
+            RW_A_STR(VehicleClassnames,Vehicle classnames,"Land vehicle classnames. Each spawned vehicle is picked at random. Separate with spaces or new lines.","""""")
+            RW_A_NUM(MinVehicles,Minimum vehicles,"Minimum number of vehicles in the column.",1)
+            RW_A_NUM(MaxVehicles,Maximum vehicles,"Maximum number of vehicles in the column.",2)
+            RW_A_STR(CrewClassname,Crew classname,"Infantry class for every driver and gunner and commander. Empty uses the first passenger class or the vehicle default crew when there are no passengers.","""""")
+            RW_A_BOOL(FillCargo,Fill cargo seats,"Fill every passenger seat from the passenger classnames. Full troop trucks add a lot of AI.",true)
+            RW_A_STR(PassengerClassnames,Passenger classnames,"Infantry classes picked at random to fill every passenger seat. They share one group and get out together. Separate with spaces or new lines.","""""")
+
+            RW_HEADING(HeadingDetection,Detection)
+            RW_A_SIDE(TriggerSide,Trigger side,"A unit of the vehicle side inside the radius that knows about this side calls the column. This side is also the enemy whose detections and kills are counted.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters around the module. Only a vehicle-side unit inside it can call the column.",500)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Units above this are ignored both as callers and as the group being hunted.",20)
+            RW_A_NUM(Chance,Chance,"Percent chance from 0 to 100 that a detection sends a column. Either result disarms the zone.",100)
+            RW_A_NUM(DetectionThreshold,Detection threshold,"A unit counts as having spotted the trigger side once it knows about one this well. The scale is 0 to 4; higher needs a clearer sighting.",1.5)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            RW_A_NUM(SpawnDistance,Spawn distance,"Meters from the spotted group to the road the column starts on.",1000)
+            RW_A_NUM(SafetyDistance,Safety distance,"Meters. The column spawns at least this far from the trigger side.",300)
+            RW_A_NUM(DismountDistance,Dismount distance,"Meters from the spotted group at which passengers get out. Drivers and gunners stay mounted.",200)
+            RW_A_STR(RouteTypes,Road types,"Road types the column may start on: mainroad road track trail hidden. Hidden roads are not drawn on the map. Separate with spaces or new lines.","""mainroad road track hidden""")
+            RW_A_NUM(SnapRadius,Search radius,"Meters from each candidate point to look for a road.",200)
+
+            RW_HEADING(HeadingLimits,Limits)
+            RW_A_NUM(ResponseCap,Response cap,"Columns alive at once across every mounted QRF zone. A zone at the cap stays armed.",3)
+            RW_A_NUM(GroupCooldown,Group cooldown,"Seconds before another zone can send a column after the same group. A zone in that wait stays armed.",120)
+
+            RW_INTEL_DROPS
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "A mounted QRF zone centred on this module. When a unit of the vehicle side inside the radius knows about the trigger side a column spawns on a road and drives toward the spotted group. Passengers get out near that group and assault on foot while the crews stay in the vehicles. The zone triggers once. A failed chance roll disarms it too. Reports whether it triggered and the vehicles sent and lost and the detections and losses and kills. Mounted QRF zones can also be created from rw_import.txt with mountedQrf instructions.";
+        };
+    };
+#undef RW_MODULE
+
 #define RW_MODULE RW_Core_Convoy
     class RW_Core_Convoy: Module_F {
         scope = 2;
         displayName = "Convoy";
-        category = "RW_Systems";
+        category = "RW_Objectives";
         function = "RW_fnc_moduleConvoy";
         functionPriority = 2;
         isGlobal = 0;
@@ -652,7 +2165,7 @@ class CfgVehicles {
             RW_HEADING(HeadingGeneral,General)
             RW_A_STR(ConvoyId,ID,"Names this convoy in the export results. Leave empty to use the 8-digit grid of the module.","""""")
             RW_A_SIDE(TargetSide,Convoy side,"Side of the spawned convoy.","""east""")
-            RW_A_BOOL(Debug,Debug logging,"Log the route and spawns to the server RPT and draw the route on the map in single player or a hosted session.",false)
+            RW_A_BOOL(Debug,Debug,"Log the route and spawns to the server RPT and draw the route as a debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
 
             RW_HEADING(HeadingVehicles,Vehicles)
             RW_A_STR(VehicleClassnames,Vehicle classnames,"Land vehicle classnames in convoy order. The first one leads. Separate with commas or new lines.","""""")
@@ -738,11 +2251,173 @@ class CfgVehicles {
             RW_A_NUM(DetectionThreshold,Detection threshold,"The convoy counts as having detected the enemy once it knows about one this well. The scale is 0 to 4; higher needs a clearer sighting. The enemy is the trigger side.",1.5)
             RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)
 
+            RW_INTEL_DROPS
+
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
             description = "Spawns a convoy that drives a planned road route from its start through an optional point of interest to its end, where it is deleted. Reports arrivals, losses, enemy kills and the grids of its latest contacts in the export. Convoys can also be created from rw_import.txt with convoy instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_IntelTurnIn
+    class RW_Core_IntelTurnIn: Module_F {
+        scope = 2;
+        displayName = "Intel Turn-In";
+        category = "RW_Systems";
+        function = "RW_fnc_moduleIntelTurnIn";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(IntelTurnInId,ID,"Names this turn-in point in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and each turn-in to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+            RW_A_STR(ObjectClass,Object classname,"Object spawned at the module facing the module direction when no objects are synced to it. Players turn in intel at this object.","""Land_CampingTable_F""")
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "A place to turn in intel. Sync objects such as a table or an officer to this module; with none synced it spawns the object classname here. Players use the ACE interaction Turn in intel on it to hand over every intel item and magazine they carry. Intel is any class listed in the Intel items of a module that spawns enemy AI. Reports in the export each turn-in with the player and group and the items. Turn-in points can also be created from rw_import.txt with intelTurnIn instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_KitCarson
+    class RW_Core_KitCarson: Module_F {
+        scope = 2;
+        displayName = "Kit Carson";
+        category = "RW_Systems";
+        function = "RW_fnc_moduleKitCarson";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(KitCarsonId,ID,"Names this informant in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log each purchase to the server RPT and draw his debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingInformant,Informant)
+            RW_A_STR(Class,Classname,"Infantry classname spawned here when no AI unit is synced. He is disarmed and made a civilian.","""C_man_1""")
+            RW_A_STR(Name,Name,"Name of a spawned informant. Empty keeps the class name. A synced unit keeps its own name.","""""")
+            RW_A_STR(Face,Face,"Face of a spawned informant. Empty keeps the class face.","""""")
+            RW_A_STR(Speaker,Speaker,"Voice of a spawned informant. Empty keeps the class voice.","""""")
+            RW_A_STR(ActionText,Interaction text,"Text of the ACE interaction.","""Ask about the area""")
+            RW_A_STR(Greeting,Greeting,"What he says the first time a player talks to him.","""You are not from this hamlet. Speak.""")
+            RW_A_STR(Demand,Demand,"What he says when the player is not carrying a payment whose classname is not listed in Items. A line can set its own. A classname listed in Items is asked for by the name given there.","""Bring something worth my time.""")
+            RW_A_STR(Refusal,Refusal,"What he says when the player is not a class that line allows. A line can set its own.","""He looks at you blankly. You need a translator.""")
+            RW_A_STR(Depleted,Depleted,"What he says when every line has already been bought.","""I have nothing more for you.""")
+
+            RW_HEADING(HeadingConversation,Conversation)
+            class Items: Edit {
+                property = RW_PROP(Items);
+                control = "EditMulti5";
+                displayName = "Items";
+                tooltip = "Items he can ask for by name. Each entry is [classname, name] and name is the noun he uses so ledger becomes Bring me the ledger. A conversation line asks for one by setting item to that classname. Empty uses the Seiko watch bottom and the Seiko watch top.";
+                typeName = "STRING";
+                defaultValue = """[[""""rtbf_sog_watch_1_bottom"""", """"Seiko Watch bottom""""], [""""rtbf_sog_watch_1_top"""", """"Seiko Watch top""""]]""";
+            };
+            class Conversation: Edit {
+                property = RW_PROP(Conversation);
+                control = "EditMulti5";
+                displayName = "Conversation";
+                tooltip = "One entry per thing he can tell. Each entry is a list of settings: id text reply and optionally requires item consume classes demand refusal and tip. item is a classname from Items when he should ask for it by the name listed there. tip has about (an objective id) and grid (8 digits). A line is bought once per mission by anyone on the server. Lines named in requires must already have been bought so a payment can unlock a later tip. Empty means he only gives the greeting.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+
+            RW_HEADING(HeadingSite,Site)
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Optional objects spawned around the informant such as a hut or sandbags. Paste BIS_fnc_objectsGrabber output or a list of [classname, [x, y, z], direction] entries. Offsets are meters from him with the composition facing north. Empty spawns nothing.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around him where trees bushes rocks and walls are hidden when the composition spawns. Buildings are kept. 0 clears nothing.",0)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on the composition objects. Frozen objects do not move or fall over.",true)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Informant. Sync one AI unit or leave none synced to spawn the classname here. He is disarmed and switched to civilian and he stays where he is put. The conversation lists what he can tell. Each line is one ACE choice with its own reply and optional payment and class limit and it can require other lines to have been bought first so a payment unlocks a later tip. Items lists each payment classname and the noun he uses when he asks for it. Each line can be bought once per mission session by anyone on the server. A tip records the objective id and grid in the export. The reply is what players read so put the spoken grid in the reply. An optional composition is spawned around him. Informants can also be created from rw_import.txt with kitCarson instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_Wiretap
+    class RW_Core_Wiretap: Module_F {
+        scope = 2;
+        displayName = "Wiretap";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleWiretap";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(WiretapId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn and each tap and retrieval to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingLine,Pole Line)
+            RW_A_STR(RoadTypes,Road types,"Road types the line may follow: trail track road mainroad hidden. Hidden roads are drivable but not drawn on the map. Separate with spaces or new lines.","""road track""")
+            RW_A_NUM(SnapRadius,Snap radius,"Meters from the module to search for a road of those types. With none in range the site is skipped.",100)
+            RW_A_NUM(PoleCount,Pole count,"Poles in the line. A road that ends or forks first gives as many as fit.",5)
+            RW_A_NUM(PoleSpacing,Pole spacing,"Meters between poles along the road.",100)
+            RW_A_NUM(PoleOffset,Pole offset,"Meters from the road object to each pole. Poles alternate sides of the road.",8)
+            RW_A_STR(PoleClass,Pole classname,"","""Land_PowerLine_02_pole_junction_A_F""")
+            RW_A_NUM(PoleHeight,Pole height,"Meters above the ground where the wires leave the pole.",8)
+            RW_A_NUM(WireLength,Wire distance,"Meters from the pole base to where each wire meets the ground.",6)
+            RW_A_STR(WireGroundClass,Wire ground object,"Object placed where each wire meets the ground. Empty for none.","""Land_DirtPatch_01_4x4_F""")
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around each pole where trees and bushes and walls and buildings are hidden. 0 clears nothing.",4)
+
+            RW_HEADING(HeadingTap,Tapping)
+            RW_A_STR(TapItem,Tap item,"Item or magazine a player needs to place a tap. It is used up. Empty lets anyone tap without an item.","""vn_b_item_wiretap""")
+            RW_A_STR(TapGroundClass,Tap ground object,"Object placed at the end of the tap wire while a tap is in place. Empty for none.","""vn_b_item_wiretap_gh""")
+            RW_A_STR(RewardItem,Reward item,"Item or magazine given for retrieving the tap. Players hand it in at an Intel Turn-In. Empty gives nothing.","""rw_inv_cassette_1""")
+            RW_A_NUM(RetrievalDelay,Retrieval delay,"Seconds after placing before the tap can be retrieved.",300)
+            RW_A_NUM(ClimbSpeed,Climb speed,"Meters per second up and down the pole. Taller poles take longer.",0.8)
+            RW_A_NUM(WorkDuration,Work time,"Seconds at the top to place or retrieve the tap.",5)
+            RW_A_STR(AllowedClasses,Allowed classnames,"Player unit classnames that may tap. Empty allows everyone. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns the line when the trigger side comes near the module. Timer spawns it after the spawn delay.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The line spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the line so players do not see it appear.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer line spawns.",0)
+
+            RW_OBJ_DEFENDERS("""""")
+            RW_INTEL_DROPS
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Lays a line of telephone poles along the road or trail nearest this module, optionally guarded by sentries and patrols around the middle pole. Players climb any pole to place a wiretap and come back after the retrieval delay to retrieve it for an intel item to hand in at an Intel Turn-In. Retrieving completes the objective. One tap per line per mission. Reports in the export the pole grids, who tapped and retrieved the line and when, and the defenders' detections, losses and kills. A line retrieved in an earlier cycle spawns without defenders and cannot be tapped again. Objectives can also be created from rw_import.txt with wiretap instructions.";
         };
     };
 #undef RW_MODULE
@@ -791,14 +2466,14 @@ class CfgVehicles {
                 displayName = "Mode";
                 tooltip = "Check tests the module position. Search finds the flattest spot near the module. Scan tests the whole map and copies the passing sites to the clipboard; single player or a hosted session only.";
                 typeName = "STRING";
-                defaultValue = """check""";
+                defaultValue = """scan""";
                 class Values {
                     class Check { name = "Check here"; value = "check"; };
                     class Search { name = "Search near"; value = "search"; };
                     class Scan { name = "Map scan"; value = "scan"; };
                 };
             };
-            RW_A_BOOL(DrawMarkers,Draw on map,"Draw the tested circles on the map. Green passed. Red failed on height or slope. Blue failed on water. Orange failed on a road. Slow for a map scan.",true)
+            RW_A_BOOL(DrawMarkers,Draw on map,"Draw the tested circles on the map. Green passed. Red failed on height or slope. Blue failed on water. Orange failed on a road. Slow for a map scan.",false)
 
             RW_HEADING(HeadingCriteria,Flatness)
             RW_A_NUM(MaxHeightDiff,Maximum height difference,"Meters between the highest and lowest ground inside the circle.",0.5)
@@ -817,6 +2492,31 @@ class CfgVehicles {
 
         class ModuleDescription: ModuleDescription {
             description = "Developer tool. Tests whether ground is flat enough for a composition: the height difference and slope inside a circle, with no water or road in it. Trees and buildings are ignored. Remove it from real missions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_CompositionGrabber
+    class RW_Core_CompositionGrabber: Module_F {
+        scope = 2;
+        displayName = "Composition Grabber";
+        category = "RW_Indexing";
+        function = "RW_fnc_moduleCompositionGrabber";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_A_NUM(Radius,Grab radius,"Meters around you to grab. Keep compositions farther apart than this so one grab does not catch part of the next.",15)
+            RW_A_STR(TargetClassnames,Target classnames,"The object of one of these classes nearest the centre is marked as the objective target. Separate with commas or new lines.","""""")
+            RW_A_STR(SkipClassnames,Skip classnames,"Classnames never grabbed. Units and crewed vehicles and modules are always skipped. Separate with commas or new lines.","""""")
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Developer tool. Build each composition in Eden facing north. In the mission walk to one and use ACE self-interaction RW Indexing > Grab composition. Every placed object within the grab radius is copied to the clipboard as composition data for an objective Composition field or the backend library, and written to the RPT. Requires ACE. Single player or a hosted session only. Remove it from real missions.";
         };
     };
 #undef RW_MODULE
@@ -840,7 +2540,7 @@ class CfgVehicles {
                 displayName = "Mode";
                 tooltip = "Probe reports how the terrain represents water at the module and lists nearby objects in the RPT log. Map scan finds every waterway and copies the network to the clipboard; single player or a hosted session only.";
                 typeName = "STRING";
-                defaultValue = """probe""";
+                defaultValue = """scan""";
                 class Values {
                     class Probe { name = "Probe here"; value = "probe"; };
                     class Scan { name = "Map scan"; value = "scan"; };
@@ -861,6 +2561,146 @@ class CfgVehicles {
     };
 #undef RW_MODULE
 
+#define RW_MODULE RW_Core_BuildingIndex
+    class RW_Core_BuildingIndex: Module_F {
+        scope = 2;
+        displayName = "Building Index";
+        category = "RW_Indexing";
+        function = "RW_fnc_moduleBuildingIndex";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            class Mode: Combo {
+                property = RW_PROP(Mode);
+                displayName = "Mode";
+                tooltip = "Probe lists buildings near the module in the RPT log. Map scan copies every building and the villages they form to the clipboard. Single player or a hosted session only.";
+                typeName = "STRING";
+                defaultValue = """scan""";
+                class Values {
+                    class Probe { name = "Probe here"; value = "probe"; };
+                    class Scan { name = "Map scan"; value = "scan"; };
+                };
+            };
+            RW_A_BOOL(DrawMarkers,Draw on map,"Draw a marker on each village. Slow on large maps.",false)
+
+            RW_HEADING(HeadingScan,Map Scan)
+            RW_A_STR(BuildingTypes,Building types,"Terrain object types to scan. house building church chapel fuelstation hospital ruin bunker fortress lighthouse watertower quay viewtower. Separate with spaces or new lines.","""house building church chapel fuelstation hospital ruin""")
+            RW_A_NUM(JoinDistance,Village distance,"Meters. Buildings no farther apart than this belong to one village.",60)
+            RW_A_NUM(ProbeRadius,Probe radius,"Meters around the module that a probe lists.",80)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Developer tool. Probes the buildings near the module or scans the map and copies every building with its roofed positions and the village it belongs to. The clipboard text is for the mission planning app. Remove it from real missions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_FieldIndex
+    class RW_Core_FieldIndex: Module_F {
+        scope = 2;
+        displayName = "Field Index";
+        category = "RW_Indexing";
+        function = "RW_fnc_moduleFieldIndex";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            class Mode: Combo {
+                property = RW_PROP(Mode);
+                displayName = "Mode";
+                tooltip = "Probe reports the ground surface and its clutter at the module in the RPT log. Map scan copies every field to the clipboard. Single player or a hosted session only.";
+                typeName = "STRING";
+                defaultValue = """probe""";
+                class Values {
+                    class Probe { name = "Probe here"; value = "probe"; };
+                    class Scan { name = "Map scan"; value = "scan"; };
+                };
+            };
+            RW_A_BOOL(DrawMarkers,Draw on map,"Draw each field as a rectangle. Slow on large maps.",false)
+            RW_A_NUM(ProbeRadius,Probe radius,"Meters around the module in which a probe lists distinct surfaces.",40)
+
+            RW_HEADING(HeadingScan,Map Scan)
+            RW_A_NUM(ScanStep,Scan step,"Meters between sampled spots. Smaller finds smaller plots and takes longer.",20)
+            RW_A_NUM(MinCells,Minimum cells,"A field needs at least this many sampled spots.",4)
+            RW_A_NUM(MaxHeightDiff,Maximum height difference,"Meters of height change allowed inside one field. 0 keeps every field.",2)
+            RW_A_NUM(MaxWaterDepth,Maximum water depth,"Meters below sea level. Deeper water is never a field so flooded ground stays in the water network.",0.3)
+            RW_A_STR(Surfaces,Surface names,"Surface names that count as fields. Empty detects them from clutter and surface names. Names come from a probe. Separate with spaces or new lines.","""""")
+            RW_A_STR(Keywords,Keywords,"Words that mark a farm surface when no surface names are set. rice paddy crop wheat corn maize plantation. Add farm when a probe shows that word on this map. Separate with spaces or new lines.","""rice paddy crop wheat corn maize plantation""")
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Developer tool. Probes the ground at the module or scans the map for farm fields and copies each field as a rectangle. Run a probe first and set the surface names when the keywords do not match the map. Remove it from real missions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_MapIndex
+    class RW_Core_MapIndex: Module_F {
+        scope = 2;
+        displayName = "Map Index";
+        category = "RW_Indexing";
+        function = "RW_fnc_moduleMapIndex";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_BOOL(DrawMarkers,Draw on map,"Draw what each scan finds on the map. Slow on large maps.",false)
+
+            RW_HEADING(HeadingRoads,Roads)
+            RW_A_BOOL(IncludeRoads,Include roads,"Scan the road and trail network.",true)
+            RW_A_STR(RoadTypes,Road types,"Road types to export: trail track road mainroad hidden. Hidden roads are drivable but not drawn on the map. Separate with spaces or new lines.","""trail track road mainroad hidden""")
+            RW_A_NUM(RoadSimplify,Simplify tolerance,"Meters a road line may bend before a point is kept. Higher values make a smaller export.",5)
+
+            RW_HEADING(HeadingWater,Water)
+            RW_A_BOOL(IncludeWater,Include water,"Scan the sea-level waterway network.",true)
+            RW_A_NUM(WaterMinDepth,Minimum water depth,"Meters below sea level for ground to count as water. Keeps flooded paddies and mudflats out of the network.",0.3)
+            RW_A_NUM(WaterScanStep,Scan step,"Meters between sampled spots. 0 uses the terrain heightmap resolution. Larger is faster but misses narrow channels.",0)
+            RW_A_NUM(WaterSimplify,Simplify tolerance,"Meters a water line may bend before a point is kept. Narrow channels keep tighter points automatically.",5)
+
+            RW_HEADING(HeadingBuildings,Buildings)
+            RW_A_BOOL(IncludeBuildings,Include buildings,"Scan every building and the villages they form.",true)
+            RW_A_STR(BuildingTypes,Building types,"Terrain object types to scan. house building church chapel fuelstation hospital ruin bunker fortress lighthouse watertower quay viewtower. Separate with spaces or new lines.","""house building church chapel fuelstation hospital ruin""")
+            RW_A_NUM(JoinDistance,Village distance,"Meters. Buildings no farther apart than this belong to one village.",60)
+
+            RW_HEADING(HeadingFields,Fields)
+            RW_A_BOOL(IncludeFields,Include fields,"Scan the map for farm fields.",true)
+            RW_A_NUM(FieldScanStep,Scan step,"Meters between sampled spots. Smaller finds smaller plots and takes longer.",20)
+            RW_A_NUM(FieldMinCells,Minimum cells,"A field needs at least this many sampled spots.",4)
+            RW_A_NUM(FieldMaxHeightDiff,Maximum height difference,"Meters of height change allowed inside one field. 0 keeps every field.",2)
+            RW_A_NUM(FieldMaxWaterDepth,Maximum water depth,"Meters below sea level. Deeper water is never a field so flooded ground stays in the water network.",0.3)
+            RW_A_STR(FieldSurfaces,Surface names,"Surface names that count as fields. Empty detects them from clutter and surface names. Names come from a Field Index probe. Separate with spaces or new lines.","""""")
+            RW_A_STR(FieldKeywords,Keywords,"Words that mark a farm surface when no surface names are set. rice paddy crop wheat corn maize plantation. Separate with spaces or new lines.","""rice paddy crop wheat corn maize plantation""")
+
+            RW_HEADING(HeadingFlat,Flat Areas)
+            RW_A_BOOL(IncludeFlatAreas,Include flat areas,"Scan the map for ground flat enough for a composition.",true)
+            RW_A_NUM(FlatMaxHeightDiff,Maximum height difference,"Meters between the highest and lowest ground inside the circle.",0.5)
+            RW_A_NUM(FlatMaxSlope,Maximum slope,"Degrees. 0 skips the slope test.",8)
+            RW_A_STR(FlatScanRadii,Scan radii,"Circle sizes in meters to test at each spot. Each site records the largest that passed. Separate with commas or spaces.","""15 25 40""")
+            RW_A_NUM(FlatScanStep,Scan step,"Meters between tested spots. Smaller is much slower.",50)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Developer tool. At mission start runs the road and water network exports and the building and field and flat area map scans in one pass and copies them to the clipboard as one Map Index export for the mission planning app. Use the individual index modules to probe a spot first. Single player or a hosted session only. Remove it from real missions.";
+        };
+    };
+#undef RW_MODULE
+
 #define RW_MODULE RW_Core_WaterwayAmbience
     class RW_Core_WaterwayAmbience: Module_F {
         scope = 2;
@@ -876,11 +2716,11 @@ class CfgVehicles {
         class Attributes: AttributesBase {
             RW_HEADING(HeadingGeneral,General)
             RW_A_STR(LaneId,ID,"Names this lane in the export results. Leave empty to use the 8-digit grid of the module.","""""")
-            RW_A_BOOL(Debug,Debug logging,"Log the route and spawns to the server RPT and draw the route on the map in single player or a hosted session.",false)
+            RW_A_BOOL(Debug,Debug,"Log the route and spawns to the server RPT and draw the route as a debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
 
             RW_HEADING(HeadingBoats,Boats)
-            RW_A_STR(BoatClassnames,Boat classnames,"Boat classnames picked at random for each spawn. Separate with commas or new lines.","""C_Boat_Civil_01_F""")
-            RW_A_STR(CrewClassnames,Crew classnames,"Civilian classes picked at random for the driver. Empty uses the default crew of each boat. Separate with commas or new lines.","""C_man_1""")
+            RW_A_STR(BoatClassnames,Boat classnames,"Boat classnames picked at random for each spawn. Separate with commas or new lines.","""vn_c_boat_01_03 vn_c_boat_01_04 vn_c_boat_01_00 vn_c_boat_01_01 vn_c_boat_01_02 vn_c_boat_02_03 vn_c_boat_02_04 vn_c_boat_02_01 vn_c_boat_02_02 vn_c_boat_08_02 vn_c_boat_07_01""")
+            RW_A_STR(CrewClassnames,Crew classnames,"Civilian classes picked at random for the driver. Empty uses the default crew of each boat. Separate with commas or new lines.","""vn_c_men_22 vn_c_men_24 vn_c_men_26 vn_c_men_26 vn_c_men_28 vn_c_men_31 vn_c_men_15 vn_c_men_17 vn_c_men_01 vn_c_men_02 vn_c_men_03 vn_c_men_04""")
             RW_A_NUM(BoatSpeed,Boat speed,"km/h. Boats flee at 1.4 times this speed once shot at.",22)
 
             RW_HEADING(HeadingRoute,Route)
@@ -939,4 +2779,912 @@ class CfgVehicles {
         };
     };
 #undef RW_MODULE
+
+#define RW_MODULE RW_Core_CivilianTraffic
+    class RW_Core_CivilianTraffic: Module_F {
+        scope = 2;
+        displayName = "Civilian Traffic";
+        category = "RW_Ambience";
+        function = "RW_fnc_moduleCivilianTraffic";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(TrafficId,ID,"Names this traffic in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            class Mode: Combo {
+                property = RW_PROP(Mode);
+                displayName = "Mode";
+                tooltip = "Random keeps single vehicles driving inside the trigger area. Route sends each vehicle along a road route from the start to the end.";
+                typeName = "STRING";
+                defaultValue = """random""";
+                class Values {
+                    class Random { name = "Random"; value = "random"; };
+                    class Route { name = "Route"; value = "route"; };
+                };
+            };
+            RW_A_BOOL(Debug,Debug,"Log spawns to the server RPT and draw the zone or the route as a debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingVehicles,Vehicles)
+            RW_A_STR(VehicleClassnames,Vehicle classnames,"Land vehicle classnames picked at random for each spawn. Separate with commas or new lines.","""vn_c_bicycle_01 vn_c_bicycle_02 vn_c_car_01_01 vn_c_car_03_01 vn_c_car_02_01 vn_c_wheeled_m151_02 vn_c_wheeled_m151_01 vn_c_car_01_02 vn_c_car_04_01""")
+            RW_A_STR(DriverClassnames,Driver classnames,"Civilian classes picked at random for the driver. Empty uses the default crew of each vehicle. Separate with commas or new lines.","""vn_c_men_22 vn_c_men_24 vn_c_men_26 vn_c_men_26 vn_c_men_28 vn_c_men_31 vn_c_men_15 vn_c_men_17 vn_c_men_01 vn_c_men_02 vn_c_men_03 vn_c_men_04""")
+            RW_A_NUM(SpeedLimit,Speed limit,"km/h. Drivers also stay at a limited pace.",50)
+
+            RW_HEADING(HeadingRoads,Roads)
+            RW_A_STR(RouteTypes,Road types,"Road types traffic may drive: mainroad road track trail hidden. Hidden roads are not drawn on the map. Separate with spaces or new lines.","""mainroad road""")
+            RW_A_NUM(SnapRadius,Search radius,"Meters to look for a road at a route start or end or when a vehicle picks its next trip.",200)
+
+            RW_HEADING(HeadingRandom,Random zone)
+            RW_A_NUM(TripMin,Minimum trip,"Meters. A vehicle prefers a trip at least this long and stops early at the edge of the area.",400)
+            RW_A_NUM(TripMax,Maximum trip,"Meters.",1200)
+            RW_A_NUM(HaltChance,Stop chance,"Chance from 0 to 1 that a vehicle waits at the end of a trip before driving again.",0.25)
+            RW_A_NUM(HaltMin,Minimum stop,"Seconds.",20)
+            RW_A_NUM(HaltMax,Maximum stop,"Seconds.",60)
+
+            RW_HEADING(HeadingRoute,Route)
+            RW_A_STR(StartGrid,Start,"Empty starts on the road nearest this module. edge starts at the map edge road nearest this module. Or a marker name or an 8-digit grid. Route mode only.","""""")
+            RW_A_STR(PoiGrid,Points of interest,"Optional marker names or 8-digit grids the vehicle stops at on the way in the order listed. Separate with commas or new lines. Route mode only.","""""")
+            RW_A_NUM(PoiHalt,Point of interest halt,"Seconds the vehicle stops at each point of interest. Route mode only.",30)
+            RW_A_STR(EndGrid,End,"edge ends at a map edge road far from the start. Or a marker name or an 8-digit grid. The vehicle is deleted at the end. Route mode only.","""edge""")
+            class RouteMode: Combo {
+                property = RW_PROP(RouteMode);
+                displayName = "Route mode";
+                tooltip = "One way deletes the vehicle at the end once no players are near. Return drives the same roads back to the start and is then deleted. Route mode only.";
+                typeName = "STRING";
+                defaultValue = """oneWay""";
+                class Values {
+                    class OneWay { name = "One way"; value = "oneWay"; };
+                    class Return { name = "Return"; value = "return"; };
+                };
+            };
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns when the trigger side comes near the module. Timer spawns after the spawn delay and a random zone then stays active.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"Traffic spawns when this side enters the trigger. Vehicles are not deleted while players of this side are near.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. In random mode this is also the area the vehicles stay inside.",600)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",30)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer zone starts.",0)
+            RW_A_BOOL(Repeat,Repeat,"Keep spawning vehicles. Each waits until fewer than the maximum are out and then the repeat interval. In trigger mode the trigger is armed again.",true)
+            RW_A_NUM(RepeatInterval,Repeat interval,"Seconds between vehicles.",20)
+            RW_A_NUM(MaxActive,Maximum alive,"Vehicles from this module driving at the same time.",4)
+            RW_A_NUM(MinSpawnDistance,Minimum spawn distance,"Meters. A vehicle does not spawn while a player is this close to the spot.",250)
+
+            RW_HEADING(HeadingEnd,End)
+            RW_A_NUM(DeleteSafeDistance,Delete distance,"Meters. A finished or stuck vehicle is deleted only once no player of the trigger side is this close. A shot or taken vehicle is never deleted.",500)
+            RW_A_NUM(StuckTime,Stuck time,"Seconds without getting closer to the next waypoint before a vehicle counts as stuck.",60)
+            RW_A_NUM(QuietTime,Quiet time,"Seconds after the last nearby shot before a stopped driver drives again.",25)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Spawns single civilian vehicles on the roads. Random keeps them driving inside the area while the trigger side is near. Route sends each one along a planned road route from a start to an end one way or back again. A vehicle that is shot or taken is left where it is. Reports spawns losses and who killed the drivers in the export. Traffic can also be created from rw_import.txt with civilianTraffic instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_AmbientSound
+    class RW_Core_AmbientSound: Module_F {
+        scope = 2;
+        displayName = "Ambient Sound";
+        category = "RW_Ambience";
+        function = "RW_fnc_moduleAmbientSound";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(AmbientSoundId,ID,"Names this zone. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log each sound to the server RPT and draw the zone on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingTrigger,Trigger)
+            RW_A_SIDE(TriggerSide,Trigger side,"Whose presence can set the sound off.","""west""")
+            class TriggerTarget: Combo {
+                property = RW_PROP(TriggerTarget);
+                displayName = "Trigger target";
+                tooltip = "Players only ignores AI. AI only ignores players. Both accepts either.";
+                typeName = "STRING";
+                defaultValue = """players""";
+                class Values {
+                    class Players { name = "Players only"; value = "players"; };
+                    class AI { name = "AI only"; value = "ai"; };
+                    class Both { name = "Players and AI"; value = "both"; };
+                };
+            };
+            RW_A_NUM(Radius,Radius,"Meters around the module.",50)
+            RW_A_NUM(Height,Height,"Meters above the ground. Units higher than this do not set the sound off.",10)
+            RW_A_NUM(Cooldown,Cooldown,"Seconds before this zone can play again. Starts when the sound is scheduled.",60)
+            RW_A_NUM(Delay,Delay,"Seconds before the sound plays. A random extra wait of up to half this is added.",10)
+
+            RW_HEADING(HeadingSound,Sound)
+            RW_A_BOOL(MonkeySounds,Monkey sounds,"Play the built-in monkey calls.",true)
+            RW_A_NUM(Volume,Volume,"Loudness from 0 to 2. 1 is normal.",1)
+            RW_A_NUM(SoundDistance,Audible distance,"Meters. How far the sound can be heard.",100)
+            RW_A_NUM(OriginDistance,Origin distance,"Meters from the unit that set it off. The direction is random.",5)
+            RW_A_NUM(OriginHeight,Origin height,"Meters above that unit.",4)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Plays one 3D wildlife sound when the trigger side enters the area. The sound is placed near the unit that set it off. Monkey calls play when that option is on. Zones can also be created from rw_import.txt with ambientSound instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_PerfMonitor
+    class RW_Core_PerfMonitor: Module_F {
+        scope = 2;
+        displayName = "Performance Monitoring";
+        category = "RW_AdminTools";
+        function = "RW_fnc_modulePerfMonitor";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingLive,Live View)
+            RW_A_NUM(UpdateInterval,Update interval,"Seconds between updates for admins watching the live view. Minimum 1.",5)
+            RW_A_BOOL(IncludeHeadless,Include headless clients,"Ask each headless client for its frame rate and AI counts.",true)
+            RW_A_BOOL(IncludeSystems,Include RW systems,"Count the groups and units and vehicles of active RW patrols and convoys and waterway boats and civilian traffic.",true)
+
+            RW_HEADING(HeadingLog,RPT Log)
+            RW_A_BOOL(LogToRpt,Log to RPT,"Write a summary to the server RPT from mission start even when no admin is watching.",true)
+            RW_A_NUM(RptInterval,Log interval,"Seconds between RPT summaries.",60)
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Admin tool. Logged-in admins type #rwperf to turn a live performance view on or off, or #rwperf snap for a one-off snapshot. With ACE loaded the same options are in the self-interaction menu. Shows frame rate, AI and script counts for the server and each headless client, world counts and active RW systems, and writes a summary to the server RPT.";
+        };
+    };
+#undef RW_MODULE
+
+    class RW_Core_Debug: Module_F {
+        scope = 2;
+        displayName = "Debug";
+        category = "RW_AdminTools";
+        function = "RW_fnc_moduleDebug";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Admin tool. Place one to turn on Debug in every RW module of the mission, including modules created from rw_import.txt, without ticking each one. Debug writes each system's log to the RPT and draws its map markers: objective sites and their status, routes, armed spawn triggers and tracker trails. Logged-in admins type #rwdebug or use the ACE self-interaction menu to show or hide the markers on their own map. In single player they show automatically.";
+        };
+    };
+
+#define RW_MODULE RW_Core_Destroy
+    class RW_Core_Destroy: Module_F {
+        scope = 2;
+        displayName = "Destroy";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleDestroy";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(DestroyId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingSite,Site)
+            RW_A_STR(TargetClass,Target classname,"The object players must destroy. If the composition has more than one of this class mark the target with true as its fourth value.","""Box_East_Ammo_F""")
+            RW_A_STR(Inventory,Inventory,"Item or weapon or magazine or backpack classnames. When any are listed the target is emptied and holds only these. Repeat a classname to add more than one. Empty keeps the default contents. Separate with commas or new lines.","""""")
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries with an optional fourth value true marking the target. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Empty spawns only the target at the module.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around the module where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",15)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on every composition object except the target. Saves performance. Frozen objects do not move or fall over.",true)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns the site when the trigger side comes near the module. Timer spawns it after the spawn delay.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
+
+            RW_OBJ_DEFENDERS("""""")
+            RW_INTEL_DROPS
+            RW_OBJ_SMELL(100)
+            RW_BAD_CIVI
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns a site at this module with a target object players must destroy, guarded by sentries and patrols. It can also hide bad civis who draw a pistol at close range. Players nearing it may smell it first. Reports in the export whether it was destroyed, by whom and when, and the defenders' detections, losses and kills. A site destroyed in an earlier cycle spawns already destroyed without defenders. Objectives can also be created from rw_import.txt with destroy instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_Photograph
+    class RW_Core_Photograph: Module_F {
+        scope = 2;
+        displayName = "Photograph";
+        category = "RW_Objectives";
+        function = "RW_fnc_modulePhotograph";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(PhotographId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn and each photo and turn-in to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingSite,Site)
+            RW_A_STR(TargetClass,Target classname,"The object players must photograph. If the composition has more than one of this class mark the target with true as its fourth value.","""Land_TTowerSmall_1_F""")
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries with an optional fourth value true marking the target. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Empty spawns only the target at the module.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around the module where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",15)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on every composition object including the target. Saves performance. Frozen objects do not move or fall over.",true)
+
+            RW_HEADING(HeadingPhoto,Photo)
+            RW_A_NUM(MaxDistance,Photo distance,"Meters. The photo counts when taken with the SOG camera from this close or closer with part of the target in frame and in clear view.",150)
+            RW_A_STR(FilmClass,Film classname,"Magazine given for the photo. Players hand it in at an Intel Turn-In to complete the objective. Film dropped on the ground no longer counts.","""rw_inv_film_roll""")
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns the site when the trigger side comes near the module. Timer spawns it after the spawn delay.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
+
+            RW_OBJ_DEFENDERS("""""")
+            RW_INTEL_DROPS
+            RW_OBJ_SMELL(100)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns a site at this module with a target object players must photograph with the SOG Prairie Fire camera, guarded by sentries and patrols. Players nearing it may smell it first. The first good photo gives that player a film roll; handing the roll in at an Intel Turn-In completes the objective, whoever carries it there. Reports in the export who took the photo and when, who turned it in and when, and the defenders' detections, losses and kills. A site completed in an earlier cycle spawns without defenders. Objectives can also be created from rw_import.txt with photograph instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_SoilSample
+    class RW_Core_SoilSample: Module_F {
+        scope = 2;
+        displayName = "Soil Sample";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleSoilSample";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(SoilSampleId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and each sample and turn-in to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingSample,Sample)
+            RW_A_NUM(Radius,Radius,"Meters around the module where players can collect a sample.",50)
+            RW_A_NUM(SamplesRequired,Samples required,"Full cans that must be turned in at an Intel Turn-In to complete the objective. Extra cans count as ordinary intel.",1)
+            RW_A_NUM(CollectDuration,Collect time,"Seconds the player spends filling a can.",10)
+            RW_A_STR(EmptyClass,Empty can classname,"Magazine the player must carry to collect a sample. One is used up for each sample.","""rw_inv_tin_can_empty""")
+            RW_A_STR(FullClass,Full can classname,"Magazine given for each sample. Players hand it in at an Intel Turn-In. A full can dropped on the ground no longer counts.","""rw_inv_tin_can_full""")
+
+            RW_HEADING(HeadingPlayers,Players)
+            RW_A_SIDE(TriggerSide,Trigger side,"The side that smells the site. Nothing spawns here so it decides nothing else.","""west""")
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from smelling the site.",20)
+
+            RW_OBJ_SMELL_DEF(100,false)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. An area around this module where players carrying an empty tin can collect soil through the ACE self-interaction menu. Each sample uses up one empty can and gives a full can; handing in enough full cans at an Intel Turn-In completes the objective whoever carries them there. Spawns no site or defenders. Smell hints are off unless turned on. Reports in the export the samples collected and turned in and who completed it and when. A site completed in an earlier cycle cannot be sampled again. Objectives can also be created from rw_import.txt with soilSample instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_SR71Recovery
+    class RW_Core_SR71Recovery: Module_F {
+        scope = 2;
+        displayName = "SR71 Blackbox Recovery";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleSR71Recovery";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(SR71RecoveryId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn and the blackbox pickup and turn-in to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingSite,Site)
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Empty spawns the built-in SR-71 wreck.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around the module where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",30)
+            RW_A_BOOL(DisableSimulation,Freeze wreck,"Disable simulation on every composition object. Saves performance. The blackbox always keeps its simulation.",true)
+            RW_A_NUM(BoxMinDistance,Blackbox minimum distance,"Meters from the module. The blackbox lands in a random direction between the minimum and maximum distance.",25)
+            RW_A_NUM(BoxMaxDistance,Blackbox maximum distance,"Meters from the module.",50)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Timer spawns the site after the spawn delay. Trigger spawns it when the trigger side comes near the module.";
+                typeName = "STRING";
+                defaultValue = """timer""";
+                class Values {
+                    class Timer { name = "Timer"; value = "timer"; };
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
+
+            RW_OBJ_DEFENDERS_DEF("""""",200)
+            RW_INTEL_DROPS
+            RW_OBJ_SMELL(100)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns a crashed SR-71 at this module with its MADAR blackbox thrown 25 to 50 meters from the wreck in a random direction. Sentries and patrols may guard it. Players nearing it may smell it first. Handing the blackbox in at an Intel Turn-In completes the objective whoever carries it there. Reports in the export whether the blackbox was found and who turned it in and when, and the defenders' detections, losses and kills. A site recovered in an earlier cycle spawns the wreck alone. Objectives can also be created from rw_import.txt with sr71 instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_Brightlight
+    class RW_Core_Brightlight: Module_F {
+        scope = 2;
+        displayName = "Brightlight";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleBrightlight";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(BrightlightId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn and the pilot state changes to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingCrash,Crash)
+            class CrashType: Combo {
+                property = RW_PROP(CrashType);
+                displayName = "Crash type";
+                tooltip = "The aircraft that went down. It decides the wreck, the pilot class and whether an ejector seat falls. Helicopter crews do not eject.";
+                typeName = "STRING";
+                defaultValue = """f4""";
+                class Values {
+                    class F100 { name = "F-100 Super Sabre"; value = "f100"; };
+                    class F4 { name = "F-4 Phantom"; value = "f4"; };
+                    class A1 { name = "A-1 Skyraider"; value = "a1"; };
+                    class UH1 { name = "UH-1 Slick"; value = "uh1"; };
+                };
+            };
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Empty spawns the wreck of the crash type.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around the module where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",30)
+            RW_A_BOOL(DisableSimulation,Freeze wreck,"Disable simulation on every composition object. Saves performance.",true)
+            RW_A_NUM(SeatMinDistance,Seat minimum distance,"Meters from the module. The ejector seat falls under a parachute and lands in a random direction between the minimum and maximum distance.",100)
+            RW_A_NUM(SeatMaxDistance,Seat maximum distance,"Meters from the module.",300)
+
+            RW_HEADING(HeadingPilot,Pilot)
+            RW_A_STR(PilotClass,Pilot classname,"Infantry class of the downed pilot. Empty uses the pilot of the crash type.","""""")
+            RW_A_STR(PilotName,Pilot name,"Name shown for the pilot in game. Empty keeps the unit name.","""""")
+            RW_A_SIDE(PilotSide,Pilot side,"Side of the pilot group. The defenders see him as an enemy when it is hostile to them.","""west""")
+            RW_A_NUM(PilotMinDistance,Pilot minimum distance,"Meters from where the seat lands or from the module when there is no seat. The pilot is placed in a random direction between the minimum and maximum distance.",50)
+            RW_A_NUM(PilotMaxDistance,Pilot maximum distance,"Meters.",100)
+            RW_A_NUM(EvadeRadius,Evade radius,"Meters. The pilot crawls away from defender side AI that come this close until he is handcuffed. 0 turns it off.",50)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Timer spawns the site after the spawn delay. Trigger spawns it when the trigger side comes near the module.";
+                typeName = "STRING";
+                defaultValue = """timer""";
+                class Values {
+                    class Timer { name = "Timer"; value = "timer"; };
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count and the side credited for the rescue.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
+
+            RW_OBJ_DEFENDERS_OUTER("""vn_o_men_nva_01 vn_o_men_nva_02 vn_o_men_nva_03 vn_o_men_nva_04""",0,1)
+            RW_INTEL_DROPS
+            RW_OBJ_SMELL(100)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns an aircraft crash site at this module. For jets an empty ejector seat falls under a parachute 100 to 300 meters away and the pilot lies 50 to 100 meters from where it lands; a helicopter pilot lies 50 to 100 meters from the wreck. The pilot has no headgear or weapons and one purple smoke, never fights, and crawls away from enemy AI that come near. Sentries and a patrol may guard the wreck and an outer patrol walks 200 to 400 meters out. Players nearing it may smell it first. Players handcuff the pilot with ACE and bring him alive to a Home Base. The objective is skipped when the mission has no Home Base. Reports in the export whether the pilot was rescued or killed, by whom and when, and the defenders' detections, losses and kills. A pilot rescued or killed in an earlier cycle does not return. Objectives can also be created from rw_import.txt with brightlight instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_GenericObjective
+    class RW_Core_GenericObjective: Module_F {
+        scope = 2;
+        displayName = "Generic Objective";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleGenericObjective";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(GenericObjectiveId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingSite,Site)
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Empty spawns only the defenders.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around the module where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",15)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on every composition object. Saves performance. Frozen objects do not move or fall over.",true)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns the site when the trigger side comes near the module. Timer spawns it after the spawn delay.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
+
+            RW_OBJ_DEFENDERS("""""")
+            RW_INTEL_DROPS
+            RW_OBJ_SMELL(100)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns a site at this module guarded by sentries and patrols, with nothing to complete. Players nearing it may smell it first. Reports in the export the defenders' detections, losses and kills, and the backend decides what they mean. An empty composition spawns only the defenders. Objectives can also be created from rw_import.txt with generic instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_HVT
+    class RW_Core_HVT: Module_F {
+        scope = 2;
+        displayName = "HVT";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleHVT";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(HVTId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn and the HVT state changes to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingHVT,High Value Target)
+            RW_A_STR(HvtClass,HVT classname,"The infantry unit players must capture. It stays where it spawns and never fights back.","""C_man_1""")
+            RW_A_STR(HvtName,HVT name,"Name shown for the HVT in game. Empty keeps the unit name.","""""")
+            RW_A_SIDE(HvtSide,HVT side,"Side of the HVT group.","""east""")
+            RW_A_STR(HvtFace,HVT face,"Face classname. Empty keeps the unit face.","""""")
+            RW_A_STR(HvtSpeaker,HVT voice,"Speaker classname. Empty keeps the unit voice.","""""")
+            class HvtLoadout: Edit {
+                property = RW_PROP(HvtLoadout);
+                control = "EditMulti5";
+                displayName = "HVT loadout";
+                tooltip = "Paste a getUnitLoadout array or an ACE Arsenal export. Empty keeps the default gear of the unit.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+
+            RW_HEADING(HeadingSite,Site)
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. The HVT is placed in a building position of the composition, or beside the module when it has none.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around each site where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",15)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on every composition object. Saves performance. Frozen objects do not move or fall over.",true)
+
+            RW_HEADING(HeadingDecoys,Decoys)
+            RW_A_STR(DecoyGrids,Decoy grids,"8-digit grids of decoy sites. Each spawns the same composition and defenders without the HVT. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns each site when the trigger side comes near it. Timer spawns the sites after the spawn delay.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"Each site spawns when this side enters its trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before timer sites spawn.",0)
+
+            RW_OBJ_DEFENDERS("""""")
+            RW_A_BOOL(RovingSentry,Roving sentry,"One defender walks between the buildings around the site and pauses at each. The posted sentries and the circle patrol stay.",true)
+            RW_INTEL_DROPS
+            RW_OBJ_SMELL(100)
+            RW_BAD_CIVI
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns a site at this module holding a High Value Target guarded by sentries and patrols, plus optional decoy sites without the HVT. One defender can walk between the buildings. It can also hide bad civis at the real site and at every decoy. Players nearing any site may smell it first. Players restrain the HVT with ACE and bring it alive and handcuffed to a Home Base. The objective is skipped when the mission has no Home Base. Reports in the export whether it was captured or killed, by whom and when, and the defenders' detections, losses and kills. An HVT captured or killed in an earlier cycle does not return. Objectives can also be created from rw_import.txt with hvt instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_POW
+    class RW_Core_POW: Module_F {
+        scope = 2;
+        displayName = "POW";
+        category = "RW_Objectives";
+        function = "RW_fnc_modulePOW";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(POWId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn and the prisoner state changes to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingPrisoners,Prisoners)
+            class Prisoners: Edit {
+                property = RW_PROP(Prisoners);
+                control = "EditMulti5";
+                displayName = "Prisoners";
+                tooltip = "A list with one entry per prisoner. An entry is a classname such as ""C_man_1"", or a list of [key, value] pairs with class, name, face, speaker and loadout, for example [[""class"", ""C_man_1""], [""name"", ""Sgt Miller""]]. Required.";
+                typeName = "STRING";
+                defaultValue = """[""""C_man_1""""]""";
+            };
+            RW_A_SIDE(PrisonerSide,Prisoner side,"Side of the prisoner groups.","""civilian""")
+
+            RW_HEADING(HeadingSite,Site)
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Prisoners are placed in building positions of the composition, or beside the module when it has too few.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around each site where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",15)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on every composition object. Saves performance. Frozen objects do not move or fall over.",true)
+
+            RW_HEADING(HeadingDecoys,Decoys)
+            RW_A_STR(DecoyGrids,Decoy grids,"8-digit grids of decoy sites. Each spawns the same composition and defenders without prisoners. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns each site when the trigger side comes near it. Timer spawns the sites after the spawn delay.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"Each site spawns when this side enters its trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before timer sites spawn.",0)
+
+            RW_OBJ_DEFENDERS("""""")
+            RW_A_BOOL(RovingSentry,Roving sentry,"One defender walks between the buildings around the site and pauses at each. The posted sentries and the circle patrol stay.",true)
+            RW_INTEL_DROPS
+            RW_OBJ_SMELL(100)
+            RW_BAD_CIVI
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns a site at this module holding one or more restrained prisoners guarded by sentries and patrols, plus optional decoy sites without prisoners. One defender can walk between the buildings. It can also hide bad civis at the real site and at every decoy. Players nearing any site may smell it first. Players bring the prisoners alive and still handcuffed to a Home Base. The rescue completes once every surviving prisoner is there and fails if all of them die. The objective is skipped when the mission has no Home Base. Reports in the export each prisoner's state, who extracted or killed them, and the defenders' detections, losses and kills. Prisoners extracted or killed in an earlier cycle do not return. Objectives can also be created from rw_import.txt with pow instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_POOSite
+    class RW_Core_POOSite: Module_F {
+        scope = 2;
+        displayName = "POO Site";
+        category = "RW_Objectives";
+        function = "RW_fnc_modulePOOSite";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(POOSiteId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and spawn and the firing to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingGun,Gun)
+            RW_A_STR(TargetClass,Gun classname,"The artillery piece or mortar players must destroy. If the composition has more than one of this class mark the gun with true as its fourth value.","""vn_o_nva_static_mortar_type53""")
+            RW_A_STR(CrewClass,Crew classname,"Infantry classname for every crew seat. The crew is on the defender side. Empty uses the default crew of the gun.","""vn_o_men_nva_33""")
+
+            RW_HEADING(HeadingFire,Fire)
+            RW_A_STR(TargetGrid,Target grid,"8-digit grid the gun fires at once it spawns. It must be within range of the gun. Required.","""""")
+            RW_A_NUM(TargetSpread,Target spread,"Each salvo lands up to this many meters from the target grid.",50)
+            RW_A_NUM(SalvoSize,Rounds per salvo,"",3)
+            RW_A_NUM(SalvoInterval,Salvo interval,"Average seconds between salvos. Each wait varies by a quarter either way. Minimum 5.",60)
+            RW_A_NUM(MaxRounds,Maximum rounds,"The gun stops after firing this many rounds. 0 fires until the gun or its gunner is killed.",0)
+
+            RW_HEADING(HeadingSite,Site)
+            class Composition: Edit {
+                property = RW_PROP(Composition);
+                control = "EditMulti5";
+                displayName = "Composition";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries with an optional fourth value true marking the gun. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Empty spawns only the gun at the module.";
+                typeName = "STRING";
+                defaultValue = """""";
+            };
+            RW_A_NUM(ClearRadius,Clear radius,"Meters around the module where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",20)
+            RW_A_BOOL(DisableSimulation,Freeze dressing,"Disable simulation on every composition object except the gun. Saves performance. Frozen objects do not move or fall over.",true)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns the site when the trigger side comes near the module and the gun starts firing. Timer spawns it after the spawn delay.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players hear the gun before they see it.",800)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
+
+            RW_OBJ_DEFENDERS("""vn_o_men_nva_34 vn_o_men_nva_35""")
+            RW_INTEL_DROPS
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns a crewed artillery piece or mortar at this module that fires at a target grid, guarded by sentries and patrols. Players track the gun down and destroy it; killing the crew silences it but does not complete the objective. Reports in the export whether it was destroyed, by whom and when, the rounds fired, the surviving crew, and the defenders' detections, losses and kills. A gun destroyed in an earlier cycle spawns already destroyed without crew or defenders. Objectives can also be created from rw_import.txt with poo instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_AICrew
+    class RW_Core_AICrew: Module_F {
+        scope = 2;
+        displayName = "AI Crew";
+        category = "RW_QOL";
+        function = "RW_fnc_moduleAICrew";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(AICrewId,ID,"Names this module. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log crew changes to the server RPT and mark the vehicles on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingCrew,Crew)
+            class CrewSide: Combo {
+                property = RW_PROP(CrewSide);
+                displayName = "Crew side";
+                tooltip = "Same as driver uses the side of the player who requests the crew.";
+                typeName = "STRING";
+                defaultValue = """driver""";
+                class Values {
+                    class Driver { name = "Same as driver"; value = "driver"; };
+                    class East { name = "OPFOR"; value = "east"; };
+                    class West { name = "BLUFOR"; value = "west"; };
+                    class Independent { name = "Independent"; value = "independent"; };
+                    class Civilian { name = "Civilian"; value = "civilian"; };
+                };
+            };
+            class GunnerClassnames: Edit {
+                property = RW_PROP(GunnerClassnames);
+                control = "EditMulti5";
+                displayName = "Gunner classnames";
+                tooltip = "Infantry classnames. One is picked at random for each gun. Empty skips this module. Separate with commas or new lines.";
+                typeName = "STRING";
+                defaultValue = """vn_b_men_usmc_recon_70_01 vn_b_men_usmc_recon_70_02 vn_b_men_usmc_recon_70_03 vn_b_men_usmc_recon_70_09 vn_b_men_usmc_recon_70_05 vn_b_men_usmc_recon_70_04 vn_b_men_usmc_recon_70_06 vn_b_men_usmc_recon_70_07""";
+            };
+            RW_A_NUM(MaxCrew,Maximum crew,"0 fills every free gun. Seats with no weapon are skipped so a copilot seat stays empty.",0)
+
+            RW_HEADING(HeadingSkills,Skills)
+            RW_A_NUM(AimingAccuracy,Aiming accuracy,"0 is poor and 1 is perfect.",0.8)
+            RW_A_NUM(AimingShake,Aiming shake,"0 is unsteady and 1 is steady.",0.6)
+            RW_A_NUM(AimingSpeed,Aiming speed,"0 is slow and 1 is instant.",0.9)
+            RW_A_NUM(SpotDistance,Spot distance,"0 is short and 1 is far.",0.8)
+            RW_A_NUM(SpotTime,Spot time,"0 is slow and 1 is instant.",0.8)
+            RW_A_NUM(Courage,Courage,"0 is timid and 1 is fearless.",1)
+
+            RW_HEADING(HeadingBehavior,Behavior)
+            RW_A_NUM(DeletionDistance,Deletion distance,"A gunner who leaves the vehicle and moves farther than this is deleted. 0 keeps them.",30)
+            RW_A_NUM(MonitorInterval,Monitor interval,"Seconds between checks. Also how often the crew is moved onto the machine that owns the vehicle. Minimum 1.",5)
+            RW_A_BOOL(LockPositions,Lock crew seats,"Locks the seats the crew took so a player cannot take those guns. Cargo seats stay open.",true)
+
+            RW_HEADING(HeadingConditions,Conditions)
+            RW_A_BOOL(RequireEngineOff,Require engine off,"The engine must be off.",true)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Sync the boats whose drivers may request AI gunners from the ACE self-interaction menu. A floating boat can request crew. The engine must be off unless that check is turned off. Crew fill armed turrets only, including door guns, and they cannot be damaged. Cargo seats stay open. The crew is moved onto the machine that owns the boat so the guns aim and fire. Gunners who leave the boat and walk too far are deleted. Boats can also be named from rw_import.txt with aiCrew instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_BadCivi
+    class RW_Core_BadCivi: Module_F {
+        scope = 2;
+        displayName = "Bad Civi";
+        category = "RW_Systems";
+        function = "RW_fnc_moduleBadCivi";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(BadCiviId,ID,"Names this module. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
+            RW_A_BOOL(Debug,Debug,"Log each disguise and each draw to the server RPT.",false)
+
+            RW_HEADING(HeadingSides,Sides)
+            RW_A_SIDE(TriggerSide,Trigger side,"Side that makes him draw when it comes close.","""west""")
+            RW_A_SIDE(UnitSide,Unit side,"Side he fights for. A civilian-looking man on this side will shoot the trigger side.","""east""")
+            RW_A_NUM(DetectionDistance,Detection distance,"Meters. He may draw once this side is this close. Minimum 1.",5)
+            RW_A_NUM(Chance,Chance,"Percent chance from 0 to 100 that he draws when the trigger side comes close. A miss is tried again the next time they leave and come back.",50)
+
+            RW_HEADING(HeadingWeapon,Weapon)
+            RW_A_STR(Weapon,Weapon,"Classname of the weapon he draws.","""hgun_Pistol_01_F""")
+            RW_A_STR(Magazine,Magazine,"Classname of the magazine for that weapon.","""10Rnd_9x21_Mag""")
+            RW_A_NUM(MagazineCount,Magazine count,"How many magazines he is given. 0 gives the weapon with none.",1)
+
+            RW_HEADING(HeadingBehavior,Behavior)
+            RW_A_BOOL(DisableMovement,Disable movement,"He cannot walk until he draws.",true)
+            RW_A_BOOL(ForceStanding,Force standing,"He stands upright until he draws.",true)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Sync the men who should look unarmed until the trigger side walks up to them. Each one is moved onto the unit side and may draw a pistol when that side comes close. A failed chance is tried again the next time the side leaves and comes back. Men can also be named from rw_import.txt with badCivi instructions. POW, HVT, Destroy and Camp can spawn their own.";
+        };
+    };
+#undef RW_MODULE
+};
+
+class RW_Notebook {
+    idd = 48250;
+    movingEnable = 0;
+    enableSimulation = 1;
+
+    onLoad = "uiNamespace setVariable ['RW_Notebook_Display', _this select 0];";
+    onUnload = "uiNamespace setVariable ['RW_Notebook_Display', displayNull]; RW_notebook_OPEN = false;";
+
+    class ControlsBackground {};
+    class Controls {};
 };

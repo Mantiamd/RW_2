@@ -6,7 +6,7 @@ params [["_logic", objNull, [objNull]], ["_units", [], [[]]], ["_activated", tru
 
 if (!isServer || !_activated) exitWith { true };
 
-private _mode = _logic getVariable ["Mode", "probe"];
+private _mode = _logic getVariable ["Mode", "scan"];
 
 // copyToClipboard only works on the server in multiplayer, so a dedicated server has nowhere to put the text.
 if (_mode isEqualTo "scan" && isDedicated) exitWith {
