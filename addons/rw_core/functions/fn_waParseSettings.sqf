@@ -40,7 +40,20 @@ private _spec = [
     ["deleteSafeDistance", "DeleteSafeDistance", 500],
     ["stuckTime", "StuckTime", 60],
     ["clearBanks", "ClearBanks", false],
-    ["clearRadius", "ClearRadius", 8]
+    ["clearRadius", "ClearRadius", 8],
+    ["waterBuffalo", "WaterBuffalo", true],
+    ["buffaloClassname", "BuffaloClassname", "vnx_waterbuffalo_01"],
+    ["buffaloMin", "BuffaloMin", 1],
+    ["buffaloMax", "BuffaloMax", 2],
+    ["buffaloShoreMin", "BuffaloShoreMin", 1],
+    ["buffaloShoreMax", "BuffaloShoreMax", 2],
+    ["buffaloSearch", "BuffaloSearch", 50],
+    ["seagulls", "Seagulls", true],
+    ["seagullClassname", "SeagullClassname", "Seagull"],
+    ["seagullCount", "SeagullCount", 6],
+    ["seagullChance", "SeagullChance", 50],
+    ["animalSpacing", "AnimalSpacing", 1000],
+    ["animalRadius", "AnimalRadius", 1000]
 ];
 
 private _settings = [_source, _spec, format ["Waterway lane '%1'", _id]] call RW_fnc_readSettings;
@@ -57,6 +70,18 @@ _settings set ["minSpawnDistance", (_settings get "minSpawnDistance") max 0];
 _settings set ["deleteSafeDistance", (_settings get "deleteSafeDistance") max 0];
 _settings set ["stuckTime", (_settings get "stuckTime") max 10];
 _settings set ["clearRadius", (_settings get "clearRadius") max 1];
+_settings set ["buffaloMin", round ((_settings get "buffaloMin") max 0)];
+_settings set ["buffaloMax", round ((_settings get "buffaloMax") max (_settings get "buffaloMin"))];
+_settings set ["buffaloShoreMin", (_settings get "buffaloShoreMin") max 0];
+_settings set ["buffaloShoreMax", (_settings get "buffaloShoreMax") max (_settings get "buffaloShoreMin")];
+_settings set ["buffaloSearch", (_settings get "buffaloSearch") max 1];
+_settings set ["seagullCount", round ((_settings get "seagullCount") max 0)];
+_settings set ["seagullChance", ((_settings get "seagullChance") max 0) min 100];
+// Below 100 m a long river would plan an animal site every few dozen meters.
+_settings set ["animalSpacing", (_settings get "animalSpacing") max 100];
+_settings set ["animalRadius", (_settings get "animalRadius") max 0];
+// Farther than the arrive distance, so a player walking the boundary does not flicker the animals.
+_settings set ["animalLeave", (_settings get "animalRadius") + 200];
 
 // Scripted steering drives straight at each point, so a point on land would run the boat aground. Rings are
 // searched outward so the closest water wins. Returns [] when there is no water within the radius.
@@ -157,5 +182,22 @@ _settings set ["crewClassnames", (_settings get "crewClassnames") select {
     };
     _ok
 }];
+
+// A missing animal class turns that species off. The boats still run.
+// Seagulls are a species on the Animals module (value "Seagull"). That value is not a placeable vehicle,
+// and the module creates it with createAgent, so a match here is kept.
+private _moduleSeagull = getText (configFile >> "CfgVehicles" >> "ModuleAnimals_F" >> "Arguments" >> "Type" >> "values" >> "Seagulls" >> "value");
+private _fnc_animalClass = {
+    params ["_flag", "_classKey", "_name", ["_moduleValue", ""]];
+    if !(_settings get _flag) exitWith {};
+    private _class = _settings get _classKey;
+    private _known = isClass (configFile >> "CfgVehicles" >> _class) || {_moduleValue isNotEqualTo "" && {_class == _moduleValue}};
+    if (!_known) then {
+        [format ["Waterway lane '%1' %2 class '%3' is not a class, so those animals are off.", _id, _name, _class]] call RW_fnc_warn;
+        _settings set [_flag, false];
+    };
+};
+["waterBuffalo", "buffaloClassname", "water buffalo", ""] call _fnc_animalClass;
+["seagulls", "seagullClassname", "seagull", _moduleSeagull] call _fnc_animalClass;
 
 _settings

@@ -22,7 +22,13 @@ private _spec = [
     ["triggerHeight", "TriggerHeight", 20],
     ["spawnDelay", "SpawnDelay", 0],
     ["sentrySide", "SentrySide", "east", _sides],
-    ["sentryClassnames", "SentryClassnames", []],
+    ["sentryClassnames", "SentryClassnames", [
+        "O_hssn_nlf68_scout_mat49_localforce", "O_hssn_nlf68_scout_mat49_localforce",
+        "O_hssn_nlf68_squadleader_ak_localforce", "O_hssn_nlf68_squadleader_mat49_localforce",
+        "O_hssn_nlf68_rifleman_m1garand_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+        "O_hssn_nlf68_squadleader_mat49_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+        "O_hssn_nlf68_rifleman_k98k_localforce"
+    ]],
     ["sentryMin", "SentryMin", 2],
     ["sentryMax", "SentryMax", 3],
     ["sitRadius", "SitRadius", 3],
@@ -33,7 +39,13 @@ private _spec = [
 ];
 
 private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
-_settings merge ([_source, _label] call RW_fnc_intelDropSettings);
+_settings merge ([_source, _label, 10, [
+    "O_hssn_nlf68_scout_mat49_localforce", "O_hssn_nlf68_scout_mat49_localforce",
+    "O_hssn_nlf68_squadleader_ak_localforce", "O_hssn_nlf68_squadleader_mat49_localforce",
+    "O_hssn_nlf68_rifleman_m1garand_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+    "O_hssn_nlf68_squadleader_mat49_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+    "O_hssn_nlf68_rifleman_k98k_localforce"
+]] call RW_fnc_intelDropSettings);
 _settings merge ([_source, _label] call RW_fnc_bcSiteSettings);
 _settings merge ([_source, _label, [
     "The smell of woodsmoke drifts on the breeze...",

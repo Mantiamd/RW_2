@@ -93,14 +93,14 @@ if (isNull _group) exitWith {
 };
 
 private _vehicles = [];
-private _crewClass = _settings get "crewClassname";
+private _crewClasses = _settings get "crewClassname";
 {
     private _class = _x;
     private _vehiclePos = _center getPos [_forEachIndex * _spacing, _back];
     _vehiclePos set [2, 0];
     private _vehicle = createVehicle [_class, _vehiclePos, [], 0, "CAN_COLLIDE"];
     _vehicle setDir _facing;
-    if (_crewClass isEqualTo "") then {
+    if (_crewClasses isEqualTo []) then {
         createVehicleCrew _vehicle;
         private _crew = crew _vehicle;
         if (_crew isNotEqualTo []) then {
@@ -111,10 +111,10 @@ private _crewClass = _settings get "crewClassname";
         };
     } else {
         // allTurrets without person turrets: the gunner and commander seats, not the seats passengers fire from.
-        private _driver = _group createUnit [_crewClass, _vehiclePos, [], 0, "CAN_COLLIDE"];
+        private _driver = _group createUnit [selectRandom _crewClasses, _vehiclePos, [], 0, "CAN_COLLIDE"];
         _driver moveInDriver _vehicle;
         {
-            private _gunner = _group createUnit [_crewClass, _vehiclePos, [], 0, "CAN_COLLIDE"];
+            private _gunner = _group createUnit [selectRandom _crewClasses, _vehiclePos, [], 0, "CAN_COLLIDE"];
             _gunner moveInTurret [_vehicle, _x];
         } forEach (allTurrets [_vehicle, false]);
         { if (vehicle _x isEqualTo _x) then { deleteVehicle _x } } forEach (units _group);

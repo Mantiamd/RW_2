@@ -1,0 +1,48 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "destroyComms"],
+      ["id", "L11_DC_Relay"],
+      ["grid", "01420850"],
+      ["targetClass", "Land_TTowerSmall_1_F"],
+      ["commsRadius", 1000],
+      ["direction", 0],
+      ["composition", [
+        ["Land_TTowerSmall_1_F", [0, 0, 0], 0, true],
+        ["Land_vn_o_shelter_01", [-4, 5, 0], 250],
+        ["Land_vn_o_wallfoliage_01", [6, -3, 0], 90],
+        ["Land_vn_o_wallfoliage_01", [-6, -4, 0], 270]
+      ]],
+      ["clearRadius", 15],
+      ["spawnMode", "trigger"],
+      ["triggerSide", "west"],
+      ["triggerRadius", 800],
+      ["defenderSide", "east"],
+      ["defenderClassnames", ["vn_o_men_nva_01", "vn_o_men_nva_02", "vn_o_men_nva_03", "vn_o_men_nva_04"]],
+      ["sentryMin", 2],
+      ["sentryMax", 4],
+      ["patrolCount", 1],
+      ["intelChance", 25],
+      ["debug", true]
+    ],
+    [
+      ["type", "reinforcements"],
+      ["id", "L11_RF_Valley"],
+      ["grid", "01260851"],
+      ["targetSide", "east"],
+      ["triggerSide", "west"],
+      ["unitClassnames", ["vn_o_men_nva_05", "vn_o_men_nva_06", "vn_o_men_nva_07", "vn_o_men_nva_08"]],
+      ["triggerRadius", 500],
+      ["debug", true]
+    ]
+  ]],
+  ["settings", []]
+]

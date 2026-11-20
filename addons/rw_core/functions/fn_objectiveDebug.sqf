@@ -1,6 +1,6 @@
 /*
     Draws an objective's debug markers: its site labelled with type, ID, status and progress and coloured by status,
-    plus whichever of these it has: decoy sites, smell radius, sample area, blackbox, ejector seat and fire target. A Home Base draws its
+    plus whichever of these it has: decoy sites, smell radius, sample area, comms radius, blackbox, ejector seat and fire target. A Home Base draws its
     own turn-in and exclusion cylinders.
     Called by RW_fnc_objectiveResult on every report, so the markers follow the status. The objective's Create stores
     "debugDraw" as [site position, settings] only when debug is on. Server only.
@@ -25,17 +25,29 @@ private _markers = [["icon", _pos, "mil_objective", _color, format ["%1: %2 %3/%
 private _smell = _settings getOrDefault ["smellHints", false];
 if (_smell) then { _markers pushBack ["circle", _pos, _settings get "smellRadius", "ColorBrown"] };
 
+if (_settings getOrDefault ["traps", false]) then {
+    _markers pushBack ["circle", _pos, (_settings get "clearRadius") + (_settings get "trapBand"), "ColorKhaki"];
+};
+
 // Decoys spawn only for an objective imported as pending.
 if ((_settings getOrDefault ["status", "pending"]) == "pending") then {
     {
         private _decoyPos = _x select 0;
         _markers pushBack ["icon", _decoyPos, "mil_objective", "ColorGrey", format ["%1 decoy %2", _label, _forEachIndex + 1]];
         if (_smell) then { _markers pushBack ["circle", _decoyPos, _settings get "smellRadius", "ColorBrown"] };
+        if (_settings getOrDefault ["traps", false]) then {
+            _markers pushBack ["circle", _decoyPos, (_settings get "clearRadius") + (_settings get "trapBand"), "ColorKhaki"];
+        };
     } forEach (_settings getOrDefault ["decoys", []]);
 };
 
 // Soil Sample's area where players fill their cans.
 if ("radius" in _settings) then { _markers pushBack ["circle", _pos, _settings get "radius", _color] };
+
+// Destroy Comms' reach over Reinforcements zones, measured from the target once it has spawned.
+if ("commsRadius" in _objective) then {
+    _markers pushBack ["circle", _objective get "commsPos", _objective get "commsRadius", ["ColorGrey", "ColorBlack"] select (_status == "destroyed")];
+};
 
 // SR71 Blackbox Recovery's blackbox, until a player picks it up.
 if ("boxPos" in _objective) then {

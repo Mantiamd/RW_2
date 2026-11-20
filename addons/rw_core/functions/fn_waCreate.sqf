@@ -1,6 +1,6 @@
 /*
-    Sets up one Waterway Ambience lane: records its initial export result, optionally clears its banks, then
-    starts its spawn cycle. _pos is the trigger centre. Server only.
+    Sets up one Waterway Ambience lane: records its initial export result, optionally clears its banks, plans
+    the herds and flocks along the route, then starts its spawn cycle. _pos is the trigger centre. Server only.
 */
 params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
 
@@ -37,15 +37,53 @@ if (_settings get "clearBanks") then {
     };
 };
 
+// A loop sails back to the start, so that leg gets animals too. One way does not travel it.
+private _line = +_route;
+if ((_settings get "routeMode") == "loop" && {count _line > 1}) then { _line pushBack (_line select 0) };
+
+private _planned = [];
+if ((_settings get "waterBuffalo") || {_settings get "seagulls"}) then {
+    // Shared by every lane, so two routes through one square do not each place a herd and a flock.
+    if (isNil "RW_waterway_squares") then { RW_waterway_squares = createHashMap };
+    _planned = [_line, _settings, { surfaceIsWater _this }, RW_waterway_squares] call RW_fnc_waPlan;
+};
+
+if (isNil "RW_waterway_sites") then { RW_waterway_sites = [] };
+{
+    _x set ["id", _id];
+    _x set ["radius", _settings get "animalRadius"];
+    _x set ["leave", _settings get "animalLeave"];
+    _x set ["buffaloClass", _settings get "buffaloClassname"];
+    _x set ["seagullClass", _settings get "seagullClassname"];
+    _x set ["seagullCount", _settings get "seagullCount"];
+    _x set ["debug", _settings get "debug"];
+    _x set ["spawned", false];
+    _x set ["units", []];
+    RW_waterway_sites pushBack _x;
+} forEach _planned;
+
+if (_planned isNotEqualTo [] && {isNil "RW_waterway_animalHandler"}) then {
+    RW_waterway_animalHandler = [{ [] call RW_fnc_waAnimals }, 5] call CBA_fnc_addPerFrameHandler;
+};
+
 if (_settings get "debug") then {
-    diag_log format ["RW Waterway '%1': %2 route points from grid %3, mode %4, %5 stops, spawn mode %6.",
+    diag_log format ["RW Waterway '%1': %2 route points from grid %3, mode %4, %5 stops, spawn mode %6, %7 animal site(s).",
         _id, count _route, [_route select 0] call RW_fnc_posToGrid, _settings get "routeMode",
-        count (_settings get "haltIndices"), _settings get "spawnMode"];
+        count (_settings get "haltIndices"), _settings get "spawnMode", count _planned];
     private _drawn = if ((_settings get "routeMode") == "loop") then { _route + [_route select 0] } else { _route };
-    [_id, [
+    private _markers = [
         ["line", _drawn, "ColorCIV"],
         ["icon", _route select 0, "mil_start", "ColorCIV", format ["Waterway %1", _id]]
-    ]] call RW_fnc_dbDraw;
+    ];
+    {
+        if ((_x get "buffalo") isNotEqualTo []) then {
+            _markers pushBack ["icon", (_x get "buffalo") select 0, "mil_dot", "ColorGreen", "Buffalo"];
+        };
+        if ((_x getOrDefault ["seagull", []]) isNotEqualTo []) then {
+            _markers pushBack ["icon", (_x get "seagull") select 0, "mil_dot", "ColorCIV", "Seagulls"];
+        };
+    } forEach _planned;
+    [_id, _markers] call RW_fnc_dbDraw;
 };
 
 // The spawn scheduler waits on triggers and timers, so it must run scheduled.

@@ -43,6 +43,9 @@ private _objective = createHashMapFromArray [
     ["enemyKilled", 0],
     ["contacts", []],
     ["prisoners", _prisoners],
+    ["trapsPlaced", 0],
+    ["trapsDetonated", 0],
+    ["trapsDisarmed", 0],
     ["report", RW_fnc_pwReport]
 ];
 if (_settings get "debug") then { _objective set ["debugDraw", [_pos, _settings]] };

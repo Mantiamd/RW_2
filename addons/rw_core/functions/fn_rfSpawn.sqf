@@ -46,6 +46,13 @@ if (_wave == 1) then {
     sleep _delay;
 };
 
+// After the delay, so a party still waiting when the comms are destroyed does not arrive. Later waves are cut here too.
+if ([_zone, _settings] call RW_fnc_rfCommsCut) exitWith {
+    if (_debug) then {
+        diag_log format ["RW Reinforcements '%1': comms are cut, so wave %2 did not spawn.", _id, _wave];
+    };
+};
+
 if (_wave == 1 && {(call _fnc_parties) >= (_settings get "partyCap")}) exitWith {
     if (_debug) then {
         diag_log format ["RW Reinforcements '%1': party cap reached during the delay, so nothing spawned.", _id];

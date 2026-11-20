@@ -1,4 +1,4 @@
-// C_man_1, Box_East_Ammo_F and Land_BagFence_Long_F are vanilla, so these cases need no other mods. Grids are
+// The default defenders are Quyet Thang. C_man_1, Box_East_Ammo_F and Land_BagFence_Long_F are vanilla. Grids are
 // built from the map centre so the cases work on any map.
 private _decoyGrid = [[worldSize / 2 + 200, worldSize / 2, 0]] call RW_fnc_posToGrid;
 
@@ -17,6 +17,8 @@ private _s = [] call _fnc_parse;
     ["pending", "east", [], [], false, 1]] call RW_test_fnc_check;
 ["bad civis are off", [_s get "badCivis", _s get "badCiviCount"], [false, 2]] call RW_test_fnc_check;
 ["a roving sentry is on", _s get "rovingSentry", true] call RW_test_fnc_check;
+private _scouts = ["o_hssn_nlf68_scout_mat49_localforce", "o_hssn_nlf68_scout_mat49_localforce"];
+["defenders and patrols default to the local-force scout", [_s get "defenderClassnames", _s get "patrolClassnames"], [_scouts, _scouts]] call RW_test_fnc_check;
 private _hvt = _s getOrDefault ["hvt", createHashMap];
 ["the default HVT is a plain C_man_1", ["class", "name", "face", "speaker", "loadout"] apply { _hvt getOrDefault [_x, "missing"] },
     ["C_man_1", "", "", "", []]] call RW_test_fnc_check;

@@ -15,6 +15,7 @@ if (_composition isNotEqualTo []) then {
 _objective set ["status", "spawned"];
 private _groups = [_objective, _settings, _pos] call RW_fnc_objectiveGarrison;
 [_pos, _settings, _objective] call RW_fnc_objectiveSmell;
+[_objective, _settings, _pos, format ["Generic Objective '%1'", _objective get "id"]] call RW_fnc_btObjective;
 
 [_objective] call RW_fnc_goReport;
 

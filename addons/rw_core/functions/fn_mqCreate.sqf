@@ -84,7 +84,7 @@ if (_zone get "triggered") exitWith {
         {
             if ((side _x) isEqualTo _huntSide) then {
                 {
-                    if (alive _x && {((getPosATL _x) select 2) <= _height}) then { _prey pushBack _x };
+                    if (alive _x && {((getPosATL _x) select 2) <= _height} && {!(_x getVariable ["RW_cd_disguised", false])}) then { _prey pushBack _x };
                 } forEach units _x;
             };
         } forEach allGroups;

@@ -1,0 +1,45 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "boobyTrapArea"],
+      ["id", "L11_BT_Trail"],
+      ["grid", "05610626"],
+      ["triggerSide", "west"],
+      ["radius", 80],
+      ["countMin", 4],
+      ["countMax", 7],
+      ["triggerRadius", 200],
+      ["punjiSmall", true],
+      ["punjiLarge", true],
+      ["toePopper", true],
+      ["tripwireFrag", true],
+      ["tripFlare", false],
+      ["debug", true]
+    ],
+    [
+      ["type", "destroy"],
+      ["id", "L11_DS_Cache"],
+      ["grid", "05800640"],
+      ["status", "pending"],
+      ["traps", true],
+      ["trapCountMin", 2],
+      ["trapCountMax", 4],
+      ["trapBand", 15],
+      ["punjiSmall", true],
+      ["punjiLarge", false],
+      ["toePopper", true],
+      ["tripwireFrag", true],
+      ["tripFlare", true],
+      ["debug", true]
+    ]
+  ]],
+  ["settings", []]
+]

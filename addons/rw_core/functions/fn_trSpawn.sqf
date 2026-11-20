@@ -28,6 +28,7 @@ private _radius = _settings get "triggerRadius";
 private _fnc_playerGroup = {
     private _players = allPlayers select {
         alive _x && {(side group _x) isEqualTo _enemySide} && {_x distance2D _pos <= _radius} && {((getPosATL _x) select 2) <= _height}
+        && {!(_x getVariable ["RW_cd_disguised", false])}
     };
     if (_players isEqualTo []) exitWith { grpNull };
     group (([_players, [], { _x distance2D _pos }] call BIS_fnc_sortBy) select 0)

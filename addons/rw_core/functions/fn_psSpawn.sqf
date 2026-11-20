@@ -29,15 +29,22 @@ if ((_objective get "status") == "destroyed") exitWith {
 
 // The crew fights for the defenders, so the gun belongs to the side the mission maker already chose.
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "defenderSide"));
-private _crewClass = _settings get "crewClass";
-if (_crewClass == "") then { _crewClass = getText (configFile >> "CfgVehicles" >> typeOf _gun >> "crew") };
+private _crewClasses = _settings get "crewClass";
+if (_crewClasses isEqualTo []) then { _crewClasses = [getText (configFile >> "CfgVehicles" >> typeOf _gun >> "crew")] };
 
+// The first classes take the gun's seats in order. Any further men stay with the gun, and one class fills every seat.
+private _turrets = allTurrets [_gun, false];
 private _crewGroup = createGroup [_side, true];
-{
-    private _unit = _crewGroup createUnit [_crewClass, _pos, [], 0, "CAN_COLLIDE"];
-    _unit moveInTurret [_gun, _x];
-} forEach allTurrets [_gun, false];
-private _crew = units _crewGroup;
+private _crew = [];
+private _count = (count _crewClasses) max (count _turrets);
+for "_i" from 0 to (_count - 1) do {
+    private _class = _crewClasses select (_i % count _crewClasses);
+    if (_class isEqualTo "") then { continue };
+    private _unit = _crewGroup createUnit [_class, _pos, [], 0, "CAN_COLLIDE"];
+    if (isNull _unit) then { continue };
+    if (_i < count _turrets) then { _unit moveInTurret [_gun, _turrets select _i] };
+    _crew pushBack _unit;
+};
 _objective set ["crew", _crew];
 
 // Killed fires where the unit is local; the crew stays on the server, so the count is kept here.

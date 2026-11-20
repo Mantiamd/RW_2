@@ -47,11 +47,11 @@ private _spec = [
         "vn_b_AsianHead_A3_07_08",
         "vn_b_AsianHead_A3_07_09"
     ]],
-    ["rationsExemptEnabled", "RationsExemptEnabled", false],
-    ["rationsExemptUnits", "RationsExemptUnits", []],
+    ["rationsExemptEnabled", "RationsExemptEnabled", true],
+    ["rationsExemptUnits", "RationsExemptUnits", ["vn_b_men_aircrew_05"]],
     ["limitPainSounds", "LimitPainSounds", true],
     ["carryBodyBags", "CarryBodyBags", true],
-    ["notebookGiveAll", "NotebookGiveAll", false],
+    ["notebookGiveAll", "NotebookGiveAll", true],
     ["notebookItem", "NotebookItem", "acex_intelitems_notepad"]
 ];
 

@@ -33,9 +33,9 @@ private _convoy = createHashMapFromArray [
 
     if (_settings get "debug") then {
         private _path = _route get "path";
-        diag_log format ["RW Convoy '%1': route of %2 m with %3 waypoints from grid %4 to grid %5, spawn mode %6.",
+        diag_log format ["RW Convoy '%1': route of %2 m with %3 waypoints from grid %4 to grid %5, spawn mode %6, active time %7.",
             _id, _route get "length", count (_route get "waypoints"), [_path select 0] call RW_fnc_posToGrid,
-            [_route get "endPos"] call RW_fnc_posToGrid, _settings get "spawnMode"];
+            [_route get "endPos"] call RW_fnc_posToGrid, _settings get "spawnMode", _settings get "activeTime"];
         [_id, [
             ["line", _path, "ColorBlue"],
             ["icon", _path select 0, "mil_start", "ColorBlue", format ["Convoy %1", _id]],

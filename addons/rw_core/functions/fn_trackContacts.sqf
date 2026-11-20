@@ -66,8 +66,10 @@ if (isNil "RW_contacts_killHandler") then {
 
         // Scanning all units costs more than scanning players, which is why AI detection is an option.
         // Tracker signal shots aim at a short-lived invisible enemy in the sky, which is not a real contact.
+        // A Covert Disguise player passes as a civilian, so seeing him is not a contact either.
         private _enemies = (if (_detectAi) then { allUnits } else { allPlayers }) select {
             alive _x && {(side group _x) isEqualTo _side} && {!(_x getVariable ["RW_signalTarget", false])}
+            && {!(_x getVariable ["RW_cd_disguised", false])}
         };
 
         // The nearest seen enemy is the best guess at where the contact is.

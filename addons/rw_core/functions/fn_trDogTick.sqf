@@ -21,6 +21,7 @@ private _enemies = (_dog nearEntities [["CAManBase"], _range]) select {
     && {(side group _x) isEqualTo _enemySide}
     && {((getPosATL _x) select 2) <= _height}
     && {!(_x getVariable ["RW_signalTarget", false])}
+    && {!(_x getVariable ["RW_cd_disguised", false])}
 };
 
 private _fnc_anim = {

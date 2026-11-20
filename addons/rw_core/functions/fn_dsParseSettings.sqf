@@ -14,7 +14,7 @@ private _spec = [
     // Import only: the previous cycle's outcome, in the same values the export writes.
     ["status", "Status", "pending", ["pending", "spawned", "engaged", "destroyed"]],
     ["targetClass", "TargetClass", "Box_East_Ammo_F"],
-    ["inventory", "Inventory", []],
+    ["inventory", "Inventory", ["vn_rpd_100_mag", "vn_rpg2_mag", "vn_rpg2_mag", "vn_rgd33_grenade_mag"]],
     // Import only: in Eden the module's own rotation is used.
     ["direction", "Direction", 0],
     ["clearRadius", "ClearRadius", 15],
@@ -26,10 +26,17 @@ private _spec = [
     ["spawnDelay", "SpawnDelay", 0]
 ];
 
+private _men = [
+    "O_hssn_nlf68_squadleader_ak_localforce", "O_hssn_nlf68_squadleader_mat49_localforce",
+    "O_hssn_nlf68_rifleman_m1garand_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+    "O_hssn_nlf68_squadleader_mat49_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+    "O_hssn_nlf68_rifleman_k98k_localforce"
+];
 private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
-_settings merge ([_source, _label] call RW_fnc_objectiveGarrisonSettings);
-_settings merge ([_source, _label] call RW_fnc_intelDropSettings);
+_settings merge ([_source, _label, _men, 0, 0, _men] call RW_fnc_objectiveGarrisonSettings);
+_settings merge ([_source, _label, 0, _men] call RW_fnc_intelDropSettings);
 _settings merge ([_source, _label] call RW_fnc_bcSiteSettings);
+_settings merge ([_source, _label] call RW_fnc_btSiteSettings);
 _settings merge ([_source, _label, [
     "The smell of gun oil hangs in the air...",
     "A faint whiff of cordite drifts through the trees...",

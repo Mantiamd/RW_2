@@ -3,7 +3,7 @@
 
     This is not a spawnScheduler trigger. The zone reacts to a reinforcement-side unit inside it knowing about the
     trigger side, wherever that group is, rather than to the trigger side entering the radius. One detection
-    disarms it. A failed chance roll disarms it too.
+    disarms it. A failed chance roll disarms it too, and so does a destroyed Destroy Comms site in reach.
 */
 params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
 
@@ -18,6 +18,8 @@ private _zone = createHashMapFromArray [
     ["id", _id],
     ["pos", _pos],
     ["triggered", _settings get "triggered"],
+    // The Destroy Comms ID that silenced the zone, or "" while it can still call for help.
+    ["commsCut", ""],
     ["wave", 0],
     ["groupsSpawned", 0],
     ["dogs", 0],
@@ -73,6 +75,8 @@ if (_zone get "triggered") exitWith {
     };
 
     while {!(_zone get "triggered")} do {
+        if ([_zone, _settings] call RW_fnc_rfCommsCut) exitWith {};
+
         // Keys are groupId strings. A hashmap cannot hold a group, and a deleted group cannot be tested from the key, so entries just expire.
         {
             if (serverTime - (RW_rf_cooldowns getOrDefault [_x, 0]) > 600) then { RW_rf_cooldowns deleteAt _x };
@@ -87,7 +91,7 @@ if (_zone get "triggered") exitWith {
         {
             if ((side _x) isEqualTo _huntSide) then {
                 {
-                    if (alive _x && {((getPosATL _x) select 2) <= _height}) then { _prey pushBack _x };
+                    if (alive _x && {((getPosATL _x) select 2) <= _height} && {!(_x getVariable ["RW_cd_disguised", false])}) then { _prey pushBack _x };
                 } forEach units _x;
             };
         } forEach allGroups;

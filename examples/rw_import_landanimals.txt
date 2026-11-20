@@ -1,0 +1,33 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "landAnimals"],
+      ["id", "L15_LA_Animals"],
+      ["grid", "05840372"],
+      ["animalSpacing", 1000],
+      ["animalRadius", 800],
+      ["fieldChance", 40],
+      ["chickenShare", 50],
+      ["jungleChance", 25],
+      ["henMin", 4],
+      ["henMax", 6],
+      ["goatMin", 2],
+      ["goatMax", 4],
+      ["dogMin", 3],
+      ["dogMax", 5],
+      ["henClassname", "Hen_random_F"],
+      ["cockClassname", "Cock_random_F"],
+      ["goatClassname", "Goat_random_F"],
+      ["dogClassname", "Fin_random_F"]
+    ]
+  ]],
+  ["settings", []]
+]

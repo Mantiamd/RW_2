@@ -1,6 +1,6 @@
 /*
-    Spawns an Area Patrol group when its trigger fires, sends it on a looping patrol around the area, and
-    tracks detection and KIA for the export. Server only; called from the trigger statement.
+    Spawns an Area Patrol group once its trigger is active inside the active-time window, sends it on a
+    looping patrol around the area, and tracks detection and KIA for the export. Server only.
 */
 params [["_trigger", objNull, [objNull]]];
 

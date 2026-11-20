@@ -1,0 +1,38 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "waterwayAmbush"],
+      ["id", "L11_WY_River"],
+      ["grid", "07100220"],
+      ["targetSide", "east"],
+      ["triggerSide", "west"],
+      ["activationChance", 100],
+      ["triggerRadius", 350],
+      ["unitClassnames", ["vn_o_men_vc_regional_02", "vn_o_men_vc_regional_04", "vn_o_men_vc_regional_05"]],
+      ["autoRifleClassnames", ["vn_o_men_vc_regional_11"]],
+      ["b40Classname", "vn_o_men_vc_regional_14"],
+      ["b40Chance", 100],
+      ["minGroupSize", 4],
+      ["maxGroupSize", 6],
+      ["flareClassname", "F_40mm_White"],
+      ["intelChance", 25],
+      ["debug", true]
+    ],
+    [
+      ["type", "waterwayAmbush"],
+      ["id", "L11_WY_Creek"],
+      ["grid", "04120353"],
+      ["unitClassnames", ["vn_o_men_vc_regional_02", "vn_o_men_vc_regional_04"]],
+      ["debug", true]
+    ]
+  ]],
+  ["settings", []]
+]

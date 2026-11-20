@@ -15,7 +15,12 @@ private _label = format ["Reinforcements '%1'", _id];
 private _spec = [
     ["targetSide", "TargetSide", "east", _sides],
     ["debug", "Debug", false],
-    ["unitClassnames", "UnitClassnames", []],
+    ["unitClassnames", "UnitClassnames", [
+        "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_antitank_rpg2_sks", "O_hssn_pavn65_asstgunner_b40_type56",
+        "O_hssn_pavn65_squadleader_k50m", "O_hssn_pavn65_machinegunner_dp27", "O_hssn_pavn65_asstgunner_dp27_sks",
+        "O_hssn_pavn65_squadleader_sks", "O_hssn_pavn65_grenadier_sks", "O_hssn_pavn65_rifleman_sks",
+        "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_ammobearer", "O_hssn_pavn65_rifleman_type56"
+    ]],
     ["triggerSide", "TriggerSide", "west", _sides],
     ["triggerRadius", "TriggerRadius", 500],
     ["triggerHeight", "TriggerHeight", 20],

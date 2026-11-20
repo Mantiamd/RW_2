@@ -1,13 +1,18 @@
-// O_HMG_01_high_F and B_Soldier_F are vanilla, so these cases need no other mods.
+// The default guns are SOG Prairie Fire, so that case needs it. O_HMG_01_high_F and B_Soldier_F are vanilla.
 // Parses import-style pairs, and returns an empty hashmap instead of nil.
 private _fnc_parse = {
     private _settings = [createHashMapFromArray _this] call RW_fnc_aaParseSettings;
     if (isNil "_settings") then { createHashMap } else { _settings }
 };
 private _gun = ["gunWhitelist", ["O_HMG_01_high_F"]];
+private _defaultGuns = ["vn_o_nva_static_dshkm_high_02", "vn_o_nva_static_zgu1_01", "vn_o_nva_static_zpu4"];
 
-["an empty whitelist turns it off", isNil { [createHashMap] call RW_fnc_aaParseSettings }, true] call RW_test_fnc_check;
+["an empty whitelist turns it off", isNil { [createHashMapFromArray [["gunWhitelist", []]]] call RW_fnc_aaParseSettings }, true] call RW_test_fnc_check;
 ["an empty whitelist warns", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;
+
+private _s = [] call _fnc_parse;
+["a missing whitelist uses the default guns", _s getOrDefault ["gunWhitelist", []], _defaultGuns] call RW_test_fnc_check;
+["the default guns do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 
 private _s = [_gun] call _fnc_parse;
 ["defaults are used", ["gunWhitelist", "audibleRangeHelo", "blindfireRange", "aimedRange", "fireHelos", "firePlanes", "burstMin", "burstMax", "enabled"] apply { _s getOrDefault [_x, "missing"] },

@@ -1,0 +1,54 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "logisticsRoute"],
+      ["id", "L04_LR_Trail"],
+      ["grid", "00410270"],
+      ["stages", [
+        [["type", "boat"], ["from", "edge"], ["waypointGrids", ["00600279", "00730290"]]],
+        [["type", "stash"], ["grid", "00880304"], ["dir", 90], ["composition", [
+          ["vn_o_boat_01_00", [0, -4, 0], 180],
+          ["CamoNet_OPFOR_open_F", [0, 2, 0], 0],
+          ["vn_o_ammobox_full_06", [2, 3, 0], 0]
+        ]]],
+        [["type", "carry"], ["to", "00950330"]],
+        [["type", "truck"]],
+        [["type", "drop"], ["grid", "01200410"], ["waitTime", 120]],
+        [["type", "carry"], ["waypointGrids", ["01250430"]]],
+        [["type", "stash"], ["grid", "01300450"], ["composition", [
+          ["vn_o_boat_01_00", [0, -4, 0], 180],
+          ["CamoNet_OPFOR_open_F", [0, 2, 0], 0]
+        ]]],
+        [["type", "boat"], ["to", "edge"]]
+      ]],
+      ["targetSide", "east"],
+      ["triggerSide", "west"],
+      ["loadInterval", 1200],
+      ["presenceRadius", 1000],
+      ["boatClassnames", ["vn_o_boat_01_00", "vn_o_boat_02_01"]],
+      ["boatSpeed", 15],
+      ["truckClassnames", ["vn_o_wheeled_z157_01", "vn_o_wheeled_z157_02"]],
+      ["escortClassnames", ["vn_o_men_nva_01", "vn_o_men_nva_10"]],
+      ["muleCount", 3],
+      ["stashTime", 300],
+      ["crewLingerTime", 120],
+      ["crewLeaveDistance", 300],
+      ["dropRadius", 100],
+      ["pistolChance", 30],
+      ["refuseChance", 40],
+      ["refuseChanceEscort", 70],
+      ["directionChance", 50],
+      ["intelChance", 15],
+      ["debug", true]
+    ]
+  ]],
+  ["settings", []]
+]

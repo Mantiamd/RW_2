@@ -1,4 +1,4 @@
-// B_Soldier_F is vanilla infantry, so these cases need no other mods.
+// B_Soldier_F is vanilla infantry. The default unit classnames are Quyet Thang.
 // Parses import-style pairs with a valid unit class added, and returns an empty hashmap instead of nil.
 private _fnc_parse = {
     private _settings = [createHashMapFromArray ([["unitClassnames", ["B_Soldier_F"]]] + _this), "test"] call RW_fnc_fpParseSettings;
@@ -9,6 +9,21 @@ private _s = [] call _fnc_parse;
 ["defaults are used", ["minGroupSize", "maxGroupSize", "routeMode", "formation", "routeTypes", "unitClassnames"] apply { _s getOrDefault [_x, "missing"] },
     [3, 6, "outAndBack", "FILE", ["TRAIL", "TRACK", "HIDE"], ["b_soldier_f"]]] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
+["active time defaults to day and night", _s getOrDefault ["activeTime", ""], "both"] call RW_test_fnc_check;
+
+private _men = [
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_antitank_rpg2_sks", "o_hssn_pavn65_asstgunner_b40_type56",
+    "o_hssn_pavn65_squadleader_k50m", "o_hssn_pavn65_machinegunner_dp27", "o_hssn_pavn65_asstgunner_dp27_sks",
+    "o_hssn_pavn65_squadleader_sks", "o_hssn_pavn65_grenadier_sks", "o_hssn_pavn65_rifleman_sks",
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_ammobearer", "o_hssn_pavn65_rifleman_type56"
+];
+private _plain = [createHashMap, "test"] call RW_fnc_fpParseSettings;
+["a missing unit list uses the default men", if (isNil "_plain") then { [] } else { _plain get "unitClassnames" }, _men] call RW_test_fnc_check;
+["the default men do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
+
+_s = [["activeTime", "dusk"]] call _fnc_parse;
+["an active time that is not allowed falls back to both", _s getOrDefault ["activeTime", ""], "both"] call RW_test_fnc_check;
+["an active time that is not allowed warns", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;
 
 _s = [["minGroupSize", 5], ["maxGroupSize", 2]] call _fnc_parse;
 ["maximum group size is raised to the minimum", [_s getOrDefault ["minGroupSize", -1], _s getOrDefault ["maxGroupSize", -1]], [5, 5]] call RW_test_fnc_check;

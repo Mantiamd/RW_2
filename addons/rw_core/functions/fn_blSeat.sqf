@@ -1,10 +1,11 @@
 /*
-    Drops an empty ejector seat under a parachute from 150 m above _landPos, then sets it down on the ground with a
-    collapsed parachute beside it. Server only.
+    Drops an empty ejector seat under a parachute from 150 m above _landPos, then sets the seat down on the ground
+    and leaves the parachute simulating so it collapses and lies where it landed. Server only.
 
     The pilot is never in the seat: moving a unit into an attached seat and ejecting it was unreliable on a dedicated
-    server, and he lands away from the seat anyway. The seat is set down once the parachute is gone, near the ground,
-    or after 90 s, so a parachute caught in a tree or deleted by the engine can't leave it hanging.
+    server, and he lands away from the seat anyway. The seat is set down once it is near the ground or after 90 s, so
+    a parachute caught in a tree can't leave the seat hanging. The parachute is left as it is: replacing it with a
+    simple object kept the canopy upright, because that model's origin is at the harness.
 */
 params [["_objective", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_landPos", [], [[]]]];
 
@@ -27,19 +28,15 @@ _seat attachTo [_chute, [0, 0, 0]];
 
     [_handle] call CBA_fnc_removePerFrameHandler;
     detach _seat;
-    if (!isNull _chute) then { deleteVehicle _chute };
+    if (!isNull _chute) then { _chute allowDamage true };
 
     private _ground = getPosATL _seat;
     _ground set [2, 0];
     _seat setPosATL _ground;
     _seat setVectorUp (surfaceNormal _ground);
-    // A resting seat needs no physics, and a frozen one can't be knocked rolling down a slope.
+    // A resting seat needs no physics, and a frozen one can't be knocked rolling down a slope. The parachute keeps
+    // its simulation, so the open canopy can fall and lie on the ground instead of standing in the air.
     _seat enableSimulationGlobal false;
-
-    // Mostly sunk into the ground, so only the top of the canopy shows, like a parachute lying where it fell.
-    private _collapsed = createSimpleObject ["NonSteerable_Parachute_F", AGLToASL ((_seat getPos [2, random 360]) vectorAdd [0, 0, -1.8])];
-    _collapsed setDir random 360;
-    _collapsed setVectorUp [0, 0, 1];
 
     _objective set ["seatPos", _ground];
 

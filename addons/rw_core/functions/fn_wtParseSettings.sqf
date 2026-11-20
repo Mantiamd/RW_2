@@ -38,8 +38,14 @@ private _spec = [
     ["spawnDelay", "SpawnDelay", 0]
 ];
 
+private _patrols = [
+    "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_antitank_rpg2_sks", "O_hssn_pavn65_asstgunner_b40_type56",
+    "O_hssn_pavn65_squadleader_k50m", "O_hssn_pavn65_machinegunner_dp27", "O_hssn_pavn65_asstgunner_dp27_sks",
+    "O_hssn_pavn65_squadleader_sks", "O_hssn_pavn65_grenadier_sks", "O_hssn_pavn65_rifleman_sks",
+    "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_ammobearer", "O_hssn_pavn65_rifleman_type56"
+];
 private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
-_settings merge ([_source, _label] call RW_fnc_objectiveGarrisonSettings);
+_settings merge ([_source, _label, [], 0, 0, _patrols] call RW_fnc_objectiveGarrisonSettings);
 _settings merge ([_source, _label] call RW_fnc_intelDropSettings);
 
 // Only retrieved carries over: a line that was spawned or engaged last cycle stands again untapped, unless its tap

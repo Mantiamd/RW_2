@@ -22,7 +22,7 @@ private _spec = [
     ["gunClassnames", "GunClassnames", [
         "vn_o_nva_static_dshkm_high_02", "vn_o_nva_static_zgu1_01", "vn_o_nva_static_zpu4"
     ]],
-    ["crewClassnames", "CrewClassnames", []],
+    ["crewClassnames", "CrewClassnames", ["O_hssn_pavn65_gunner_dshkm"]],
     ["clearRadius", "ClearRadius", 20],
     ["disableSimulation", "DisableSimulation", true],
     ["spawnMode", "SpawnMode", "trigger", ["timer", "trigger", "detected"]],

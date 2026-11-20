@@ -15,7 +15,9 @@ private _spec = [
     // Import only: the previous cycle's outcome, in the same values the export writes.
     ["status", "Status", "pending", ["pending", "spawned", "engaged", "destroyed"]],
     ["targetClass", "TargetClass", "vn_o_nva_static_mortar_type53"],
-    ["crewClass", "CrewClass", "vn_o_men_nva_33"],
+    ["crewClass", "CrewClass", [
+        "O_hssn_nlf68_mortarcrew_tripod", "O_hssn_nlf68_mortarcrew_barrel", "O_hssn_nlf68_mortarcrew_ammo"
+    ]],
     ["targetGrid", "TargetGrid", ""],
     ["targetSpread", "TargetSpread", 50],
     ["salvoSize", "SalvoSize", 3],
@@ -33,7 +35,12 @@ private _spec = [
 ];
 
 private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
-_settings merge ([_source, _label, ["vn_o_men_nva_34", "vn_o_men_nva_35"]] call RW_fnc_objectiveGarrisonSettings);
+_settings merge ([_source, _label, ["vn_o_men_nva_34", "vn_o_men_nva_35"], 0, 0, [
+    "O_hssn_nlf68_squadleader_ak_localforce", "O_hssn_nlf68_squadleader_mat49_localforce",
+    "O_hssn_nlf68_rifleman_m1garand_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+    "O_hssn_nlf68_squadleader_mat49_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+    "O_hssn_nlf68_rifleman_k98k_localforce"
+]] call RW_fnc_objectiveGarrisonSettings);
 _settings merge ([_source, _label] call RW_fnc_intelDropSettings);
 
 // Only destroyed carries over: a gun that was spawned or engaged last cycle still stands and starts again.
@@ -66,11 +73,14 @@ if (_targetPos isEqualTo []) exitWith {
 };
 _settings set ["targetPos", _targetPos];
 
-private _crewClass = _settings get "crewClass";
-if (_crewClass != "" && {!(isClass (configFile >> "CfgVehicles" >> _crewClass) && {_crewClass isKindOf "CAManBase"})}) then {
-    [format ["%1 crew class '%2' is not an infantry class, so the gun's own crew is used.", _label, _crewClass]] call RW_fnc_warn;
-    _settings set ["crewClass", ""];
-};
+// An empty list leaves the gun's own crew in place. One classname still fills every seat.
+_settings set ["crewClass", (_settings get "crewClass") select {
+    private _ok = isClass (configFile >> "CfgVehicles" >> _x) && {_x isKindOf "CAManBase"};
+    if (!_ok) then {
+        [format ["%1 crew class '%2' is not an infantry class, so it is ignored.", _label, _x]] call RW_fnc_warn;
+    };
+    _ok
+}];
 
 private _composition = if (_source isEqualType createHashMap) then {
     _source getOrDefault ["composition", []]

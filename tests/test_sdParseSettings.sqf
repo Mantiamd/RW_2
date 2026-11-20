@@ -1,4 +1,4 @@
-// The default guns are SOG Prairie Fire, so that case needs it. The other cases use vanilla classes.
+// The default guns are SOG Prairie Fire and the default crew is Quyet Thang, so that case needs both. The other cases use vanilla classes.
 // Grids are built from the map centre so the cases work on any map.
 private _grid = [[worldSize / 2, worldSize / 2, 0]] call RW_fnc_posToGrid;
 private _pos = [_grid] call RW_fnc_gridToPos;
@@ -11,7 +11,7 @@ private _aa = ["O_static_AA_F", [1, 0, 0], 0, false];
 private _guns = ["vn_o_nva_static_dshkm_high_02", "vn_o_nva_static_zgu1_01", "vn_o_nva_static_zpu4"];
 private _s = [] call _fnc_parse;
 ["defaults are used", ["crewSide", "gunClassnames", "crewClassnames", "clearRadius", "spawnMode", "triggerRadius", "safetyRadius", "sites", "repeat", "maxActive"] apply { _s getOrDefault [_x, "missing"] },
-    ["east", _guns, [], 20, "trigger", 800, 200, [], false, 1]] call RW_test_fnc_check;
+    ["east", _guns, ["o_hssn_pavn65_gunner_dshkm"], 20, "trigger", 800, 200, [], false, 1]] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 
 _s = [["sites", [_grid]]] call _fnc_parse;

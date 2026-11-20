@@ -16,11 +16,13 @@ if (!isNil "acre_api_fnc_getBaseRadio") then {
     if (_fromId isEqualType "" && {_fromId isNotEqualTo ""}) then { _class = toLower _fromId };
 };
 
-private _name = toLower groupId group _unit;
-if ((_settings get "exemptGroups") findIf { _name find _x >= 0 } != -1) exitWith {};
-
 private _team = _class in (_settings get "teamRadios");
-if (!_team && {!(_class in (_settings get "survivalRadios"))}) exitWith {};
+private _survival = _class in (_settings get "survivalRadios");
+if (!_team && {!_survival}) exitWith {};
+
+// An exempt group skips the team net. A survival call is still recorded so hunters can be sent.
+private _name = toLower groupId group _unit;
+if (!_survival && {(_settings get "exemptGroups") findIf { _name find _x >= 0 } != -1}) exitWith {};
 
 private _blocked = false;
 if (_team && {_settings get "enableBattery"}) then {

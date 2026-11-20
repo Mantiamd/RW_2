@@ -1,4 +1,4 @@
-// O_Soldier_F, Box_East_Ammo_F, Land_Campfire_F and Land_TentA_F are vanilla, so these cases need no other mods.
+// The default sentries are Quyet Thang. O_Soldier_F, Box_East_Ammo_F, Land_Campfire_F and Land_TentA_F are vanilla.
 // Parses import-style pairs.
 private _fnc_parse = { [createHashMapFromArray _this, "test"] call RW_fnc_cpParseSettings };
 private _soldier = ["sentryClassnames", ["O_Soldier_F"]];
@@ -12,6 +12,19 @@ private _s = [_soldier] call _fnc_parse;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 
 _s = [] call _fnc_parse;
+private _sentries = [
+    "o_hssn_nlf68_scout_mat49_localforce", "o_hssn_nlf68_scout_mat49_localforce",
+    "o_hssn_nlf68_squadleader_ak_localforce", "o_hssn_nlf68_squadleader_mat49_localforce",
+    "o_hssn_nlf68_rifleman_m1garand_localforce", "o_hssn_nlf68_rifleman_m1carbine_localforce",
+    "o_hssn_nlf68_squadleader_mat49_localforce", "o_hssn_nlf68_rifleman_m1carbine_localforce",
+    "o_hssn_nlf68_rifleman_k98k_localforce"
+];
+["a missing sentry list uses the local force", [
+    _s getOrDefault ["sentryClassnames", []], _s getOrDefault ["intelChance", -1], _s getOrDefault ["intelCarriers", []]
+], [_sentries, 10, _sentries]] call RW_test_fnc_check;
+["the default sentries do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
+
+_s = [["sentryClassnames", []]] call _fnc_parse;
 ["no sentry classnames skips the camp", isNil "_s", true] call RW_test_fnc_check;
 ["no sentry classnames warns", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;
 

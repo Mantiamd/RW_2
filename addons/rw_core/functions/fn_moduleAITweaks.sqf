@@ -77,12 +77,12 @@ if (_fromImport) then {
         _rawProfiles pushBack (["Default", "default"] call _fnc_edenSlot);
     };
     {
-        _x params ["_prefix"];
-        if (_logic getVariable [_prefix + "_Enabled", false]) then {
+        _x params ["_prefix", "_enabled"];
+        if (_logic getVariable [_prefix + "_Enabled", _enabled]) then {
             private _name = (_logic getVariable [_prefix + "_Name", ""]) trim [" ", 0];
             _rawProfiles pushBack ([_prefix, _name] call _fnc_edenSlot);
         };
-    } forEach [["Slot2"], ["Slot3"]];
+    } forEach [["Slot2", true], ["Slot3", false]];
 };
 
 private _default = createHashMap;

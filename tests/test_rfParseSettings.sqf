@@ -1,4 +1,4 @@
-// B_Soldier_F and the default dogs are vanilla, so these cases need no other mods.
+// B_Soldier_F and the default dogs are vanilla. The default unit classnames are Quyet Thang.
 // Parses import-style pairs with a valid unit class added, and returns an empty hashmap instead of nil.
 private _fnc_parse = {
     private _settings = [createHashMapFromArray ([["unitClassnames", ["B_Soldier_F"]]] + _this), "test"] call RW_fnc_rfParseSettings;
@@ -9,6 +9,16 @@ private _s = [] call _fnc_parse;
 ["defaults are used", ["waveMin", "waveMax", "pursuitMin", "pursuitMax", "triggerRadius", "chance", "extraWaves", "giveUpTime", "whistling", "silent", "radio", "triggered", "unitClassnames"] apply { _s getOrDefault [_x, "missing"] },
     [2, 4, 4, 6, 500, 100, 3, 360, true, false, false, false, ["b_soldier_f"]]] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
+
+private _men = [
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_antitank_rpg2_sks", "o_hssn_pavn65_asstgunner_b40_type56",
+    "o_hssn_pavn65_squadleader_k50m", "o_hssn_pavn65_machinegunner_dp27", "o_hssn_pavn65_asstgunner_dp27_sks",
+    "o_hssn_pavn65_squadleader_sks", "o_hssn_pavn65_grenadier_sks", "o_hssn_pavn65_rifleman_sks",
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_ammobearer", "o_hssn_pavn65_rifleman_type56"
+];
+private _plain = [createHashMap, "test"] call RW_fnc_rfParseSettings;
+["a missing unit list uses the default men", if (isNil "_plain") then { [] } else { _plain get "unitClassnames" }, _men] call RW_test_fnc_check;
+["the default men do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 ["default dogs are kept", count (_s getOrDefault ["dogClassnames", []]), 6] call RW_test_fnc_check;
 ["whistling is the only ambient category", count (_s getOrDefault ["soundPools", []]), 1] call RW_test_fnc_check;
 ["the whistle category has its six files", count ((_s getOrDefault ["soundPools", [[]]]) select 0), 6] call RW_test_fnc_check;

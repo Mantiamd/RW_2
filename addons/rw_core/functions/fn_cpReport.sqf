@@ -12,5 +12,6 @@ params [["_camp", createHashMap, [createHashMap]]];
     ["detected", _camp get "detected"],
     ["kia", _camp get "kia"],
     ["enemyKilled", _camp get "enemyKilled"],
-    ["contacts", _camp get "contacts"]
+    ["contacts", _camp get "contacts"],
+    ["deliveries", _camp get "deliveries"]
 ]] call RW_fnc_setResult;

@@ -18,6 +18,9 @@ if (missionNamespace getVariable ["RW_pp_ready", false]) then {
     [] call RW_fnc_ppCapture;
 };
 
+// The pilot keeps moving after the last state change, so his grid is read again here.
+[] call RW_fnc_blCapture;
+
 private _export = [
     ["header", [
         ["type", "export"],

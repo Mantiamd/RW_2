@@ -39,6 +39,9 @@ private _objective = createHashMapFromArray [
     ["hvtClass", (_settings get "hvt") get "class"],
     ["hvtState", ["free", "extracted", "dead"] select (["pending", "captured", "failed"] find _status)],
     ["killedBy", ""],
+    ["trapsPlaced", 0],
+    ["trapsDetonated", 0],
+    ["trapsDisarmed", 0],
     ["report", RW_fnc_hvReport]
 ];
 if (_settings get "debug") then { _objective set ["debugDraw", [_pos, _settings]] };

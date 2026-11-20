@@ -1,0 +1,36 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "nearAmbush"],
+      ["id", "L11_NA_Trail"],
+      ["grid", "05610626"],
+      ["targetSide", "east"],
+      ["triggerSide", "west"],
+      ["activationChance", 100],
+      ["triggerRadius", 150],
+      ["unitClassnames", ["vn_o_men_nva_01", "vn_o_men_nva_02", "vn_o_men_nva_03"]],
+      ["autoRifleClassnames", ["vn_o_men_nva_06"]],
+      ["minGroupSize", 4],
+      ["maxGroupSize", 6],
+      ["tripFlareClassname", "ACE_FlareTripMineRed"],
+      ["intelChance", 25],
+      ["debug", true]
+    ],
+    [
+      ["type", "nearAmbush"],
+      ["id", "L11_NA_Stream"],
+      ["grid", "05900650"],
+      ["unitClassnames", ["vn_o_men_nva_01", "vn_o_men_nva_02"]],
+      ["debug", true]
+    ]
+  ]],
+  ["settings", []]
+]

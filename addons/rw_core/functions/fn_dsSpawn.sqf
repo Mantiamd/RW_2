@@ -55,6 +55,7 @@ if (!_destroyed) then {
     _positions = _positions call BIS_fnc_arrayShuffle;
     private _badSide = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "defenderSide"));
     [_positions, _pos, _settings, _badSide, _objective, _objective get "report", false, format ["Destroy '%1'", _id]] call RW_fnc_bcSpawn;
+    [_objective, _settings, _pos, format ["Destroy '%1'", _id]] call RW_fnc_btObjective;
 };
 
 [_objective] call RW_fnc_dsReport;

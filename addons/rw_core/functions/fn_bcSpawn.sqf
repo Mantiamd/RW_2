@@ -1,12 +1,13 @@
 /*
     Spawns bad civis for a parent site and returns their groups. Not called by the spawn scheduler: POW, HVT,
-    Destroy and Camp call it while the site is still live. Off, or a count of 0, spawns none and leaves
+    Destroy, Destroy Comms and Camp call it while the site is still live. Off, or a count of 0, spawns none and leaves
     _positions untouched. Each man takes the next building position, so a caller that still needs those
     positions (an HVT or prisoners) gets what is left. With no position left he stands a few metres from the centre.
 
-    They always draw when the parent's trigger side comes within 5 m. Their deaths, kills, contacts and intel
-    count on _tracked through _report. _alert also stands a Camp's sentries up when one of them is hit or killed.
-    Server only.
+    They always draw when the parent's trigger side comes within 5 m. Each man is one class from
+    badCiviClassnames, chosen at random, and draws badCiviWeapon with one badCiviMagazine. Their deaths, kills,
+    contacts and intel count on _tracked through _report. _alert also stands a Camp's sentries up when one of
+    them is hit or killed. Server only.
 */
 params [
     ["_positions", [], [[]]],
@@ -22,7 +23,12 @@ params [
 if (!isServer) exitWith { [] };
 if (!(_settings getOrDefault ["badCivis", false]) || {(_settings getOrDefault ["badCiviCount", 0]) < 1}) exitWith { [] };
 
-private _class = "C_man_1";
+private _classes = _settings getOrDefault ["badCiviClassnames", []];
+if (_classes isEqualTo []) exitWith {
+    [format ["%1 has no valid bad civi classnames, so none were spawned.", _label]] call RW_fnc_warn;
+    []
+};
+
 private _count = round (_settings get "badCiviCount");
 private _sideName = ["east", "west", "independent", "civilian"] select ([east, west, independent, civilian] find _side);
 private _setup = createHashMapFromArray [
@@ -32,8 +38,8 @@ private _setup = createHashMapFromArray [
     ["unitSide", _sideName],
     ["detectionDistance", 5],
     ["chance", 100],
-    ["weapon", "hgun_Pistol_01_F"],
-    ["magazine", "10Rnd_9x21_Mag"],
+    ["weapon", _settings getOrDefault ["badCiviWeapon", "hgun_Pistol_01_F"]],
+    ["magazine", _settings getOrDefault ["badCiviMagazine", "10Rnd_9x21_Mag"]],
     ["magazineCount", 1],
     ["disableMovement", true],
     ["forceStanding", true],
@@ -42,6 +48,7 @@ private _setup = createHashMapFromArray [
 
 private _groups = [];
 for "_i" from 1 to _count do {
+    private _class = selectRandom _classes;
     private _spawnPos = if (_positions isEqualTo []) then {
         private _free = _centre findEmptyPosition [0, 8, _class];
         [_free, _centre getPos [3, random 360]] select (_free isEqualTo [])

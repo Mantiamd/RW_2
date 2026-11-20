@@ -33,6 +33,7 @@ _settings merge ([_source, _label, [
     "The air smells of sweat and damp canvas...",
     "The sharp smell of fish sauce drifts through the trees..."
 ]] call RW_fnc_objectiveSmellSettings);
+_settings merge ([_source, _label] call RW_fnc_btSiteSettings);
 
 _settings set ["clearRadius", (_settings get "clearRadius") max 0];
 _settings set ["triggerRadius", (_settings get "triggerRadius") max 10];

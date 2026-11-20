@@ -6,8 +6,9 @@
     must crawl away from enemies. The extraction check and its credit follow it: he is extracted once handcuffed
     inside any Home Base turn-in cylinder.
 
-    He spawns without headgear, guns or throwables apart from one purple smoke, crouched or prone, and never fights.
-    While free, he crawls away from any defender-side AI within the evade radius. Progress is staged: 0 of 2 while
+    He spawns without headgear, facewear, a backpack, guns or throwables apart from one purple smoke, crouched or prone, and never fights.
+    While free, he crawls away from any defender-side AI within the evade radius, and once the smoke delay has passed
+    he throws his smoke if he still has it. Progress is staged: 0 of 2 while
     free, 1 of 2 while handcuffed, 2 of 2 once extracted.
 */
 params [["_objective", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_pilotPos", [], [[]]]];
@@ -22,6 +23,8 @@ _unit setPosATL _pilotPos;
 _unit setDir random 360;
 
 removeHeadgear _unit;
+removeGoggles _unit;
+removeBackpack _unit;
 { _unit removeWeapon _x } forEach ([primaryWeapon _unit, handgunWeapon _unit, secondaryWeapon _unit] select { _x isNotEqualTo "" });
 private _throw = configFile >> "CfgWeapons" >> "Throw";
 private _throwables = [];
@@ -43,6 +46,9 @@ if ((_person get "name") isNotEqualTo "") then {
     _objective set ["pilotName", name _unit];
 };
 _objective set ["pilotState", "free"];
+_objective set ["pilotUnit", _unit];
+if (isNil "RW_bl_objectives") then { RW_bl_objectives = [] };
+RW_bl_objectives pushBack _objective;
 
 private _debug = _settings get "debug";
 private _pilotOwner = format ["%1 pilot", _objective get "id"];
@@ -83,7 +89,8 @@ _unit addEventHandler ["Killed", {
 // export.
 [{
     params ["_args", "_handle"];
-    _args params ["_unit", "_objective", "_fnc_state", "_debug", "_pilotOwner", "_enemySide", "_rescueSide", "_evadeRadius", "_lastDir"];
+    _args params ["_unit", "_objective", "_fnc_state", "_debug", "_pilotOwner", "_enemySide", "_rescueSide", "_evadeRadius", "_lastDir",
+        "_smokeAt", "_smokeClass", "_smokeAmmo"];
 
     if (isNull _unit || {!alive _unit} || {(_objective get "pilotState") in ["extracted", "dead"]}) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
@@ -103,6 +110,32 @@ _unit addEventHandler ["Killed", {
     };
 
     if (!_restrained) exitWith {
+        // The grenade is spawned rather than thrown, because a frozen or prone AI may never complete a throw. It is
+        // tried once: a pilot whose smoke a player took does not get another.
+        if (_smokeAt >= 0 && {time >= _smokeAt}) then {
+            _args set [9, -1];
+            if !(_smokeClass in magazines _unit) exitWith {};
+            _unit removeMagazine _smokeClass;
+
+            private _smokePos = _unit getPos [3 + random 2, random 360];
+            if (surfaceIsWater _smokePos) then { _smokePos = _unit getPos [1, random 360] };
+            _smokePos set [2, 0.3];
+            createVehicle [_smokeAmmo, _smokePos, [], 0, "CAN_COLLIDE"];
+
+            private _hours = floor dayTime;
+            private _minutes = floor ((dayTime - _hours) * 60);
+            private _fnc_pad = { if (_this < 10) then { "0" + str _this } else { str _this } };
+            _objective set ["smokeThrown", [
+                ["grid", [_smokePos] call RW_fnc_posToGrid],
+                ["clock", format ["%1:%2", _hours call _fnc_pad, _minutes call _fnc_pad]],
+                ["seconds", round time]
+            ]];
+            [_objective] call RW_fnc_blReport;
+            if (_debug) then {
+                diag_log format ["RW Brightlight '%1': pilot threw his smoke at grid %2.", _objective get "id", [_smokePos] call RW_fnc_posToGrid];
+            };
+        };
+
         if (_evadeRadius <= 0) exitWith {};
         private _threats = (_unit nearEntities ["CAManBase", _evadeRadius]) select {
             alive _x && {!isPlayer _x} && {(side group _x) isEqualTo _enemySide}
@@ -160,7 +193,10 @@ _unit addEventHandler ["Killed", {
     [east, west, independent, civilian] select (_sides find (_settings get "defenderSide")),
     [east, west, independent, civilian] select (_sides find (_settings get "triggerSide")),
     _settings get "evadeRadius",
-    -1
+    -1,
+    [-1, time + (_settings get "smokeDelay") * 60] select ((_settings get "smokeDelay") > 0 && {(_settings get "smokeAmmo") isNotEqualTo ""}),
+    _settings get "smokeClass",
+    _settings get "smokeAmmo"
 ]] call CBA_fnc_addPerFrameHandler;
 
 if (_debug) then {

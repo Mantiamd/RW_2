@@ -1,0 +1,41 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "boatRoute"],
+      ["id", "L03_BR_Sampans"],
+      ["grid", "00400269"],
+      ["waypointGrids", [
+        "00600279", "00730290", "00880304", "01080321", "00830336", "00670345", "00410362"
+      ]],
+      ["haltWaypoints", [4]],
+      ["haltTime", 60],
+      ["endGrid", "00260373"],
+      ["targetSide", "east"],
+      ["boatClassnames", ["vn_o_boat_01_mg_01", "vn_o_boat_02_mg_03", "vn_o_boat_01_00"]],
+      ["boatCount", 2],
+      ["boatSpacing", 40],
+      ["boatSpeed", 20],
+      ["passengerClassnames", ["vn_o_men_nva_01", "vn_o_men_nva_10"]],
+      ["behaviour", "AWARE"],
+      ["combatMode", "YELLOW"],
+      ["spawnMode", "trigger"],
+      ["activeTime", "both"],
+      ["triggerSide", "west"],
+      ["triggerRadius", 1200],
+      ["repeat", true],
+      ["repeatInterval", 900],
+      ["maxActive", 1],
+      ["intelChance", 25],
+      ["debug", true]
+    ]
+  ]],
+  ["settings", []]
+]

@@ -14,10 +14,17 @@ private _sides = ["east", "west", "independent", "civilian"];
 private _spec = [
     ["targetSide", "TargetSide", "east", _sides],
     ["debug", "Debug", false],
-    ["vehicleClassnames", "VehicleClassnames", []],
+    ["vehicleClassnames", "VehicleClassnames", [
+        "vn_o_wheeled_z157_02", "vn_o_wheeled_z157_01", "vn_o_wheeled_z157_repair", "vn_o_wheeled_z157_fuel"
+    ]],
     ["vehicleSpacing", "VehicleSpacing", 40],
-    ["crewClassname", "CrewClassname", ""],
-    ["passengerClassnames", "PassengerClassnames", []],
+    ["crewClassname", "CrewClassname", ["O_hssn_pavn65_sentry_sks", "O_hssn_pavn65_sentry_sks"]],
+    ["passengerClassnames", "PassengerClassnames", [
+        "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_antitank_rpg2_sks", "O_hssn_pavn65_asstgunner_b40_type56",
+        "O_hssn_pavn65_squadleader_k50m", "O_hssn_pavn65_machinegunner_dp27", "O_hssn_pavn65_asstgunner_dp27_sks",
+        "O_hssn_pavn65_squadleader_sks", "O_hssn_pavn65_grenadier_sks", "O_hssn_pavn65_rifleman_sks",
+        "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_ammobearer", "O_hssn_pavn65_rifleman_type56"
+    ]],
     ["cargoItems", "CargoItems", []],
     ["startGrid", "StartGrid", ""],
     ["poiHalt", "PoiHalt", 60],
@@ -28,6 +35,8 @@ private _spec = [
     ["speedMode", "SpeedMode", "LIMITED", ["LIMITED", "NORMAL", "FULL"]],
     ["combatMode", "CombatMode", "YELLOW", ["BLUE", "GREEN", "WHITE", "YELLOW", "RED"]],
     ["spawnMode", "SpawnMode", "trigger", ["trigger", "timer"]],
+    // both spawns at any light. day and night wait until it is light or dark. A convoy already driving is not stopped.
+    ["activeTime", "ActiveTime", "both", ["both", "day", "night"]],
     ["triggerSide", "TriggerSide", "west", _sides],
     ["triggerRadius", "TriggerRadius", 1000],
     ["triggerHeight", "TriggerHeight", 20],
@@ -41,7 +50,7 @@ private _spec = [
 ];
 
 private _settings = [_source, _spec, format ["Convoy '%1'", _id]] call RW_fnc_readSettings;
-_settings merge ([_source, format ["Convoy '%1'", _id]] call RW_fnc_intelDropSettings);
+_settings merge ([_source, format ["Convoy '%1'", _id], 75, ["O_hssn_pavn65_sentry_sks", "O_hssn_pavn65_sentry_sks"]] call RW_fnc_intelDropSettings);
 
 _settings set ["vehicleSpacing", (_settings get "vehicleSpacing") max 15];
 _settings set ["poiHalt", (_settings get "poiHalt") max 0];
@@ -123,12 +132,14 @@ _settings set ["vehicleClassnames", _classes];
 
 private _fnc_isMan = { isClass (configFile >> "CfgVehicles" >> _this) && {_this isKindOf "CAManBase"} };
 
-private _crewClass = (_settings get "crewClassname") trim [" ", 0];
-if (_crewClass isNotEqualTo "" && {!(_crewClass call _fnc_isMan)}) then {
-    [format ["Convoy '%1' crew class '%2' is not an infantry class, so the vehicles use their default crew.", _id, _crewClass]] call RW_fnc_warn;
-    _crewClass = "";
-};
-_settings set ["crewClassname", _crewClass];
+// Repeated classnames are weight. An empty list leaves each vehicle's own crew in place.
+_settings set ["crewClassname", (_settings get "crewClassname") select {
+    private _ok = _x call _fnc_isMan;
+    if (!_ok) then {
+        [format ["Convoy '%1' crew class '%2' is not an infantry class, so it is ignored.", _id, _x]] call RW_fnc_warn;
+    };
+    _ok
+}];
 
 _settings set ["passengerClassnames", (_settings get "passengerClassnames") select {
     private _ok = _x call _fnc_isMan;

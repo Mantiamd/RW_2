@@ -13,5 +13,8 @@ params [["_objective", createHashMap, [createHashMap]]];
             ["extractedBy", _x get "extractedBy"],
             ["killedBy", _x get "killedBy"]
         ]
-    }]
+    }],
+    ["trapsPlaced", _objective get "trapsPlaced"],
+    ["trapsDetonated", _objective get "trapsDetonated"],
+    ["trapsDisarmed", _objective get "trapsDisarmed"]
 ]] call RW_fnc_setResult;

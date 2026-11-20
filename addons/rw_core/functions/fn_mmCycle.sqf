@@ -1,0 +1,572 @@
+/*
+    Moves one Mobile Mortar crew between firing positions until fewer than two crewmen are alive.
+
+    Each position is inside the move ring (RW_fnc_mmSite), on ground the mortar can sit on, inside the range
+    measured from the mortar once at startup, and reachable on foot. Water, a slope steeper than about 40
+    degrees, or a building roof overhead rejects a spot. Trees do not: on arrival they are hidden for 15 m,
+    with bushes, rocks, walls and fences, and shown again when the mortar is packed. A spot left for a fight
+    stays cleared. The crew waits 5 seconds after the clear, then setupTime, fires the salvo, and after
+    packTime the mortar is deleted. A hit, a nearby shot from another side, a known enemy inside the engage radius, or a
+    death drops the cycle. They leave the mortar where it is and fight. After resumeTime seconds of quiet, and
+    only while two crewmen are still alive, the mortar is packed and they move again. With one man left the
+    cycle ends and he is left to fight. Server only; run scheduled.
+*/
+params [
+    ["_objective", createHashMap, [createHashMap]],
+    ["_settings", createHashMap, [createHashMap]],
+    ["_group", grpNull, [grpNull]],
+    ["_anchor", [0, 0, 0], [[]]]
+];
+
+if (!isServer) exitWith {};
+
+private _id = _objective get "id";
+private _label = format ["Mobile Mortar '%1'", _id];
+private _target = _settings get "targetPos";
+private _class = _settings get "mortarClass";
+private _debug = _settings get "debug";
+private _enemy = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
+private _released = false;
+private _warned = false;
+
+private _fnc_alive = {
+    (_objective get "crew") select { alive _x }
+};
+
+// Scripted while moving and firing, so LAMBS and the autocombat AI do not abandon a salvo for a distant contact.
+// Released on contact, which is when they are supposed to fight.
+private _fnc_scripted = {
+    if (isNull _group) exitWith {};
+    _group setBehaviour "AWARE";
+    _group setCombatMode "YELLOW";
+    _group setSpeedMode "NORMAL";
+    _group setVariable ["lambs_danger_disableGroupAI", true, true];
+    {
+        _x disableAI "TARGET";
+        _x disableAI "AUTOTARGET";
+        _x disableAI "AUTOCOMBAT";
+        _x setUnitPos "AUTO";
+        _x setVariable ["lambs_danger_disableAI", true, true];
+    } forEach units _group;
+};
+
+private _fnc_clearWaypoints = {
+    if (isNull _group) exitWith {};
+    while {count waypoints _group > 0} do {
+        deleteWaypoint ((waypoints _group) select 0);
+    };
+};
+
+private _fnc_release = {
+    if (isNull _group) exitWith {};
+    // A move waypoint left behind would pull the crew out of the fight toward the old firing spot.
+    call _fnc_clearWaypoints;
+    _group setBehaviour "COMBAT";
+    _group setCombatMode "RED";
+    _group setSpeedMode "FULL";
+    _group setVariable ["lambs_danger_disableGroupAI", nil, true];
+    private _lead = leader _group;
+    {
+        _x enableAI "TARGET";
+        _x enableAI "AUTOTARGET";
+        _x enableAI "AUTOCOMBAT";
+        _x setUnitPos "AUTO";
+        if (!isNull _lead) then { _x doFollow _lead };
+        _x setVariable ["lambs_danger_disableAI", nil, true];
+    } forEach units _group;
+};
+
+private _fnc_mark = {
+    if (!_debug) exitWith {};
+    if (isNull _group) exitWith {};
+    private _lead = leader _group;
+    if (isNull _lead) exitWith {};
+    [format ["%1 crew", _id], [
+        ["icon", getPosATL _lead, "mil_dot", "ColorOrange", format ["%1 crew", _id]]
+    ]] call RW_fnc_dbDraw;
+};
+
+private _fnc_enemyClose = {
+    if (isNull _group) exitWith { false };
+    private _lead = leader _group;
+    if (isNull _lead) exitWith { false };
+    private _radius = _settings get "engageRadius";
+    private _threshold = _settings get "detectionThreshold";
+    private _enemies = (if (_settings get "detectAi") then { allUnits } else { allPlayers }) select {
+        alive _x && {(side group _x) isEqualTo _enemy} && {!(_x getVariable ["RW_signalTarget", false])}
+        && {!(_x getVariable ["RW_cd_disguised", false])}
+    };
+    _enemies findIf {
+        _x distance2D _lead <= _radius && {(_group knowsAbout _x) >= _threshold}
+    } != -1
+};
+
+private _fnc_seeEnemy = {
+    if (_objective get "fighting") exitWith {};
+    if (call _fnc_enemyClose) then {
+        _objective set ["fighting", true];
+        _objective set ["quietSince", time];
+    };
+};
+
+// Returns why the wait ended: "ready", "time", "fight", "crew" or "dead".
+private _fnc_wait = {
+    params ["_seconds", ["_ready", { false }]];
+    private _until = time + _seconds;
+    private _reason = "time";
+    waitUntil {
+        call _fnc_mark;
+        call _fnc_seeEnemy;
+        if ((_objective get "status") == "eliminated") exitWith { _reason = "dead"; true };
+        if (count (call _fnc_alive) < 2) exitWith { _reason = "crew"; true };
+        if (_objective get "fighting") exitWith { _reason = "fight"; true };
+        if (call _ready) exitWith { _reason = "ready"; true };
+        if (time >= _until) exitWith { _reason = "time"; true };
+        sleep 1;
+        false
+    };
+    _reason
+};
+
+private _fnc_dismount = {
+    private _mortar = _objective getOrDefault ["mortar", objNull];
+    if (isNull _mortar) exitWith {};
+    private _gunner = gunner _mortar;
+    if (isNull _gunner || {!alive _gunner}) exitWith {};
+    unassignVehicle _gunner;
+    [_gunner] orderGetIn false;
+    private _until = time + 8;
+    waitUntil {
+        sleep 0.5;
+        vehicle _gunner != _mortar || {time > _until}
+    };
+    if (alive _gunner && {vehicle _gunner == _mortar}) then { moveOut _gunner };
+};
+
+// Shows the trees and bushes hidden for a firing spot. A spot abandoned for a fight is left cleared.
+private _fnc_restore = {
+    if (_objective getOrDefault ["keepClear", false]) exitWith {
+        _objective set ["cleared", []];
+        _objective set ["keepClear", false];
+    };
+    {
+        if (!isNull _x) then { _x hideObjectGlobal false };
+    } forEach (_objective getOrDefault ["cleared", []]);
+    _objective set ["cleared", []];
+};
+
+// Deletes a mortar the crew is done with. A destroyed one is left as a wreck.
+private _fnc_pack = {
+    { if (alive _x) then { _x setUnitPos "AUTO" } } forEach units _group;
+    call _fnc_restore;
+    private _mortar = _objective getOrDefault ["mortar", objNull];
+    if (isNull _mortar) exitWith {};
+    if (alive _mortar) then { deleteVehicle _mortar };
+    _objective set ["mortar", objNull];
+};
+
+private _fnc_applyFight = {
+    if !(_objective get "fighting") exitWith {};
+    if (_released) exitWith {};
+    _released = true;
+    if ((_objective getOrDefault ["cleared", []]) isNotEqualTo []) then {
+        _objective set ["keepClear", true];
+    };
+    call _fnc_dismount;
+    call _fnc_release;
+    if (_debug) then {
+        diag_log format ["RW %1: contact, the crew is fighting.", _label];
+    };
+};
+
+// A building roof over the spot. Plants are cleared on arrival, so they are not a reason to reject it.
+private _fnc_roof = {
+    params ["_pos"];
+    private _asl = AGLToASL _pos;
+    private _hits = lineIntersectsSurfaces [_asl vectorAdd [0, 0, 25], _asl vectorAdd [0, 0, 0.5], objNull, objNull, true, -1, "GEOM", "NONE"];
+    _hits findIf {
+        private _obj = _x select 2;
+        private _parent = _x select 3;
+        (!isNull _obj && {_obj isKindOf "Building"}) || {!isNull _parent && {_parent isKindOf "Building"}}
+    } != -1
+};
+
+// Returns the position, or a short reason it cannot hold the mortar: "water", "map", "slope" or "roof".
+// 0.77 is about 40 degrees. Steeper than that and the tube would sit in the hillside.
+private _fnc_ground = {
+    params ["_pos"];
+    if (surfaceIsWater _pos) exitWith { "water" };
+    if ((_pos select 0) < 0 || {(_pos select 1) < 0} || {(_pos select 0) > worldSize} || {(_pos select 1) > worldSize}) exitWith { "map" };
+    if (((surfaceNormal _pos) select 2) < 0.77) exitWith { "slope" };
+    if ([_pos] call _fnc_roof) exitWith { "roof" };
+    _pos
+};
+
+// Same classes an objective site hides, so the crew and the tube have 15 m of open ground. Buildings stay.
+private _fnc_clear = {
+    params ["_pos"];
+    private _hidden = nearestTerrainObjects [_pos, ["TREE", "SMALL TREE", "BUSH", "ROCK", "ROCKS", "HIDE", "FENCE", "WALL"], 15, false];
+    { _x hideObjectGlobal true } forEach _hidden;
+    _objective set ["cleared", _hidden];
+};
+
+// A village across open water is not a firing position. The last point of the path has to come within 50 m.
+private _fnc_canWalk = {
+    params ["_from", "_to"];
+    private _fromAsl = ATLToASL [_from select 0, _from select 1, 0];
+    private _toAsl = ATLToASL [_to select 0, _to select 1, 0];
+    private _holder = [objNull];
+    isNil {
+        private _agent = calculatePath ["man", "CARELESS", _fromAsl, _toAsl];
+        _holder set [0, _agent];
+        if (isNull _agent) exitWith {};
+        _agent addEventHandler ["PathCalculated", {
+            params ["_agent", "_path"];
+            if (!isNil {_agent getVariable "RW_mm_path"}) exitWith {};
+            if !(_path isEqualType []) then { _path = [] };
+            _agent setVariable ["RW_mm_path", +_path];
+            _agent removeEventHandler ["PathCalculated", _thisEventHandler];
+        }];
+    };
+    private _agent = _holder select 0;
+    if (isNull _agent) exitWith { false };
+    private _until = time + 8;
+    waitUntil {
+        sleep 0.1;
+        !isNil {_agent getVariable "RW_mm_path"} || {time > _until}
+    };
+    private _path = _agent getVariable ["RW_mm_path", []];
+    deleteVehicle _agent;
+    if (_path isEqualTo []) exitWith { false };
+    private _end = _path select (count _path - 1);
+    (_end distance2D _to) < 50
+};
+
+call _fnc_scripted;
+
+// The magazine is not loaded on the frame the mortar is created, so the range is read after a short wait.
+// One hidden mortar is enough: a fresh one per spot is deleted before it can answer, and ACE warns about it.
+// inRangeOfArtillery answers no for an empty gun, so a hidden stand-in gunner sits in it. He is never part of
+// the crew, so he is not counted, reported or given intel.
+private _probe = createVehicle [_class, _anchor, [], 0, "NONE"];
+if (isNull _probe) exitWith {
+    [format ["%1 could not create mortar %2, so the crew will not fire.", _label, _class]] call RW_fnc_warn;
+    call _fnc_release;
+};
+_probe hideObjectGlobal true;
+_probe hideObject true;
+_probe allowDamage false;
+_probe setCaptive true;
+private _probeGroup = createGroup [side _group, true];
+private _probeGunner = _probeGroup createUnit [(_settings get "crewClassnames") select 0, _anchor, [], 0, "NONE"];
+if (!isNull _probeGunner) then {
+    _probeGunner hideObjectGlobal true;
+    _probeGunner allowDamage false;
+    _probeGunner setCaptive true;
+    _probeGunner disableAI "ALL";
+    _probeGunner moveInGunner _probe;
+};
+sleep 1;
+private _magazine = (getArtilleryAmmo [_probe]) param [0, ""];
+private _rangeMin = -1;
+private _rangeMax = -1;
+if (_magazine != "" && {!isNull gunner _probe}) then {
+    private _bearing = _anchor getDir _target;
+    private _seen = false;
+    for "_d" from 50 to 4000 step 25 do {
+        private _at = _anchor getPos [_d, _bearing];
+        if (_at inRangeOfArtillery [[_probe], _magazine]) then {
+            if (_rangeMin < 0) then { _rangeMin = _d };
+            _rangeMax = _d;
+            _seen = true;
+        } else {
+            if (_seen && {_d > _rangeMax + 100}) exitWith {};
+        };
+    };
+};
+if (!isNull _probeGunner) then { deleteVehicle _probeGunner };
+deleteVehicle _probe;
+deleteGroup _probeGroup;
+
+if (_magazine == "") exitWith {
+    [format ["%1 mortar %2 has no artillery magazine, so the crew will not fire.", _label, _class]] call RW_fnc_warn;
+    call _fnc_release;
+};
+
+// Without a measured range every distance is allowed; the placed mortar, with its real gunner, is still checked.
+private _near = 0;
+private _far = 1e9;
+if (_rangeMin < 0) then {
+    [format ["%1 mortar %2 returned no artillery range, so firing positions are not filtered by range and each placed mortar is checked instead.", _label, _class]] call RW_fnc_warn;
+} else {
+    // A margin, so a spot on a slope is not chosen on the ragged edge of the range.
+    _near = _rangeMin * 1.05;
+    _far = _rangeMax * 0.95;
+    if (_far < _near) then {
+        _near = _rangeMin;
+        _far = _rangeMax;
+    };
+    if (_debug) then {
+        diag_log format ["RW %1: mortar range %2 to %3 m, using %4 to %5 m.", _label, _rangeMin, _rangeMax, round _near, round _far];
+    };
+};
+
+private _min2 = (_settings get "moveMin") ^ 2;
+private _span = ((_settings get "moveMax") ^ 2) - _min2;
+
+while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated"}} do {
+    if (_objective get "fighting") then {
+        // Path checks and the walk can be interrupted before the wait that follows them runs.
+        call _fnc_applyFight;
+        // Hits and FiredNear refresh quietSince on their own. A known enemy still close does too, so a
+        // behaviour that stays on COMBAT after the fight does not pin the crew in place.
+        waitUntil {
+            sleep 5;
+            call _fnc_mark;
+            if ((_objective get "status") == "eliminated") exitWith { true };
+            if (count (call _fnc_alive) < 2) exitWith { true };
+            if (call _fnc_enemyClose) then { _objective set ["quietSince", time] };
+            time >= ((_objective get "quietSince") + (_settings get "resumeTime")) && {!(call _fnc_enemyClose)}
+        };
+        if ((_objective get "status") == "eliminated" || {count (call _fnc_alive) < 2}) exitWith {};
+        _objective set ["fighting", false];
+        _released = false;
+        call _fnc_dismount;
+        call _fnc_pack;
+        call _fnc_scripted;
+    };
+
+    private _raw = [];
+    private _rangeFail = 0;
+    private _rolls = 0;
+    while {count _raw < 24 && {_rolls < 48}} do {
+        _rolls = _rolls + 1;
+        private _dist = sqrt (_min2 + random _span);
+        private _spot = _anchor getPos [_dist, random 360];
+        _spot set [2, 0];
+        private _toTarget = _spot distance2D _target;
+        if (_toTarget < _near || {_toTarget > _far}) then {
+            _rangeFail = _rangeFail + 1;
+        } else {
+            _raw pushBack _spot;
+        };
+    };
+    private _ground = [];
+    private _reasons = createHashMap;
+    {
+        private _result = [_x] call _fnc_ground;
+        if (_result isEqualType "") then {
+            _reasons set [_result, (_reasons getOrDefault [_result, 0]) + 1];
+        } else {
+            _ground pushBack _result;
+        };
+    } forEach _raw;
+    private _sites = [_anchor, _objective get "lastSite", _settings get "moveMin", _settings get "moveMax", _settings get "hopMin", _ground] call RW_fnc_mmSite;
+    private _ringFail = (count _ground) - (count _sites);
+
+    private _site = [];
+    private _tries = 0;
+    private _pathFail = 0;
+    {
+        if (_tries >= 6) exitWith {};
+        _tries = _tries + 1;
+        private _leadNow = leader _group;
+        if (isNull _leadNow) then { continue };
+        if !([getPosATL _leadNow, _x] call _fnc_canWalk) then {
+            _pathFail = _pathFail + 1;
+            continue;
+        };
+        _site = _x;
+        break;
+    } forEach _sites;
+
+    if (_site isEqualTo []) then {
+        private _why = format ["%1 rolls, %2 out of range, %3 water, %4 slope, %5 roof, %6 outside the ring, %7 no path", _rolls, _rangeFail, _reasons getOrDefault ["water", 0], _reasons getOrDefault ["slope", 0], _reasons getOrDefault ["roof", 0], _ringFail, _pathFail];
+        if (_debug) then {
+            diag_log format ["RW %1: no firing position (%2).", _label, _why];
+        };
+        if (!_warned) then {
+            [format ["%1 found no firing position (%2), so it will keep trying.", _label, _why]] call RW_fnc_warn;
+            _warned = true;
+        };
+        if (([30] call _fnc_wait) != "time") then {
+            call _fnc_applyFight;
+        };
+        continue;
+    };
+
+    if (_objective get "fighting" || {count (call _fnc_alive) < 2} || {(_objective get "status") == "eliminated"}) then { continue };
+
+    private _lead = leader _group;
+    if (isNull _lead) then { continue };
+
+    // A waypoint drives the whole group and is not dropped the way a single doMove can be.
+    private _fnc_order = {
+        call _fnc_clearWaypoints;
+        private _wp = _group addWaypoint [_site, 0];
+        _wp setWaypointType "MOVE";
+        _wp setWaypointCompletionRadius 10;
+        _group setCurrentWaypoint _wp;
+        if (!isNull leader _group) then { (leader _group) doMove _site };
+        {
+            if (alive _x && {_x != leader _group}) then { _x doFollow leader _group };
+        } forEach units _group;
+    };
+
+    // Walking pace, because AI Tweaks may force this side to walk.
+    private _lastDist = (getPosATL _lead) distance2D _site;
+    private _deadline = time + _lastDist + 60;
+    if (_debug) then {
+        diag_log format ["RW %1: moving to grid %2, %3 m away, %4 m from the target.", _label, [_site] call RW_fnc_posToGrid, round _lastDist, round (_site distance2D _target)];
+    };
+    call _fnc_order;
+
+    private _arrived = "";
+    private _stuck = 0;
+    while {_arrived == ""} do {
+        private _step = [15, { !isNull leader _group && {(leader _group) distance2D _site < 20} }] call _fnc_wait;
+        if (_step != "time") then {
+            _arrived = _step;
+        } else {
+            private _now = if (isNull leader _group) then { _lastDist } else { (leader _group) distance2D _site };
+            if (time > _deadline) then {
+                _arrived = "timeout";
+            } else {
+                // Less than 5 m in 15 s is a crew that is not walking. Two re-orders, then another spot.
+                if (_lastDist - _now < 5) then {
+                    _stuck = _stuck + 1;
+                    if (_stuck >= 3) then {
+                        _arrived = "stuck";
+                    } else {
+                        if (_debug) then {
+                            diag_log format ["RW %1: crew is not moving (%2 m from the spot), ordering again.", _label, round _now];
+                        };
+                        call _fnc_order;
+                    };
+                } else {
+                    _stuck = 0;
+                };
+            };
+            _lastDist = _now;
+        };
+    };
+    call _fnc_clearWaypoints;
+    if (_debug) then {
+        diag_log format ["RW %1: walk ended (%2), leader %3 m from grid %4.", _label, _arrived, round _lastDist, [_site] call RW_fnc_posToGrid];
+    };
+    call _fnc_applyFight;
+    if (_arrived != "ready") then { continue };
+
+    // Plants and clutter go before the tube, the same set an objective site hides. Buildings stay.
+    [_site] call _fnc_clear;
+    if (_debug) then {
+        diag_log format ["RW %1: cleared %2 terrain objects at grid %3.", _label, count (_objective getOrDefault ["cleared", []]), [_site] call RW_fnc_posToGrid];
+    };
+    private _cleared = [5] call _fnc_wait;
+    call _fnc_applyFight;
+    if (_cleared != "time") then { continue };
+
+    private _mortar = createVehicle [_class, _site, [], 0, "CAN_COLLIDE"];
+    if (isNull _mortar) then {
+        [format ["%1 could not place mortar %2, so it will try another position.", _label, _class]] call RW_fnc_warn;
+        call _fnc_restore;
+        continue;
+    };
+    _mortar setDir (_site getDir _target);
+    _mortar setPosATL _site;
+    _mortar setVectorUp (surfaceNormal _site);
+    _mortar setVariable ["RW_objective", _objective];
+    _mortar addEventHandler ["Fired", {
+        params ["_mortar"];
+        private _objective = _mortar getVariable "RW_objective";
+        _objective set ["roundsFired", (_objective get "roundsFired") + 1];
+        [_objective] call (_objective get "report");
+    }];
+    _objective set ["mortar", _mortar];
+    _objective set ["lastSite", _site];
+    _objective set ["grid", [_site] call RW_fnc_posToGrid];
+    [_objective] call RW_fnc_mmReport;
+    if (_debug) then {
+        diag_log format ["RW %1: mortar placed at grid %2, setting up for %3 s.", _label, _objective get "grid", _settings get "setupTime"];
+    };
+
+    private _gunner = _objective get "gunner";
+    private _alive = call _fnc_alive;
+    if !(alive _gunner) then { _gunner = _alive select 0 };
+    _objective set ["gunner", _gunner];
+    { if (_x != _gunner) then { _x setUnitPos "MIDDLE" } } forEach _alive;
+    _gunner assignAsGunner _mortar;
+    [_gunner] orderGetIn true;
+
+    private _setup = [_settings get "setupTime"] call _fnc_wait;
+    call _fnc_applyFight;
+    if (_setup != "time") then { continue };
+
+    if (alive _gunner && {gunner _mortar != _gunner}) then { _gunner moveInGunner _mortar };
+    if (isNull gunner _mortar || {!alive gunner _mortar}) then {
+        [format ["%1 has no living gunner at grid %2, so this position was packed up.", _label, _objective get "grid"]] call RW_fnc_warn;
+        call _fnc_pack;
+        continue;
+    };
+    if !(_target inRangeOfArtillery [[_mortar], _magazine]) then {
+        [format ["%1 cannot reach target grid %2 from grid %3, so this position was packed up.", _label, _objective get "targetGrid", _objective get "grid"]] call RW_fnc_warn;
+        call _fnc_dismount;
+        call _fnc_pack;
+        continue;
+    };
+
+    private _rounds = _settings get "salvoSize";
+    private _before = _objective get "roundsFired";
+    private _aim = _target getPos [random (_settings get "targetSpread"), random 360];
+    private _swapped = false;
+    _mortar setVehicleAmmo 1;
+    _mortar doArtilleryFire [_aim, _magazine, _rounds];
+    if (_debug) then {
+        diag_log format ["RW %1: firing %2 rounds of %3 from grid %4.", _label, _rounds, _magazine, _objective get "grid"];
+    };
+
+    private _fired = [_rounds * 8 + 20, {
+        if ((_objective get "roundsFired") >= (_before + _rounds)) exitWith { true };
+        if (isNull _mortar || {!alive _mortar}) exitWith { false };
+        // A dead gunner is replaced once, and only while two crewmen are still alive.
+        if (!alive gunner _mortar && {!_swapped}) then {
+            _swapped = true;
+            private _leftAlive = call _fnc_alive;
+            if (count _leftAlive >= 2) then {
+                private _next = _leftAlive select 0;
+                _next assignAsGunner _mortar;
+                _next moveInGunner _mortar;
+                _objective set ["gunner", _next];
+                private _left = _rounds - ((_objective get "roundsFired") - _before);
+                if (_left > 0 && {alive gunner _mortar}) then {
+                    _mortar setVehicleAmmo 1;
+                    _mortar doArtilleryFire [_aim, _magazine, _left];
+                };
+            };
+        };
+        false
+    }] call _fnc_wait;
+    if ((_objective get "roundsFired") > _before) then {
+        _objective set ["firingMissions", (_objective get "firingMissions") + 1];
+        _objective set ["lastFiringGrid", _objective get "grid"];
+        [_objective] call RW_fnc_mmReport;
+    };
+    call _fnc_applyFight;
+    if (_fired != "ready" && {_fired != "time"}) then { continue };
+
+    call _fnc_dismount;
+    { if (alive _x) then { _x setUnitPos "MIDDLE" } } forEach (call _fnc_alive);
+    private _packed = [_settings get "packTime"] call _fnc_wait;
+    { if (alive _x) then { _x setUnitPos "AUTO" } } forEach units _group;
+    call _fnc_applyFight;
+    if (_packed != "time") then { continue };
+    call _fnc_pack;
+};
+
+call _fnc_dismount;
+call _fnc_release;
+{ if (alive _x) then { _x setUnitPos "AUTO" } } forEach units _group;
+if (_debug) then {
+    [format ["%1 crew", _id], []] call RW_fnc_dbDraw;
+    diag_log format ["RW %1: fire cycle ended with %2 crew alive.", _label, count (call _fnc_alive)];
+};

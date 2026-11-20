@@ -16,7 +16,7 @@ private _spec = [
     ["targetSide", "TargetSide", "east", _sides],
     ["debug", "Debug", false],
     ["unitClassnames", "UnitClassnames", [
-        "vn_o_men_nva_26", "vn_o_men_nva_16", "vn_o_men_nva_20", "vn_o_men_nva_46", "vn_o_men_nva_24"
+        "O_hssn_pavn65_scout_type56", "O_hssn_pavn65_scout_type56", "O_hssn_pavn65_scout_type56"
     ]],
     ["minGroupSize", "MinGroupSize", 2],
     ["maxGroupSize", "MaxGroupSize", 4],

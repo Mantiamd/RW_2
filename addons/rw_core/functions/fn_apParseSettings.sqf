@@ -11,7 +11,12 @@ private _sides = ["east", "west", "independent", "civilian"];
 private _spec = [
     ["targetSide", "TargetSide", "east", _sides],
     ["debug", "Debug", false],
-    ["unitClassnames", "UnitClassnames", []],
+    ["unitClassnames", "UnitClassnames", [
+        "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_antitank_rpg2_sks", "O_hssn_pavn65_asstgunner_b40_type56",
+        "O_hssn_pavn65_squadleader_k50m", "O_hssn_pavn65_machinegunner_dp27", "O_hssn_pavn65_asstgunner_dp27_sks",
+        "O_hssn_pavn65_squadleader_sks", "O_hssn_pavn65_grenadier_sks", "O_hssn_pavn65_rifleman_sks",
+        "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_ammobearer", "O_hssn_pavn65_rifleman_type56"
+    ]],
     ["minGroupSize", "MinGroupSize", 3],
     ["maxGroupSize", "MaxGroupSize", 6],
     ["patrolRadius", "PatrolRadius", 300],
@@ -22,6 +27,8 @@ private _spec = [
     ["speedMode", "SpeedMode", "LIMITED", ["LIMITED", "NORMAL", "FULL"]],
     ["combatMode", "CombatMode", "YELLOW", ["BLUE", "GREEN", "WHITE", "YELLOW", "RED"]],
     ["formation", "Formation", "STAG COLUMN", ["COLUMN", "STAG COLUMN", "WEDGE", "ECH LEFT", "ECH RIGHT", "VEE", "LINE", "FILE", "DIAMOND"]],
+    // both spawns at any light. day and night wait until it is light or dark. A patrol already walking is not stopped.
+    ["activeTime", "ActiveTime", "both", ["both", "day", "night"]],
     ["triggerSide", "TriggerSide", "west", _sides],
     ["triggerRadius", "TriggerRadius", 500],
     ["triggerHeight", "TriggerHeight", 20],

@@ -1,4 +1,4 @@
-// The default gun, crew and defenders are SOG Prairie Fire, so those cases need it. The other cases use vanilla
+// The default gun and defenders are SOG Prairie Fire. The default crew and patrols are Quyet Thang. The other cases use vanilla
 // classes. The target grid is built from the map centre so the cases work on any map.
 private _grid = [[worldSize / 2, worldSize / 2, 0]] call RW_fnc_posToGrid;
 
@@ -13,8 +13,15 @@ private _mortar = ["vn_o_nva_static_mortar_type53", [0, 0, 0], 0];
 private _fence = ["Land_BagFence_Long_F", [0, 3, 0], 0];
 
 private _s = [] call _fnc_parse;
-["defaults are used", ["status", "targetClass", "crewClass", "clearRadius", "defenderClassnames", "targetSpread", "salvoSize", "salvoInterval", "maxRounds", "composition", "targetIndex", "repeat", "maxActive"] apply { _s getOrDefault [_x, "missing"] },
-    ["pending", "vn_o_nva_static_mortar_type53", "vn_o_men_nva_33", 20, ["vn_o_men_nva_34", "vn_o_men_nva_35"], 50, 3, 60, 0, [], -1, false, 1]] call RW_test_fnc_check;
+private _crew = ["o_hssn_nlf68_mortarcrew_tripod", "o_hssn_nlf68_mortarcrew_barrel", "o_hssn_nlf68_mortarcrew_ammo"];
+private _patrols = [
+    "o_hssn_nlf68_squadleader_ak_localforce", "o_hssn_nlf68_squadleader_mat49_localforce",
+    "o_hssn_nlf68_rifleman_m1garand_localforce", "o_hssn_nlf68_rifleman_m1carbine_localforce",
+    "o_hssn_nlf68_squadleader_mat49_localforce", "o_hssn_nlf68_rifleman_m1carbine_localforce",
+    "o_hssn_nlf68_rifleman_k98k_localforce"
+];
+["defaults are used", ["status", "targetClass", "crewClass", "clearRadius", "defenderClassnames", "patrolClassnames", "targetSpread", "salvoSize", "salvoInterval", "maxRounds", "composition", "targetIndex", "repeat", "maxActive"] apply { _s getOrDefault [_x, "missing"] },
+    ["pending", "vn_o_nva_static_mortar_type53", _crew, 20, ["vn_o_men_nva_34", "vn_o_men_nva_35"], _patrols, 50, 3, 60, 0, [], -1, false, 1]] call RW_test_fnc_check;
 ["the target grid becomes a position", (_s getOrDefault ["targetPos", []]) isEqualTo ([_grid] call RW_fnc_gridToPos), true] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 
@@ -25,7 +32,7 @@ private _s = [] call _fnc_parse;
 ["a gun class that is not a vehicle warns", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;
 
 _s = [["crewClass", "Box_East_Ammo_F"]] call _fnc_parse;
-["a crew class that is not infantry falls back to the gun crew", _s getOrDefault ["crewClass", "missing"], ""] call RW_test_fnc_check;
+["a crew class that is not infantry falls back to the gun crew", _s getOrDefault ["crewClass", "missing"], []] call RW_test_fnc_check;
 ["a crew class that is not infantry warns", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;
 
 _s = [["status", "destroyed"]] call _fnc_parse;

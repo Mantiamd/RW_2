@@ -1,4 +1,4 @@
-// The default tracker units are SOG Prairie Fire, so that case needs it. The other cases use vanilla men and the default dogs.
+// The default tracker units are Quyet Thang, so that case needs it. The other cases use vanilla men and the default dogs.
 // Parses import-style pairs with a valid unit class added, and returns an empty hashmap instead of nil.
 private _fnc_parse = {
     private _settings = [createHashMapFromArray ([["unitClassnames", ["B_Soldier_F"]]] + _this), "test"] call RW_fnc_trParseSettings;
@@ -11,7 +11,7 @@ private _s = [] call _fnc_parse;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 
 private _plain = [createHashMap, "test"] call RW_fnc_trParseSettings;
-["default units are the NVA trackers", if (isNil "_plain") then { [] } else { _plain get "unitClassnames" }, ["vn_o_men_nva_26", "vn_o_men_nva_16", "vn_o_men_nva_20", "vn_o_men_nva_46", "vn_o_men_nva_24"]] call RW_test_fnc_check;
+["default units are the PAVN scouts", if (isNil "_plain") then { [] } else { _plain get "unitClassnames" }, ["o_hssn_pavn65_scout_type56", "o_hssn_pavn65_scout_type56", "o_hssn_pavn65_scout_type56"]] call RW_test_fnc_check;
 ["default units do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 ["spawn mode is always trigger", _s getOrDefault ["spawnMode", ""], "trigger"] call RW_test_fnc_check;
 ["default dogs are kept", count (_s getOrDefault ["dogClassnames", []]), 6] call RW_test_fnc_check;

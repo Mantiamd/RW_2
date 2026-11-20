@@ -1,5 +1,5 @@
 /*
-    Spawns a Brightlight objective: clears the ground, spawns the wreck and its defenders, drops the ejector seat
+    Spawns a Brightlight objective: clears the ground, spawns the wreck and sets it burning, spawns its defenders, drops the ejector seat
     into a random direction from the wreck and places the pilot a random direction from where the seat lands, or
     from the wreck when the crash type has no seat. When an earlier cycle rescued or lost the pilot, the wreck stands
     alone. Returns grpNull, because the objective spawns once. Server only; called by RW_fnc_spawnScheduler.
@@ -11,7 +11,11 @@ if (!isServer) exitWith { grpNull };
 private _id = _objective get "id";
 private _over = (_objective get "status") in ["rescued", "failed"];
 
-private _objects = [_settings get "composition", _pos, _settings get "direction", _settings] call RW_fnc_objectiveSite;
+// The wreck keeps its simulation, because the fire module damages it and a frozen object would not take that damage.
+private _composition = _settings get "composition";
+private _wreckIndex = _composition findIf { (toLower (_x select 0)) find "wreck" >= 0 };
+private _objects = [_composition, _pos, _settings get "direction", _settings, _wreckIndex] call RW_fnc_objectiveSite;
+[_objective, _objects, _wreckIndex] call RW_fnc_blEffects;
 
 // The rings run through jungle, streams and paddies, so another direction is tried before falling back to the first
 // dry spot found, or to _centre itself.

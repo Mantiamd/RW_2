@@ -79,7 +79,7 @@ if ((_settings get "mode") == "route") then {
             _trigger = createTrigger ["EmptyDetector", _pos, false];
             _trigger setTriggerArea [_radius, _radius, 0, false, _settings get "triggerHeight"];
             _trigger setTriggerActivation [_activation, "PRESENT", true];
-            _trigger setTriggerStatements ["this", "", ""];
+            _trigger setTriggerStatements ["this || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
         } else {
             sleep (_settings get "spawnDelay");
         };

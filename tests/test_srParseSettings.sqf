@@ -1,13 +1,20 @@
-// rw_obj_madar is in rw_objects and the built-in wreck uses SOG Prairie Fire classes, both of which RW_2 loads.
+// rw_obj_madar is in rw_objects and the built-in wreck uses SOG Prairie Fire classes. The default defenders and
+// patrols are Quyet Thang. Both are loaded with RW_2.
 // Parses import-style pairs, and returns an empty hashmap instead of nil.
 private _fnc_parse = {
     private _settings = [createHashMapFromArray _this, "test"] call RW_fnc_srParseSettings;
     if (isNil "_settings") then { createHashMap } else { _settings }
 };
 
+private _men = [
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_antitank_rpg2_sks", "o_hssn_pavn65_asstgunner_b40_type56",
+    "o_hssn_pavn65_squadleader_k50m", "o_hssn_pavn65_machinegunner_dp27", "o_hssn_pavn65_asstgunner_dp27_sks",
+    "o_hssn_pavn65_squadleader_sks", "o_hssn_pavn65_grenadier_sks", "o_hssn_pavn65_rifleman_sks",
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_ammobearer", "o_hssn_pavn65_rifleman_type56"
+];
 private _s = [] call _fnc_parse;
-["defaults are used", ["status", "clearRadius", "boxMinDistance", "boxMaxDistance", "boxClass", "boxItem", "spawnMode", "spawnDelay", "defenderClassnames", "patrolRadius", "patrolRadiusMax", "repeat", "maxActive"] apply { _s getOrDefault [_x, "missing"] },
-    ["pending", 30, 25, 50, "rw_obj_madar", "rw_inv_madar", "timer", 0, [], 100, 200, false, 1]] call RW_test_fnc_check;
+["defaults are used", ["status", "clearRadius", "boxMinDistance", "boxMaxDistance", "boxClass", "boxItem", "spawnMode", "spawnDelay", "defenderClassnames", "patrolClassnames", "patrolRadius", "patrolRadiusMax", "repeat", "maxActive"] apply { _s getOrDefault [_x, "missing"] },
+    ["pending", 30, 25, 50, "rw_obj_madar", "rw_inv_madar", "timer", 0, _men, _men, 100, 200, false, 1]] call RW_test_fnc_check;
 ["an empty composition uses the built-in wreck", count (_s getOrDefault ["composition", []]), 17] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 ["the blackbox is accepted at the Intel Turn-In", "rw_inv_madar" in (missionNamespace getVariable ["RW_intel_classes", createHashMap]), true] call RW_test_fnc_check;

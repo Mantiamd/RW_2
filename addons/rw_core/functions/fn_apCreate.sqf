@@ -1,6 +1,7 @@
 /*
     Sets up one patrol area: records its initial export result and creates the trigger that spawns the patrol.
-    Server only.
+    The trigger stays armed until the trigger side is inside and the active-time window is open. A patrol
+    already walking is left alone when the light changes. Server only.
 */
 params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
 
@@ -30,11 +31,29 @@ private _radius = _settings get "triggerRadius";
 private _trigger = createTrigger ["EmptyDetector", _pos, false];
 _trigger setTriggerArea [_radius, _radius, 0, false, _settings get "triggerHeight"];
 _trigger setTriggerActivation [_triggerSide, "PRESENT", false];
-_trigger setTriggerStatements ["this", "[thisTrigger] call RW_fnc_apSpawn; deleteVehicle thisTrigger;", ""];
+_trigger setTriggerStatements ["this || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
 _trigger setVariable ["RW_areaPatrol", [_patrol, _settings]];
 
+// Presence alone does not fire it outside the window, so a side already in the radius spawns as the light changes.
+// Same light test as RW_fnc_spawnScheduler: sunOrMoon is 1 by day and 0 at night, and 0.5 counts as day.
+[_trigger, _settings get "activeTime"] spawn {
+    params ["_trigger", "_activeTime"];
+    waitUntil {
+        sleep 1;
+        triggerActivated _trigger && {
+            switch (_activeTime) do {
+                case "day": { sunOrMoon >= 0.5 };
+                case "night": { sunOrMoon < 0.5 };
+                default { true };
+            }
+        }
+    };
+    [_trigger] call RW_fnc_apSpawn;
+    deleteVehicle _trigger;
+};
+
 if (_settings get "debug") then {
-    diag_log format ["RW Area Patrol '%1': trigger created at %2 (grid %3) for side %4, radius %5 m.", _id, _pos, [_pos] call RW_fnc_posToGrid, _triggerSide, _radius];
+    diag_log format ["RW Area Patrol '%1': trigger created at %2 (grid %3) for side %4, radius %5 m, active time %6.", _id, _pos, [_pos] call RW_fnc_posToGrid, _triggerSide, _radius, _settings get "activeTime"];
     // RW_fnc_apSpawn replaces these with the patrol route once the trigger fires.
     [_id, [
         ["icon", _pos, "mil_dot", "ColorRed", format ["Area Patrol %1", _id]],

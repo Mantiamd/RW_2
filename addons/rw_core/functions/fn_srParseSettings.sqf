@@ -30,8 +30,14 @@ private _spec = [
     ["spawnDelay", "SpawnDelay", 0]
 ];
 
+private _men = [
+    "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_antitank_rpg2_sks", "O_hssn_pavn65_asstgunner_b40_type56",
+    "O_hssn_pavn65_squadleader_k50m", "O_hssn_pavn65_machinegunner_dp27", "O_hssn_pavn65_asstgunner_dp27_sks",
+    "O_hssn_pavn65_squadleader_sks", "O_hssn_pavn65_grenadier_sks", "O_hssn_pavn65_rifleman_sks",
+    "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_ammobearer", "O_hssn_pavn65_rifleman_type56"
+];
 private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
-_settings merge ([_source, _label, [], 200] call RW_fnc_objectiveGarrisonSettings);
+_settings merge ([_source, _label, _men, 200, 0, _men] call RW_fnc_objectiveGarrisonSettings);
 _settings merge ([_source, _label] call RW_fnc_intelDropSettings);
 _settings merge ([_source, _label, [
     "The sharp stink of burnt jet fuel hangs in the air...",

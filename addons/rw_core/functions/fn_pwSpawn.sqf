@@ -33,12 +33,11 @@ if (!_over) then {
     // Decoys smell the same as the real site, so smell alone can't tell them apart.
     [_pos, _settings, _objective] call RW_fnc_objectiveSmell;
 
-    // Bad civis take building positions first, on the real site and on every decoy. Prisoners use what is left.
+    // Prisoners take the composition's building positions first. Bad civis, on the real site and on every decoy,
+    // use what is left.
     private _positions = [];
     { _positions append (_x buildingPos -1) } forEach _objects;
     if (_settings get "badCivis") then { _positions = _positions call BIS_fnc_arrayShuffle };
-    private _badSide = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "defenderSide"));
-    [_positions, _pos, _settings, _badSide, _objective, _objective get "report", false, format ["POW '%1'", _id]] call RW_fnc_bcSpawn;
 
     if (_isPowSite) then {
 
@@ -68,9 +67,22 @@ if (!_over) then {
         {
             if ((_x get "state") == "restrained") then {
                 [_objective, _x, _side, _positions, _pos, true, _settings, _onChange] call RW_fnc_objectiveCaptive;
+                // The shared captive keeps vest, pack and assigned items for the HVT. A prisoner keeps only the uniform.
+                private _unit = _x get "unit";
+                if (!isNull _unit) then {
+                    removeHeadgear _unit;
+                    removeGoggles _unit;
+                    removeVest _unit;
+                    removeBackpack _unit;
+                    removeAllAssignedItems _unit;
+                };
             };
         } forEach (_objective get "prisoners");
     };
+
+    private _badSide = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "defenderSide"));
+    [_positions, _pos, _settings, _badSide, _objective, _objective get "report", false, format ["POW '%1'", _id]] call RW_fnc_bcSpawn;
+    [_objective, _settings, _pos, format ["POW '%1'", _id]] call RW_fnc_btObjective;
 };
 
 [_objective] call RW_fnc_pwReport;

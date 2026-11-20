@@ -4,13 +4,16 @@
     "intelChance" (percent), "intelCarriers" (unit classnames; empty means every unit the system spawns) and
     "intelItems" (item or magazine classnames, repeated for weight). Applied with RW_fnc_intelDrop.
     _label names the owner in warnings, for example "Foot Patrol 'FP1'".
+    _chanceDefault and _carriersDefault are the values used when the source leaves them out. Other systems keep
+    0 and an empty carrier list. Radio passes its own.
 */
-params ["_source", ["_label", "", [""]]];
+params ["_source", ["_label", "", [""]], ["_chanceDefault", 0, [0]], ["_carriersDefault", [], [[]]]];
 
 // [key, Eden variable, default, allowed values]. The default also decides the expected type.
+// A system passes its own chance and carriers when its Eden defaults differ from the shared ones.
 private _spec = [
-    ["intelChance", "IntelChance", 0],
-    ["intelCarriers", "IntelCarriers", []],
+    ["intelChance", "IntelChance", _chanceDefault],
+    ["intelCarriers", "IntelCarriers", _carriersDefault],
     ["intelItems", "IntelItems", [
         "rw_inv_enemy_map_01", "rw_inv_enemy_map_02", "rw_inv_enemy_map_03", "rw_inv_enemy_map_04", "rw_inv_enemy_map_05",
         "rw_inv_enemy_map_06", "rw_inv_enemy_map_07", "rw_inv_enemy_map_08", "rw_inv_enemy_map_09", "rw_inv_enemy_map_10",

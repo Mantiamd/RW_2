@@ -1,5 +1,6 @@
 /*
-    Sets up one Camp: records its initial export result, then starts its spawn cycle. Server only.
+    Sets up one Camp: records its initial export result, lists it for RW_fnc_lrDrop, then starts its spawn cycle.
+    Server only.
 */
 params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
 
@@ -11,9 +12,14 @@ if (surfaceIsWater _pos) exitWith {
     [format ["Camp '%1' is placed on water, so it was skipped.", _id]] call RW_fnc_warn;
 };
 
+if (isNil "RW_cp_sites") then { RW_cp_sites = [] };
+
 private _camp = createHashMapFromArray [
     ["id", _id],
     ["grid", [_pos] call RW_fnc_posToGrid],
+    ["pos", _pos],
+    ["deliveries", 0],
+    ["report", RW_fnc_cpReport],
     ["spawned", false],
     ["alerted", false],
     ["sentries", 0],
@@ -23,6 +29,8 @@ private _camp = createHashMapFromArray [
     ["contacts", []]
 ];
 [_camp] call RW_fnc_cpReport;
+
+RW_cp_sites pushBack _camp;
 
 if (_settings get "debug") then {
     diag_log format ["RW Camp '%1': at grid %2, %3 composition objects, %4 to %5 sentries, spawn mode %6.",

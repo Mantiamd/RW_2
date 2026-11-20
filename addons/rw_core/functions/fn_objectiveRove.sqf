@@ -56,7 +56,7 @@ _unit addEventHandler ["Killed", {
     [_objective] call (_objective get "report");
 }];
 
-[_unit, _settings, format ["Objective '%1'", _objective get "id"]] call RW_fnc_intelDrop;
+[[_unit], _settings, format ["Objective '%1'", _objective get "id"]] call RW_fnc_intelDrop;
 [_objective, [_group], _settings, _objective get "report"] call RW_fnc_trackContacts;
 
 [_unit, _positions] spawn {

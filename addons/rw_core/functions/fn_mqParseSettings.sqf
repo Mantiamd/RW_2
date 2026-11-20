@@ -15,10 +15,17 @@ private _label = format ["Mounted QRF '%1'", _id];
 private _spec = [
     ["targetSide", "TargetSide", "east", _sides],
     ["debug", "Debug", false],
-    ["vehicleClassnames", "VehicleClassnames", []],
+    ["vehicleClassnames", "VehicleClassnames", [
+        "vn_o_wheeled_z157_mg_02", "vn_o_wheeled_z157_mg_01", "vn_o_wheeled_btr40_mg_04"
+    ]],
     ["minVehicles", "MinVehicles", 1],
     ["maxVehicles", "MaxVehicles", 2],
-    ["crewClassname", "CrewClassname", ""],
+    ["crewClassname", "CrewClassname", [
+        "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_antitank_rpg2_sks", "O_hssn_pavn65_asstgunner_b40_type56",
+        "O_hssn_pavn65_squadleader_k50m", "O_hssn_pavn65_machinegunner_dp27", "O_hssn_pavn65_asstgunner_dp27_sks",
+        "O_hssn_pavn65_squadleader_sks", "O_hssn_pavn65_grenadier_sks", "O_hssn_pavn65_rifleman_sks",
+        "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_ammobearer", "O_hssn_pavn65_rifleman_type56"
+    ]],
     ["fillCargo", "FillCargo", true],
     ["passengerClassnames", "PassengerClassnames", []],
     ["triggerSide", "TriggerSide", "west", _sides],
@@ -97,20 +104,17 @@ _settings set ["passengerClassnames", (_settings get "passengerClassnames") sele
     _ok
 }];
 
-// An empty crew class uses the passenger list so the column is the mission's men rather than the vehicle's
-// default faction. With no passengers, spawn falls back to createVehicleCrew.
-private _crew = toLower ((_settings get "crewClassname") trim [" ", 0]);
-private _rejectedCrew = "";
-if (_crew isNotEqualTo "" && {!(_crew call _fnc_isMan)}) then {
-    _rejectedCrew = _crew;
-    _crew = "";
+// An empty crew list uses the first passenger class so the column is the mission's men rather than the
+// vehicle's default faction. With no passengers, spawn falls back to createVehicleCrew.
+private _crew = (_settings get "crewClassname") select {
+    private _ok = _x call _fnc_isMan;
+    if (!_ok) then {
+        [format ["%1 crew class '%2' is not an infantry class, so it is ignored.", _label, _x]] call RW_fnc_warn;
+    };
+    _ok
 };
-if (_crew isEqualTo "" && {(_settings get "passengerClassnames") isNotEqualTo []}) then {
-    _crew = (_settings get "passengerClassnames") select 0;
-};
-if (_rejectedCrew isNotEqualTo "") then {
-    private _fallback = ["the vehicles use their default crew", "the first passenger class is used"] select (_crew isNotEqualTo "");
-    [format ["%1 crew class '%2' is not an infantry class, so %3.", _label, _rejectedCrew, _fallback]] call RW_fnc_warn;
+if (_crew isEqualTo [] && {(_settings get "passengerClassnames") isNotEqualTo []}) then {
+    _crew = [(_settings get "passengerClassnames") select 0];
 };
 _settings set ["crewClassname", _crew];
 

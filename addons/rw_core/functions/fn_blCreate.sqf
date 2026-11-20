@@ -38,6 +38,8 @@ private _objective = createHashMapFromArray [
     ["pilotState", ["free", "extracted", "dead"] select (["pending", "rescued", "failed"] find _status)],
     ["killedBy", ""],
     ["seatGrid", ""],
+    ["pilotGrid", ""],
+    ["smokeThrown", []],
     ["report", RW_fnc_blReport]
 ];
 if (_settings get "debug") then { _objective set ["debugDraw", [_pos, _settings]] };

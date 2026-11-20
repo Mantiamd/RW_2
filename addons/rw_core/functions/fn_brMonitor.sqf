@@ -1,0 +1,100 @@
+/*
+    Watches one spawned Boat Route column. It is finished once its lead reaches the end or gets stuck, and a
+    finished column is deleted as soon as no player of the trigger side is near any of its boats. A column with no
+    boat that still has living crew is left as wrecks for the mission's garbage collection, as Convoy does, and
+    survivors in the water fight on. Checked every few seconds rather than every frame because none of this needs
+    to be exact. Server only.
+*/
+params [
+    ["_boatRoute", createHashMap, [createHashMap]],
+    ["_settings", createHashMap, [createHashMap]],
+    ["_column", createHashMap, [createHashMap]],
+    ["_group", grpNull, [grpNull]],
+    ["_passengerGroups", [], [[]]],
+    ["_boats", [], [[]]]
+];
+
+private _triggerSide = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
+
+[{
+    params ["_args", "_handle"];
+    _args params ["_boatRoute", "_column", "_group", "_passengerGroups", "_boats", "_side", "_safeDistance", "_stuckTime", "_debug", "_finished", "_progress"];
+    _progress params ["_lastBoat", "_lastIndex", "_bestDistance", "_lastProgressTime"];
+
+    private _fnc_release = {
+        RW_boatRoute_columns deleteAt (RW_boatRoute_columns find _column);
+        [_handle] call CBA_fnc_removePerFrameHandler;
+    };
+
+    private _crewed = (_column get "boats") select {
+        private _boat = _x get "boat";
+        alive _boat && {(crew _boat) findIf { alive _x } != -1}
+    };
+    if (!_finished && {_crewed isEqualTo []}) exitWith {
+        call _fnc_release;
+        if (_debug) then { diag_log format ["RW Boat Route '%1': a column was destroyed.", _boatRoute get "id"] };
+    };
+
+    if (!_finished) then {
+        private _reason = "";
+        // The lead is the first boat that can still be driven, the same one RW_fnc_brMove steers as the lead.
+        private _driven = _crewed select { alive driver (_x get "boat") };
+        switch (true) do {
+            case ((_column get "state") == "ARRIVED"): {
+                _reason = "reached its end";
+                _boatRoute set ["reachedEnd", (_boatRoute get "reachedEnd") + 1];
+            };
+            case (_driven isEqualTo []): {
+                _reason = "lost its drivers";
+                _column set ["state", "STOPPED"];
+            };
+            default {
+                // Progress is judged on the lead, which changes when the lead is lost.
+                private _lead = _driven select 0;
+                private _boat = _lead get "boat";
+                private _index = _lead get "index";
+                private _distance = (getPosASL _boat) distance2D ((_column get "route") select _index);
+                // A paused column is meant to sit still, so the pause doesn't count against it.
+                if (_boat isNotEqualTo _lastBoat || {_index != _lastIndex} || {_distance < _bestDistance - 1} || {(_column get "state") == "HALT"}) then {
+                    _args set [10, [_boat, _index, _distance, time]];
+                } else {
+                    // Off the water means it was forced aground, which scripted steering can never recover from.
+                    if (!surfaceIsWater (getPosASL _boat) || {time - _lastProgressTime > _stuckTime}) then {
+                        _reason = "got stuck";
+                        _boatRoute set ["stuck", (_boatRoute get "stuck") + 1];
+                        _column set ["state", "STOPPED"];
+                    };
+                };
+            };
+        };
+        if (_reason isNotEqualTo "") then {
+            _finished = true;
+            _args set [9, true];
+            [_boatRoute] call RW_fnc_brReport;
+            if (_debug) then { diag_log format ["RW Boat Route '%1': a column %2.", _boatRoute get "id", _reason] };
+        };
+    };
+
+    // Deleting in view of players would look like boats vanishing, so it waits until none are near.
+    if (_finished && {allPlayers findIf {
+        private _player = _x;
+        alive _player && {side group _player isEqualTo _side} && {_boats findIf { (_x distance2D _player) < _safeDistance } != -1}
+    } == -1}) then {
+        {
+            private _boat = _x;
+            _boat setVariable ["RW_boatRoute_deleting", true];
+            { _boat deleteVehicleCrew _x } forEach (crew _boat);
+            deleteVehicle _boat;
+        } forEach _boats;
+        // Crew and passengers who died or got out on the water are no longer in a boat's crew.
+        {
+            { deleteVehicle _x } forEach (units _x);
+            deleteGroup _x;
+        } forEach ([_group] + _passengerGroups);
+        call _fnc_release;
+        if (_debug) then { diag_log format ["RW Boat Route '%1': a finished column was deleted.", _boatRoute get "id"] };
+    };
+}, 5, [
+    _boatRoute, _column, _group, _passengerGroups, _boats, _triggerSide,
+    _settings get "deleteSafeDistance", _settings get "stuckTime", _settings get "debug", false, [objNull, -1, 1e9, time]
+]] call CBA_fnc_addPerFrameHandler;

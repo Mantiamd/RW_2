@@ -1,4 +1,5 @@
-// Box_East_Ammo_F, Land_BagFence_Long_F and B_Soldier_F are vanilla, so these cases need no other mods.
+// The default defenders are Quyet Thang and the default inventory is SOG Prairie Fire magazines.
+// Box_East_Ammo_F, Land_BagFence_Long_F and B_Soldier_F are vanilla.
 // Parses import-style pairs, and returns an empty hashmap instead of nil.
 private _fnc_parse = {
     private _settings = [createHashMapFromArray _this, "test"] call RW_fnc_dsParseSettings;
@@ -8,8 +9,17 @@ private _box = ["Box_East_Ammo_F", [0, 0, 0], 0];
 private _fence = ["Land_BagFence_Long_F", [0, 3, 0], 0];
 
 private _s = [] call _fnc_parse;
-["defaults are used", ["status", "targetClass", "inventory", "composition", "targetIndex", "defenderClassnames", "triggerRadius", "repeat", "maxActive"] apply { _s getOrDefault [_x, "missing"] },
-    ["pending", "Box_East_Ammo_F", [], [], -1, [], 800, false, 1]] call RW_test_fnc_check;
+private _men = [
+    "o_hssn_nlf68_squadleader_ak_localforce", "o_hssn_nlf68_squadleader_mat49_localforce",
+    "o_hssn_nlf68_rifleman_m1garand_localforce", "o_hssn_nlf68_rifleman_m1carbine_localforce",
+    "o_hssn_nlf68_squadleader_mat49_localforce", "o_hssn_nlf68_rifleman_m1carbine_localforce",
+    "o_hssn_nlf68_rifleman_k98k_localforce"
+];
+private _inventory = [
+    ["vn_rpd_100_mag", "magazine"], ["vn_rpg2_mag", "magazine"], ["vn_rpg2_mag", "magazine"], ["vn_rgd33_grenade_mag", "magazine"]
+];
+["defaults are used", ["status", "targetClass", "inventory", "composition", "targetIndex", "defenderClassnames", "patrolClassnames", "intelCarriers", "intelChance", "triggerRadius", "repeat", "maxActive"] apply { _s getOrDefault [_x, "missing"] },
+    ["pending", "Box_East_Ammo_F", _inventory, [], -1, _men, _men, _men, 0, 800, false, 1]] call RW_test_fnc_check;
 ["bad civis are off", [_s get "badCivis", _s get "badCiviCount"], [false, 2]] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 

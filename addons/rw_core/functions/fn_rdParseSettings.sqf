@@ -26,8 +26,7 @@ private _spec = [
     ["enablePatrol", "EnablePatrol", false],
     ["patrolInterval", "PatrolInterval", 300],
     ["patrolClassnames", "PatrolClassnames", [
-        "vn_o_men_nva_27", "vn_o_men_nva_50", "vn_o_men_nva_16", "vn_o_men_nva_18",
-        "vn_o_men_nva_25", "vn_o_men_nva_28", "vn_o_men_nva_22"
+        "O_hssn_pavn65_scout_type56", "O_hssn_pavn65_scout_type56", "O_hssn_pavn65_scout_type56"
     ]],
     ["patrolSide", "PatrolSide", "east", _sides],
     ["patrolMin", "PatrolMin", 4],
@@ -39,8 +38,7 @@ private _spec = [
     ["cooldown", "Cooldown", 300],
     ["targetSide", "TargetSide", "west", _sides],
     ["hunterClassnames", "HunterClassnames", [
-        "vn_o_men_nva_27", "vn_o_men_nva_50", "vn_o_men_nva_16", "vn_o_men_nva_18",
-        "vn_o_men_nva_25", "vn_o_men_nva_28", "vn_o_men_nva_22"
+        "O_hssn_pavn65_scout_type56", "O_hssn_pavn65_scout_type56", "O_hssn_pavn65_scout_type56"
     ]],
     ["hunterSide", "HunterSide", "east", _sides],
     ["hunterMin", "HunterMin", 2],
@@ -48,7 +46,7 @@ private _spec = [
     ["spawnDistance", "SpawnDistance", 200],
     ["maxHunters", "MaxHunters", 4],
     ["soundInterval", "SoundInterval", 30],
-    ["exemptGroups", "ExemptGroups", []],
+    ["exemptGroups", "ExemptGroups", ["FLIGHT"]],
     ["quietPrefix", "QuietPrefix", "NO_RADIO_"],
     ["quietRadius", "QuietRadius", 500]
 ];
@@ -141,6 +139,8 @@ if !(_saved isEqualType []) then {
 } forEach _saved;
 _settings set ["batteries", _batteries];
 
-_settings merge ([_source, _label] call RW_fnc_intelDropSettings);
+_settings merge ([_source, _label, 20, [
+    "O_hssn_pavn65_scout_type56", "O_hssn_pavn65_scout_type56", "O_hssn_pavn65_scout_type56"
+]] call RW_fnc_intelDropSettings);
 
 _settings

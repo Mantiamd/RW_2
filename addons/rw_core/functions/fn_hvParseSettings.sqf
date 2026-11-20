@@ -35,10 +35,12 @@ private _spec = [
     ["rovingSentry", "RovingSentry", true]
 ];
 
+private _men = ["O_hssn_nlf68_scout_mat49_localforce", "O_hssn_nlf68_scout_mat49_localforce"];
 private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
-_settings merge ([_source, _label] call RW_fnc_objectiveGarrisonSettings);
+_settings merge ([_source, _label, _men, 0, 0, _men] call RW_fnc_objectiveGarrisonSettings);
 _settings merge ([_source, _label] call RW_fnc_intelDropSettings);
 _settings merge ([_source, _label] call RW_fnc_bcSiteSettings);
+_settings merge ([_source, _label] call RW_fnc_btSiteSettings);
 _settings merge ([_source, _label, [
     "A trace of good tobacco hangs in the air...",
     "You catch the scent of strong tea brewing...",

@@ -4,5 +4,9 @@
 params [["_objective", createHashMap, [createHashMap]]];
 
 [_objective get "id", ([_objective] call RW_fnc_objectiveResult) + [
-    ["targetClass", _objective get "targetClass"]
+    ["targetClass", _objective get "targetClass"],
+    ["deliveries", _objective get "deliveries"],
+    ["trapsPlaced", _objective get "trapsPlaced"],
+    ["trapsDetonated", _objective get "trapsDetonated"],
+    ["trapsDisarmed", _objective get "trapsDisarmed"]
 ]] call RW_fnc_setResult;

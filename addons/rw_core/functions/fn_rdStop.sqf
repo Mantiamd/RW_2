@@ -3,7 +3,8 @@
 
     Battery drain happens first, including inside a quiet zone. The zone then drops the patrol and the hunt.
     A quiet zone is a marker whose name contains the prefix, or a Home Base exclusion cylinder.
-    An exempt group never reaches this, because the start was not recorded.
+    An exempt group on a team radio never reaches this, because that start was not recorded.
+    The same group on a survival radio does, and the hunt below still runs.
 
     Team talk time is kept per group. Each interval it crosses can spawn one reaction patrol, up to the cap.
     A survival call longer than the threshold hunts that one player, subject to the cooldown and the cap.

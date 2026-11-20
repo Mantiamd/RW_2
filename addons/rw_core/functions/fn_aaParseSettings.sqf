@@ -12,7 +12,9 @@ private _label = "Smarter AA";
 // [key, Eden variable, default, allowed values]. The default also decides the expected type.
 private _spec = [
     ["debug", "Debug", false],
-    ["gunWhitelist", "GunWhitelist", []],
+    ["gunWhitelist", "GunWhitelist", [
+        "vn_o_nva_static_dshkm_high_02", "vn_o_nva_static_zgu1_01", "vn_o_nva_static_zpu4"
+    ]],
     ["audibleRangeHelo", "AudibleRangeHelo", 2500],
     ["audibleRangePlane", "AudibleRangePlane", 2000],
     ["blindfire", "Blindfire", true],

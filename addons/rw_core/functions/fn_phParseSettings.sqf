@@ -14,7 +14,7 @@ private _spec = [
     ["debug", "Debug", false],
     // Import only: the previous cycle's outcome, in the same values the export writes.
     ["status", "Status", "pending", ["pending", "spawned", "engaged", "photographed"]],
-    ["targetClass", "TargetClass", "Land_TTowerSmall_1_F"],
+    ["targetClass", "TargetClass", "Land_Bulldozer_01_abandoned_F"],
     // Import only: in Eden the module's own rotation is used.
     ["direction", "Direction", 0],
     ["clearRadius", "ClearRadius", 15],
@@ -28,8 +28,14 @@ private _spec = [
     ["spawnDelay", "SpawnDelay", 0]
 ];
 
+private _men = [
+    "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_antitank_rpg2_sks", "O_hssn_pavn65_asstgunner_b40_type56",
+    "O_hssn_pavn65_squadleader_k50m", "O_hssn_pavn65_machinegunner_dp27", "O_hssn_pavn65_asstgunner_dp27_sks",
+    "O_hssn_pavn65_squadleader_sks", "O_hssn_pavn65_grenadier_sks", "O_hssn_pavn65_rifleman_sks",
+    "O_hssn_pavn65_squadleader_type56", "O_hssn_pavn65_ammobearer", "O_hssn_pavn65_rifleman_type56"
+];
 private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
-_settings merge ([_source, _label] call RW_fnc_objectiveGarrisonSettings);
+_settings merge ([_source, _label, _men, 0, 0, _men] call RW_fnc_objectiveGarrisonSettings);
 _settings merge ([_source, _label] call RW_fnc_intelDropSettings);
 _settings merge ([_source, _label, [
     "The air carries a trace of fuel and exhaust...",

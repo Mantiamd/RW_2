@@ -31,7 +31,8 @@ private _activation = switch (_settings get "triggerSide") do {
 };
 // Repeating, so a failed roll is tried again the next time the side leaves and comes back.
 _trigger setTriggerActivation [_activation, "PRESENT", true];
-_trigger setTriggerStatements ["this", "[thisTrigger] call RW_fnc_bcTry", ""];
+// A Covert Disguise player does not look like a target, whether or not the engine lists a captive man.
+_trigger setTriggerStatements ["this && {thisList findIf { !(_x getVariable ['RW_cd_disguised', false]) } != -1}", "[thisTrigger] call RW_fnc_bcTry", ""];
 _trigger attachTo [_unit];
 _trigger setVariable ["RW_bc_unit", _unit];
 _trigger setVariable ["RW_bc_settings", _settings];

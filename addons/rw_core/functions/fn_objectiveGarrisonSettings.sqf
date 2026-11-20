@@ -8,8 +8,10 @@
     Below the minimum radius it means every patrol walks the minimum radius.
     _outerPatrolCount is the default number of outer patrols, which walk a wider band than the patrols, and must match
     the module's RW_OBJ_DEFENDERS_OUTER value. 0 keeps the objective without them.
+    _patrolClassnames is used when the source leaves the patrol list out. Empty still means the patrols use the
+    defender classnames.
 */
-params ["_source", ["_label", "", [""]], ["_defenderClassnames", [], [[]]], ["_patrolRadiusMax", 0, [0]], ["_outerPatrolCount", 0, [0]]];
+params ["_source", ["_label", "", [""]], ["_defenderClassnames", [], [[]]], ["_patrolRadiusMax", 0, [0]], ["_outerPatrolCount", 0, [0]], ["_patrolClassnames", [], [[]]]];
 
 // [key, Eden variable, default, allowed values]. The default also decides the expected type.
 private _spec = [
@@ -20,7 +22,7 @@ private _spec = [
     ["sentryMax", "SentryMax", 4],
     ["sentryRadius", "SentryRadius", 25],
     ["patrolChance", "PatrolChance", 100],
-    ["patrolClassnames", "PatrolClassnames", []],
+    ["patrolClassnames", "PatrolClassnames", _patrolClassnames],
     ["patrolCount", "PatrolCount", 1],
     ["patrolMinSize", "PatrolMinSize", 2],
     ["patrolMaxSize", "PatrolMaxSize", 4],

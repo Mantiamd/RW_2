@@ -40,6 +40,7 @@ private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
 _settings merge ([_source, _label] call RW_fnc_objectiveGarrisonSettings);
 _settings merge ([_source, _label] call RW_fnc_intelDropSettings);
 _settings merge ([_source, _label] call RW_fnc_bcSiteSettings);
+_settings merge ([_source, _label] call RW_fnc_btSiteSettings);
 _settings merge ([_source, _label, [
     "A foul smell of latrines and unwashed bodies drifts on the breeze...",
     "You catch the stench of infected wounds...",

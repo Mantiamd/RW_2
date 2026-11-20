@@ -27,7 +27,17 @@ private _cv = [createHashMapFromArray [["vehicleClassnames", ["B_MRAP_01_F"]]], 
 ["area patrol detects players only by default", if (isNil "_ap") then { nil } else { _ap get "detectAi" }, false] call RW_test_fnc_check;
 ["convoy detects players only by default", if (isNil "_cv") then { nil } else { _cv get "detectAi" }, false] call RW_test_fnc_check;
 ["convoy has a default detection threshold", if (isNil "_cv") then { nil } else { _cv get "detectionThreshold" }, 1.5] call RW_test_fnc_check;
+["convoy runs day and night by default", if (isNil "_cv") then { nil } else { _cv get "activeTime" }, "both"] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 
 _cv = [createHashMapFromArray [["vehicleClassnames", ["B_MRAP_01_F"]], ["detectAi", true]], "test", [0, 0, 0]] call RW_fnc_cvParseSettings;
 ["detectAi can be turned on", if (isNil "_cv") then { nil } else { _cv get "detectAi" }, true] call RW_test_fnc_check;
+["turning detectAi on does not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
+
+_cv = [createHashMapFromArray [["vehicleClassnames", ["B_MRAP_01_F"]], ["activeTime", "NIGHT"]], "test", [0, 0, 0]] call RW_fnc_cvParseSettings;
+["active time keeps the listed spelling", if (isNil "_cv") then { nil } else { _cv get "activeTime" }, "night"] call RW_test_fnc_check;
+["a known active time does not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
+
+_cv = [createHashMapFromArray [["vehicleClassnames", ["B_MRAP_01_F"]], ["activeTime", "dusk"]], "test", [0, 0, 0]] call RW_fnc_cvParseSettings;
+["a bad active time uses both", if (isNil "_cv") then { nil } else { _cv get "activeTime" }, "both"] call RW_test_fnc_check;
+["a bad active time warns", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;

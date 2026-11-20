@@ -1,4 +1,4 @@
-// B_MRAP_01_F and B_Soldier_F are vanilla, so these cases need no other mods.
+// B_MRAP_01_F and B_Soldier_F are vanilla. The default vehicles are SOG Prairie Fire and the default crew is Quyet Thang.
 // Parses import-style pairs with a valid vehicle and passenger added, and returns an empty hashmap instead of nil.
 private _fnc_parse = {
     private _values = createHashMapFromArray [
@@ -11,8 +11,14 @@ private _fnc_parse = {
 };
 
 private _s = [] call _fnc_parse;
+private _crew = [
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_antitank_rpg2_sks", "o_hssn_pavn65_asstgunner_b40_type56",
+    "o_hssn_pavn65_squadleader_k50m", "o_hssn_pavn65_machinegunner_dp27", "o_hssn_pavn65_asstgunner_dp27_sks",
+    "o_hssn_pavn65_squadleader_sks", "o_hssn_pavn65_grenadier_sks", "o_hssn_pavn65_rifleman_sks",
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_ammobearer", "o_hssn_pavn65_rifleman_type56"
+];
 ["defaults are used", ["targetSide", "triggerSide", "minVehicles", "maxVehicles", "fillCargo", "spawnDistance", "safetyDistance", "dismountDistance", "chance", "detectionThreshold", "triggerRadius", "triggerHeight", "responseCap", "groupCooldown", "snapRadius", "triggered", "detectAi", "crewClassname", "vehicleClassnames", "passengerClassnames", "routeTypes"] apply { _s getOrDefault [_x, "missing"] },
-    ["east", "west", 1, 2, true, 1000, 300, 200, 100, 1.5, 500, 20, 3, 120, 200, false, false, "b_soldier_f", ["b_mrap_01_f"], ["b_soldier_f"], ["MAIN ROAD", "ROAD", "TRACK", "HIDE"]]] call RW_test_fnc_check;
+    ["east", "west", 1, 2, true, 1000, 300, 200, 100, 1.5, 500, 20, 3, 120, 200, false, false, _crew, ["b_mrap_01_f"], ["b_soldier_f"], ["MAIN ROAD", "ROAD", "TRACK", "HIDE"]]] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 ["intel settings are merged", _s getOrDefault ["intelChance", "missing"], 0] call RW_test_fnc_check;
 
@@ -42,15 +48,15 @@ _s = [["passengerClassnames", ["not_a_class", "B_Soldier_F"]]] call _fnc_parse;
 ["a dropped passenger class warns", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;
 
 _s = [["crewClassname", "B_MRAP_01_F"]] call _fnc_parse;
-["a bad crew class falls back to the first passenger", _s getOrDefault ["crewClassname", ""], "b_soldier_f"] call RW_test_fnc_check;
+["a bad crew class falls back to the first passenger", _s getOrDefault ["crewClassname", ""], ["b_soldier_f"]] call RW_test_fnc_check;
 ["a bad crew class warns", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;
 
 _s = [["fillCargo", false]] call _fnc_parse;
 ["fill cargo can be turned off", _s getOrDefault ["fillCargo", true], false] call RW_test_fnc_check;
 ["turning fill cargo off does not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 
-_s = [createHashMapFromArray [["vehicleClassnames", ["B_MRAP_01_F"]]], "test"] call RW_fnc_mqParseSettings;
-["no passengers leaves the crew empty", _s getOrDefault ["crewClassname", "missing"], ""] call RW_test_fnc_check;
+_s = [createHashMapFromArray [["vehicleClassnames", ["B_MRAP_01_F"]], ["crewClassname", []]], "test"] call RW_fnc_mqParseSettings;
+["no passengers leaves the crew empty", _s getOrDefault ["crewClassname", "missing"], []] call RW_test_fnc_check;
 ["no passengers warns that the column is crew only", count (call RW_test_fnc_takeWarnings), 1] call RW_test_fnc_check;
 
 _s = [["routeTypes", []]] call _fnc_parse;

@@ -1,0 +1,35 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "mobileMortar"],
+      ["id", "L10_MM_Crew"],
+      ["grid", "09000700"],
+      ["crewSide", "east"],
+      ["crewClassnames", ["vn_o_men_nva_33", "vn_o_men_nva_34", "vn_o_men_nva_35"]],
+      ["mortarClass", "vn_o_nva_static_mortar_type53"],
+      ["targetGrid", "09760681"],
+      ["targetSpread", 50],
+      ["salvoSize", 3],
+      ["setupTime", 30],
+      ["packTime", 30],
+      ["moveMin", 150],
+      ["moveMax", 600],
+      ["hopMin", 150],
+      ["resumeTime", 120],
+      ["engageRadius", 150],
+      ["spawnDelay", 0],
+      ["triggerSide", "west"],
+      ["intelChance", 25],
+      ["debug", true]
+    ]
+  ]],
+  ["settings", []]
+]

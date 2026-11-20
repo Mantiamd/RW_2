@@ -10,12 +10,11 @@ _camp set ["alerted", true];
 private _group = _camp get "group";
 {
     if (alive _x) then {
-        _x enableSimulationGlobal true;
         _x setVariable ["RW_cp_sitting", false];
         _x setUnitPos "AUTO";
-        _x enableAI "ANIM";
         _x enableAI "MOVE";
         _x enableAI "PATH";
+        _x doWatch objNull;
         // Same JIP ID as the sit animation, so this replaces it and joining players don't see the unit sitting.
         [_x, ""] remoteExec ["switchMove", 0, _x];
     };

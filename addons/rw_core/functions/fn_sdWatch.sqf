@@ -30,6 +30,7 @@ while { isNull _spotted } do {
         alive _x
         && {(side group _x) isEqualTo _enemySide}
         && {((getPosATL _x) select 2) <= _height}
+        && {!(_x getVariable ["RW_cd_disguised", false])}
         && {
             private _unit = _x;
             (_positions findIf { _unit distance2D _x <= _radius }) != -1

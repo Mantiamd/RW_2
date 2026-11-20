@@ -34,9 +34,9 @@ private _patrol = createHashMapFromArray [
     [_patrol] call RW_fnc_fpReport;
 
     if (_settings get "debug") then {
-        diag_log format ["RW Foot Patrol '%1': %2 route of %3 m with %4 waypoints from %5 (grid %6), spawn mode %7.",
+        diag_log format ["RW Foot Patrol '%1': %2 route of %3 m with %4 waypoints from %5 (grid %6), spawn mode %7, active time %8.",
             _id, _route get "mode", _route get "length", count (_route get "points"), _route get "spawnPos",
-            [_route get "spawnPos"] call RW_fnc_posToGrid, _settings get "spawnMode"];
+            [_route get "spawnPos"] call RW_fnc_posToGrid, _settings get "spawnMode", _settings get "activeTime"];
         [_id, [
             ["line", _route get "line", "ColorRed"],
             ["icon", _route get "spawnPos", "mil_start", "ColorRed", format ["Foot Patrol %1", _id]]

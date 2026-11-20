@@ -1,15 +1,21 @@
 // Land_PowerLine_02_pole_junction_A_F (Apex) and Land_DirtPatch_01_4x4_F (Malden) ship with every Arma 3 install,
 // FirstAidKit is vanilla, rw_inv_cassette_1 ships in the mod's own rw_objects addon and the vn_ classes come with SOG
-// Prairie Fire, which RW_2 requires, so these cases need no other mods.
+// Prairie Fire, which RW_2 requires. The default patrols are Quyet Thang.
 // Parses import-style pairs and returns an empty hashmap instead of nil.
 private _fnc_parse = {
     private _settings = [createHashMapFromArray _this, "test"] call RW_fnc_wtParseSettings;
     if (isNil "_settings") then { createHashMap } else { _settings }
 };
 
+private _patrols = [
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_antitank_rpg2_sks", "o_hssn_pavn65_asstgunner_b40_type56",
+    "o_hssn_pavn65_squadleader_k50m", "o_hssn_pavn65_machinegunner_dp27", "o_hssn_pavn65_asstgunner_dp27_sks",
+    "o_hssn_pavn65_squadleader_sks", "o_hssn_pavn65_grenadier_sks", "o_hssn_pavn65_rifleman_sks",
+    "o_hssn_pavn65_squadleader_type56", "o_hssn_pavn65_ammobearer", "o_hssn_pavn65_rifleman_type56"
+];
 private _s = [] call _fnc_parse;
-["defaults are used", ["status", "roadTypes", "poleCount", "poleSpacing", "poleOffset", "tapItem", "tapGroundClass", "rewardItem", "allowedClasses"] apply { _s getOrDefault [_x, "missing"] },
-    ["pending", ["ROAD", "TRACK"], 5, 100, 8, "vn_b_item_wiretap", "vn_b_item_wiretap_gh", "rw_inv_cassette_1", []]] call RW_test_fnc_check;
+["defaults are used", ["status", "roadTypes", "poleCount", "poleSpacing", "poleOffset", "tapItem", "tapGroundClass", "rewardItem", "allowedClasses", "defenderClassnames", "patrolClassnames"] apply { _s getOrDefault [_x, "missing"] },
+    ["pending", ["ROAD", "TRACK"], 5, 100, 8, "vn_b_item_wiretap", "vn_b_item_wiretap_gh", "rw_inv_cassette_1", [], [], _patrols]] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;
 ["the reward is accepted at an Intel Turn-In", RW_intel_classes getOrDefault ["rw_inv_cassette_1", false], true] call RW_test_fnc_check;
 

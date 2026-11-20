@@ -1,4 +1,4 @@
-// The default patrol and hunter classes are SOG Prairie Fire, so that case needs it. The other class checks use vanilla men. Radio classnames are stored as text, so these cases need no ACRE.
+// The default patrol, hunter and intel carrier classes are Quyet Thang, so that case needs it. The other class checks use vanilla men. Radio classnames are stored as text, so these cases need no ACRE.
 private _fnc_parse = {
     private _settings = [createHashMapFromArray _this] call RW_fnc_rdParseSettings;
     if (isNil "_settings") then { createHashMap } else { _settings }
@@ -10,7 +10,7 @@ private _s = [] call _fnc_parse;
 ["default survival radio", _s getOrDefault ["survivalRadios", []], ["acre_sem52sl"]] call RW_test_fnc_check;
 ["default battery and patrol interval", ["batteryCapacity", "patrolInterval", "transmissionThreshold", "enablePatrol", "maxPatrols", "maxHunters"] apply { _s getOrDefault [_x, "missing"] },
     [360, 300, 3, false, 4, 4]] call RW_test_fnc_check;
-private _radioMen = ["vn_o_men_nva_27", "vn_o_men_nva_50", "vn_o_men_nva_16", "vn_o_men_nva_18", "vn_o_men_nva_25", "vn_o_men_nva_28", "vn_o_men_nva_22"];
+private _radioMen = ["o_hssn_pavn65_scout_type56", "o_hssn_pavn65_scout_type56", "o_hssn_pavn65_scout_type56"];
 ["default battery item and reaction classes", [
     _s getOrDefault ["batteryItems", []],
     _s getOrDefault ["patrolClassnames", []],
@@ -18,6 +18,15 @@ private _radioMen = ["vn_o_men_nva_27", "vn_o_men_nva_50", "vn_o_men_nva_16", "v
 ], [
     ["rw_inv_prc77_battery"],
     _radioMen,
+    _radioMen
+]] call RW_test_fnc_check;
+["default exempt groups and intel", [
+    _s getOrDefault ["exemptGroups", []],
+    _s getOrDefault ["intelChance", -1],
+    _s getOrDefault ["intelCarriers", []]
+], [
+    ["flight"],
+    20,
     _radioMen
 ]] call RW_test_fnc_check;
 ["defaults do not warn", count (call RW_test_fnc_takeWarnings), 0] call RW_test_fnc_check;

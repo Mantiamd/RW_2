@@ -1,9 +1,10 @@
 /*
     Spawns a Camp: clears the ground, spawns its composition with every fire lit, then seats its sentries around the
-    centre. They are held upright, careless and white, with simulation frozen, until a player is near. Simulation
-    coming back on reapplies the sit animation, which the freeze would otherwise drop. They stand up and fight once
-    they detect the enemy, come under fire or lose one of their own (RW_fnc_cpAlert). Returns the sentry group, or
-    grpNull when it failed to spawn. Server only; called by RW_fnc_spawnScheduler.
+    fire. Simulation stays on. MOVE is turned off and the sit is played again every few seconds, the same way a
+    sleeping civilian is kept down, because a frozen unit and a single switchMove leave them standing. They face
+    the fire when the composition has one, otherwise the camp centre. They stand up and fight once they detect the
+    enemy, come under fire or lose one of their own (RW_fnc_cpAlert). Returns the sentry group, or grpNull when it
+    failed to spawn. Server only; called by RW_fnc_spawnScheduler.
 */
 params [["_camp", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_pos", [], [[]]]];
 
@@ -27,6 +28,24 @@ private _classes = _settings get "sentryClassnames";
 private _count = (_settings get "sentryMin") + floor random ((_settings get "sentryMax") - (_settings get "sentryMin") + 1);
 private _radius = _settings get "sitRadius";
 private _anims = _settings get "sitAnimations";
+// A fire in the composition is what they look at. With none, the camp centre is the fire.
+private _lookAt = _pos;
+if (_fires isNotEqualTo []) then { _lookAt = getPosATL (_fires select 0); };
+_camp set ["lookAt", _lookAt];
+
+// playMoveNow only changes the machine it runs on, so it is sent to every machine, JIP included, with the unit as
+// the JIP ID. A later switchMove when they stand up replaces it. ANIM stays on: turning it off blocks the sit.
+private _fnc_sit = {
+    params ["_unit", "_lookAt"];
+    if (!alive _unit || {!(_unit getVariable ["RW_cp_sitting", false])}) exitWith {};
+    _unit setUnitPos "UP";
+    _unit disableAI "MOVE";
+    _unit disableAI "PATH";
+    doStop _unit;
+    _unit setDir (_unit getDir _lookAt);
+    _unit doWatch _lookAt;
+    [_unit, _unit getVariable ["RW_cp_anim", ""]] remoteExec ["playMoveNow", 0, _unit];
+};
 
 private _group = createGroup [_side, true];
 for "_i" from 0 to (_count - 1) do {
@@ -37,21 +56,9 @@ for "_i" from 0 to (_count - 1) do {
     if (_free isNotEqualTo []) then { _seat = _free };
     private _unit = _group createUnit [_class, _seat, [], 0, "CAN_COLLIDE"];
     _unit setPosATL _seat;
-    _unit setDir (_seat getDir _pos);
-
-    // Without these the AI would stand straight back up out of the sitting animation.
-    _unit setUnitPos "UP";
-    _unit disableAI "ANIM";
-    _unit disableAI "MOVE";
-    _unit disableAI "PATH";
-    // switchMove only changes the machine it runs on, so every machine needs it, including JIP. The unit is the
-    // JIP ID so a later switchMove, including the one when they stand up, replaces it.
     private _anim = selectRandom _anims;
     _unit setVariable ["RW_cp_sitting", true];
     _unit setVariable ["RW_cp_anim", _anim];
-    [_unit, _anim] remoteExec ["switchMove", 0, _unit];
-    // Frozen until a player is close. Waking them reapplies the sit, below.
-    _unit enableSimulationGlobal false;
 };
 
 if (units _group isEqualTo []) exitWith {
@@ -63,14 +70,10 @@ if (units _group isEqualTo []) exitWith {
 // CARELESS and WHITE so they stay in the sit instead of dropping prone and engaging. The alert stands them up.
 _group setBehaviour "CARELESS";
 _group setCombatMode "WHITE";
+{ [_x, _lookAt] call _fnc_sit } forEach units _group;
 _camp set ["group", _group];
 _camp set ["sentries", count units _group];
 _camp set ["spawned", true];
-_camp set ["simOn", false];
-
-// Their own freeze replaces dynamic simulation, which would wake them without putting the sit back.
-private _wakeDistance = dynamicSimulationDistance "Group";
-if (_wakeDistance <= 0) then { _wakeDistance = 500 };
 
 // Event handlers fire where the unit is local. Sentries stay on the server, so the camp is updated here.
 {
@@ -101,44 +104,23 @@ private _enemySide = [east, west, independent, civilian] select (["east", "west"
 // Every few seconds is enough: an enemy close enough to be noticed takes longer than that to reach the fire.
 [{
     params ["_args", "_handle"];
-    _args params ["_camp", "_group", "_enemySide", "_threshold", "_detectAi", "_pos", "_wakeDistance"];
+    _args params ["_camp", "_group", "_enemySide", "_threshold", "_detectAi", "_lookAt", "_fnc_sit"];
 
     if ((_camp get "alerted") || {(units _group) findIf { alive _x } == -1}) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
     };
 
-    // A frozen unit cannot hold a switchMove, so the sit is applied again each time simulation comes back on.
-    private _near = allPlayers findIf { alive _x && {_x distance2D _pos < _wakeDistance} } != -1;
-    if (_near && {!(_camp get "simOn")}) then {
-        {
-            if (alive _x && {_x getVariable ["RW_cp_sitting", false]}) then {
-                _x enableSimulationGlobal true;
-                _x setUnitPos "UP";
-                _x disableAI "MOVE";
-                _x disableAI "PATH";
-                _x disableAI "ANIM";
-                [_x, _x getVariable ["RW_cp_anim", ""]] remoteExec ["switchMove", 0, _x];
-            };
-        } forEach units _group;
-        _camp set ["simOn", true];
-    };
-    if (!_near && {_camp get "simOn"}) then {
-        {
-            if (alive _x && {_x getVariable ["RW_cp_sitting", false]}) then {
-                _x enableSimulationGlobal false;
-            };
-        } forEach units _group;
-        _camp set ["simOn", false];
-    };
+    // playMoveNow does not stick, so a sentry who is still sitting is put back into the pose on every pass.
+    { [_x, _lookAt] call _fnc_sit } forEach units _group;
 
     if ((units _group) findIf { alive _x && {behaviour _x == "COMBAT"} } != -1) exitWith { [_camp] call RW_fnc_cpAlert };
 
     // Scanning all units costs more than scanning players, which is why AI detection is an option.
     private _enemies = (if (_detectAi) then { allUnits } else { allPlayers }) select {
-        alive _x && {(side group _x) isEqualTo _enemySide}
+        alive _x && {(side group _x) isEqualTo _enemySide} && {!(_x getVariable ["RW_cd_disguised", false])}
     };
     if (_enemies findIf { (_group knowsAbout _x) >= _threshold } != -1) then { [_camp] call RW_fnc_cpAlert };
-}, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _pos, _wakeDistance]] call CBA_fnc_addPerFrameHandler;
+}, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _lookAt, _fnc_sit]] call CBA_fnc_addPerFrameHandler;
 
 [_pos, _settings] call RW_fnc_objectiveSmell;
 

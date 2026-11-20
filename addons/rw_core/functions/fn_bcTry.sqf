@@ -55,7 +55,7 @@ if (_head isEqualTo "arm") exitWith {
 
         private _hostile = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find _sideName);
         private _targets = (_unit nearEntities ["CAManBase", (_distance max 1) + 5]) select {
-            alive _x && {_x != _unit} && {side group _x == _hostile}
+            alive _x && {_x != _unit} && {side group _x == _hostile} && {!(_x getVariable ["RW_cd_disguised", false])}
         };
         private _target = objNull;
         private _nearest = 1e10;

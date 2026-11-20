@@ -63,8 +63,21 @@ if ([_captive get "name", _captive get "face", _captive get "speaker"] findIf { 
 };
 
 if (_restrain) then {
-    // ACE sets up its captive animation and state on the unit's first frame, so handcuffing waits a frame.
-    [{ [_this, true] call ace_captives_fnc_setHandcuffed }, _unit] call CBA_fnc_execNextFrame;
+    // ACE's own handcuffing forces its standing cuffed move back whenever the animation changes, so the sitting
+    // pose only holds when the cuffed state is set directly. setCaptive keeps the guards from shooting a prisoner
+    // whose side they fight, which ACE's handcuffing would otherwise do.
+    _unit setVariable ["ace_captives_isHandcuffed", true, true];
+    _unit setVariable ["ACE_captive", true, true];
+    _unit setCaptive true;
+    _unit disableAI "ANIM";
+    _unit setUnitPos "DOWN";
+    // Keyed to the unit so the pose change below replaces it for players who join later.
+    [_unit, selectRandom [
+        "Acts_AidlPsitMstpSsurWnonDnon01",
+        "Acts_AidlPsitMstpSsurWnonDnon02",
+        "Acts_AidlPsitMstpSsurWnonDnon05"
+    ]] remoteExec ["switchMove", 0, _unit];
+    _unit setVariable ["RW_captive_posed", true];
 };
 
 _captive set ["unit", _unit];
@@ -112,6 +125,16 @@ _unit addEventHandler ["Killed", {
         _captive set ["state", _state];
         [_objective, _captive, _debug] call _fnc_log;
         [_objective, _captive] call _onChange;
+    };
+
+    // The sitting pose ends once the prisoner is escorted, loaded or uncuffed. An escorted or loaded prisoner
+    // stands in ACE's cuffed move, and the JIP entry it replaces keeps late joiners from seeing him sit again.
+    if (_unit getVariable ["RW_captive_posed", false]
+        && {!isNull attachedTo _unit || {!isNull objectParent _unit} || {!_restrained}}) then {
+        _unit setVariable ["RW_captive_posed", false];
+        _unit enableAI "ANIM";
+        _unit setUnitPos "AUTO";
+        [_unit, ["", "ACE_AmovPercMstpScapWnonDnon"] select _restrained] remoteExec ["switchMove", 0, _unit];
     };
 
     private _unitPos = getPosATL _unit;

@@ -50,7 +50,7 @@ private _fnc_alive = { (units _group) findIf { alive _x } != -1 };
 
 private _fnc_draw = {
     if (!_debug) exitWith {};
-    private _markers = [["circle", _zone get "pos", _settings get "triggerRadius", "ColorRed"]];
+    private _markers = [["circle", _zone get "pos", _settings get "triggerRadius", ["ColorRed", "ColorGrey"] select ((_zone get "commsCut") != "")]];
     {
         if (!isNull _x && {(units _x) findIf { alive _x } != -1}) then {
             _markers pushBack ["icon", getPosATL leader _x, "mil_dot", _x getVariable ["RW_rf_color", "ColorRed"], _x getVariable ["RW_rf_label", ""]];
@@ -136,7 +136,7 @@ while { call _fnc_alive } do {
         {
             if ((side _x) isEqualTo _huntSide) then {
                 {
-                    if (alive _x && {((getPosATL _x) select 2) <= _height}) then { _prey pushBack _x };
+                    if (alive _x && {((getPosATL _x) select 2) <= _height} && {!(_x getVariable ["RW_cd_disguised", false])}) then { _prey pushBack _x };
                 } forEach units _x;
             };
         } forEach allGroups;

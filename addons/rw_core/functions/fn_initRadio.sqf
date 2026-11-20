@@ -21,13 +21,15 @@ RW_rd_client = true;
         if (!_onRadio || {_radioId isEqualTo ""}) exitWith {};
         if (isNil "RW_rd_settings" || {isNil "acre_api_fnc_getBaseRadio"}) exitWith {};
 
-        private _groupName = toLower groupId group _unit;
-        if ((RW_rd_settings get "exemptGroups") findIf { _groupName find _x >= 0 } != -1) exitWith {};
-
         private _settings = RW_rd_settings;
         private _class = toLower ([_radioId] call acre_api_fnc_getBaseRadio);
         private _team = _class in (_settings get "teamRadios");
-        if (!_team && {!(_class in (_settings get "survivalRadios"))}) exitWith {};
+        private _survival = _class in (_settings get "survivalRadios");
+        if (!_team && {!_survival}) exitWith {};
+
+        // Shared exemption covers the team net only. A survival radio still starts a call.
+        private _groupName = toLower groupId group _unit;
+        if (!_survival && {(_settings get "exemptGroups") findIf { _groupName find _x >= 0 } != -1}) exitWith {};
 
         // Handler scope, not the then block: a dead battery must not be reported as a call.
         private _dead = false;
@@ -56,9 +58,6 @@ RW_rd_client = true;
         private _radioId = player getVariable ["RW_rd_radio", ""];
         player setVariable ["RW_rd_radio", ""];
         if (_radioId isEqualTo "" || {isNil "RW_rd_settings"} || {isNil "acre_api_fnc_getBaseRadio"}) exitWith {};
-
-        private _groupName = toLower groupId group _unit;
-        if ((RW_rd_settings get "exemptGroups") findIf { _groupName find _x >= 0 } != -1) exitWith {};
 
         private _class = toLower ([_radioId] call acre_api_fnc_getBaseRadio);
         [_radioId, _class, player] remoteExec ["RW_fnc_rdStop", 2];

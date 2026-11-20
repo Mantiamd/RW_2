@@ -19,16 +19,24 @@ if (_players findIf { alive _x && {(_x distance2D _start) < _minDistance} } != -
     if (_debug) then { diag_log format ["RW Waterway '%1': a player is near the start, so this spawn was skipped.", _id] };
     grpNull
 };
-// Scripted steering pushes through other boats, so a new one would ram a boat still sitting at the start.
-if ((nearestObjects [_start, ["Ship"], 15]) isNotEqualTo []) exitWith {
+// Scripted steering pushes through other boats, so a new one would ram a boat still sitting on the spot.
+// Another lane can be using the start, so try a few steps toward the next waypoint before giving up.
+private _next = _route select 1;
+private _approach = _start getDir _next;
+private _spawnAt = [];
+for "_step" from 0 to 80 step 20 do {
+    private _point = [(_start select 0) + (sin _approach) * _step, (_start select 1) + (cos _approach) * _step, 0];
+    if (surfaceIsWater _point && {(nearestObjects [_point, ["Ship"], 15]) isEqualTo []}) exitWith { _spawnAt = _point };
+};
+if (_spawnAt isEqualTo []) exitWith {
     if (_debug) then { diag_log format ["RW Waterway '%1': the start is blocked by another boat, so this spawn was skipped.", _id] };
     grpNull
 };
 
 private _class = selectRandom (_settings get "boatClassnames");
-private _boat = createVehicle [_class, _start, [], 0, "CAN_COLLIDE"];
-_boat setDir (_start getDir (_route select 1));
-_boat setPosASL [_start select 0, _start select 1, 0];
+private _boat = createVehicle [_class, _spawnAt, [], 0, "CAN_COLLIDE"];
+_boat setDir _approach;
+_boat setPosASL [_spawnAt select 0, _spawnAt select 1, 0];
 
 private _group = createGroup [civilian, true];
 private _crewClasses = _settings get "crewClassnames";

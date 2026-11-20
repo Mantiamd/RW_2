@@ -3,6 +3,9 @@
     waits the spawn delay. With repeat on, it waits until fewer than maxActive of its groups are alive, then
     the repeat interval, then spawns again. _spawnArgs call _spawnFnc must return the spawned group or grpNull.
     With debug on, an armed trigger shows as a debug marker until it fires.
+    Settings may include "activeTime". "day" or "night" holds the next spawn until the light matches, and
+    "both" (the value used when the key is absent) does not. sunOrMoon is 1 in the day and 0 at night, and it
+    follows the date, so the window stays with the light. A group already returned is never stopped for it.
     Must run scheduled on the server; it never returns while repeat is on.
 */
 params [
@@ -16,6 +19,16 @@ private _triggerSide = ["EAST", "WEST", "GUER", "CIV"] select (["east", "west", 
 private _maxActive = _settings get "maxActive";
 private _groups = [];
 private _count = 0;
+
+// Below a half is the dark test used for flashlights and village lights. The midpoint counts as day.
+private _activeTime = _settings getOrDefault ["activeTime", "both"];
+private _fnc_windowOpen = {
+    switch (_activeTime) do {
+        case "day": { sunOrMoon >= 0.5 };
+        case "night": { sunOrMoon < 0.5 };
+        default { true };
+    }
+};
 
 // Settings don't carry the system ID, so each debugged cycle gets its own numbered owner for its trigger marker.
 private _debugOwner = "";
@@ -40,13 +53,16 @@ while { true } do {
         private _trigger = createTrigger ["EmptyDetector", _pos, false];
         _trigger setTriggerArea [_radius, _radius, 0, false, _settings get "triggerHeight"];
         _trigger setTriggerActivation [_triggerSide, "PRESENT", false];
-        _trigger setTriggerStatements ["this", "", ""];
+        _trigger setTriggerStatements ["this || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
         if (_debugOwner != "") then { [_debugOwner, [["circle", _pos, _radius, "ColorOrange"]]] call RW_fnc_dbDraw };
-        waitUntil { sleep 1; triggerActivated _trigger };
+        // Presence alone does not fire it outside the window, so a side already in the radius spawns as the light changes.
+        waitUntil { sleep 1; triggerActivated _trigger && { call _fnc_windowOpen } };
         deleteVehicle _trigger;
         if (_debugOwner != "") then { [_debugOwner, []] call RW_fnc_dbDraw };
     } else {
         if (_count == 0) then { sleep (_settings get "spawnDelay") };
+        // The delay has already run. An open window returns at once, so a system that never sets activeTime is not held.
+        while { !(call _fnc_windowOpen) } do { sleep 5 };
     };
 
     private _group = _spawnArgs call _spawnFnc;

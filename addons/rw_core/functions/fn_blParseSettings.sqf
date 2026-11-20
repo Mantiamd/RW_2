@@ -61,12 +61,13 @@ private _spec = [
     ["disableSimulation", "DisableSimulation", true],
     ["seatMinDistance", "SeatMinDistance", 100],
     ["seatMaxDistance", "SeatMaxDistance", 300],
-    ["pilotClass", "PilotClass", ""],
+    ["pilotClass", "PilotClass", "vn_b_men_aircrew_05"],
     ["pilotName", "PilotName", ""],
     ["pilotSide", "PilotSide", "west", _sides],
     ["pilotMinDistance", "PilotMinDistance", 50],
     ["pilotMaxDistance", "PilotMaxDistance", 100],
     ["evadeRadius", "EvadeRadius", 50],
+    ["smokeDelay", "SmokeDelay", 45],
     ["spawnMode", "SpawnMode", "timer", ["trigger", "timer"]],
     ["triggerSide", "TriggerSide", "west", _sides],
     ["triggerRadius", "TriggerRadius", 800],
@@ -75,14 +76,21 @@ private _spec = [
 ];
 
 private _settings = [_source, _spec, _label] call RW_fnc_readSettings;
-_settings merge ([_source, _label, ["vn_o_men_nva_01", "vn_o_men_nva_02", "vn_o_men_nva_03", "vn_o_men_nva_04"], 0, 1] call RW_fnc_objectiveGarrisonSettings);
-_settings merge ([_source, _label] call RW_fnc_intelDropSettings);
+private _defenders = [
+    "O_hssn_nlf68_scout_mat49_localforce", "O_hssn_nlf68_scout_mat49_localforce",
+    "O_hssn_nlf68_squadleader_ak_localforce", "O_hssn_nlf68_squadleader_mat49_localforce",
+    "O_hssn_nlf68_rifleman_m1garand_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+    "O_hssn_nlf68_squadleader_mat49_localforce", "O_hssn_nlf68_rifleman_m1carbine_localforce",
+    "O_hssn_nlf68_rifleman_k98k_localforce"
+];
+_settings merge ([_source, _label, _defenders, 0, 1] call RW_fnc_objectiveGarrisonSettings);
+_settings merge ([_source, _label, 10, _defenders] call RW_fnc_intelDropSettings);
 _settings merge ([_source, _label, [
     "The sharp stink of burnt jet fuel hangs in the air...",
     "You smell scorched metal and melted rubber...",
     "A haze of acrid smoke drifts through the trees...",
     "Something smells of burning hydraulic fluid nearby..."
-]] call RW_fnc_objectiveSmellSettings);
+], 100, false] call RW_fnc_objectiveSmellSettings);
 
 // A rescued or dead pilot stays that way; a site that was only spawned or engaged starts again.
 if !((_settings get "status") in ["rescued", "failed"]) then { _settings set ["status", "pending"] };
@@ -95,6 +103,7 @@ private _pilotMin = (_settings get "pilotMinDistance") max 0;
 _settings set ["pilotMinDistance", _pilotMin];
 _settings set ["pilotMaxDistance", (_settings get "pilotMaxDistance") max _pilotMin];
 _settings set ["evadeRadius", (_settings get "evadeRadius") max 0];
+_settings set ["smokeDelay", (_settings get "smokeDelay") max 0];
 _settings set ["triggerRadius", (_settings get "triggerRadius") max 10];
 _settings set ["spawnDelay", (_settings get "spawnDelay") max 0];
 
@@ -123,6 +132,14 @@ if (isClass (configFile >> "CfgMagazines" >> _smokeClass)) then {
     [format ["%1 smoke class '%2' does not exist, so the pilot has no smoke.", _label, _smokeClass]] call RW_fnc_warn;
     _settings set ["smokeClass", ""];
 };
+
+// The thrown smoke is spawned as its live grenade, read from the magazine so a renamed SOG class still matches.
+private _smokeAmmo = getText (configFile >> "CfgMagazines" >> (_settings get "smokeClass") >> "ammo");
+if ((_settings get "smokeClass") isNotEqualTo "" && {!isClass (configFile >> "CfgAmmo" >> _smokeAmmo)}) then {
+    [format ["%1 smoke class '%2' has no grenade to throw, so the pilot never throws it.", _label, _settings get "smokeClass"]] call RW_fnc_warn;
+    _smokeAmmo = "";
+};
+_settings set ["smokeAmmo", _smokeAmmo];
 
 private _pilotClass = _settings get "pilotClass";
 if (_pilotClass isEqualTo "") then { _pilotClass = _typePilot };
