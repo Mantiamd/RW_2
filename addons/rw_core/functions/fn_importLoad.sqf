@@ -11,7 +11,14 @@ if (!fileExists _fileName) exitWith {
     [format ["Import file '%1' not found in mission folder.", _fileName]] call RW_fnc_warn;
 };
 
-private _import = [parseSimpleArray loadFile _fileName] call RW_fnc_pairsToHashMap;
+// parseSimpleArray returns [] for text it cannot parse, and [] would pass as an empty hashmap below, so
+// without this check a typo shows up only as misleading header warnings. A real import is never empty.
+private _parsed = parseSimpleArray loadFile _fileName;
+if (isNil "_parsed" || {_parsed isEqualTo []}) exitWith {
+    [format ["Import file '%1' is empty or is not valid array text. Look for a ';' between elements or a missing ',' or an unclosed bracket or quote.", _fileName]] call RW_fnc_warn;
+};
+
+private _import = [_parsed] call RW_fnc_pairsToHashMap;
 if (isNil "_import") exitWith {
     [format ["Import file '%1' is not valid data.", _fileName]] call RW_fnc_warn;
 };

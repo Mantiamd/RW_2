@@ -136,7 +136,7 @@
       ["snapRadius", 100],
       ["spawnMode", "trigger"],
       ["activeTime", "both"],
-      ["triggerSide", "west"];
+      ["triggerSide", "west"],
       ["triggerRadius", 800],
       ["repeat", true],
       ["repeatInterval", 900],
