@@ -107,7 +107,7 @@ if ((_settings get "mode") == "route") then {
                 } count RW_ct_active;
                 private _room = _alive < (_settings get "maxActive");
                 // Without repeat, the wave is the vehicles spawned this activation, not replacements for ones that leave.
-                if (!_settings get "repeat") then { _room = _room && {(_traffic get "spawnCount") < (_settings get "maxActive")} };
+                if !(_settings get "repeat") then { _room = _room && {(_traffic get "spawnCount") < (_settings get "maxActive")} };
                 if (_room) then {
                     [_traffic, _settings] call RW_fnc_ctSpawn;
                     sleep (_settings get "repeatInterval");
