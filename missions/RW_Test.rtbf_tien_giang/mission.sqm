@@ -1,0 +1,339 @@
+version=54;
+class EditorData
+{
+	moveGridStep=1;
+	angleGridStep=0.2617994;
+	scaleGridStep=1;
+	autoGroupingDist=10;
+	toggles=1;
+	class ItemIDProvider
+	{
+		nextID=23;
+	};
+	class Camera
+	{
+		pos[]={5215.0,125.0,5905.0};
+		dir[]={0,-0.6,0.8};
+		up[]={0,0.8,0.6};
+		aside[]={1,0,0};
+	};
+};
+binarizationWanted=0;
+sourceName="RW_Test";
+addons[]=
+{
+	"A3_Modules_F_Curator_Curator",
+	"characters_f_vietnam_c",
+	"rw_core"
+};
+dlcs[]=
+{
+	"VN"
+};
+randomSeed=1968;
+class ScenarioData
+{
+	author="RW_2";
+};
+class Mission
+{
+	class Intel
+	{
+		timeOfChanges=1800.0002;
+		startWeather=0.2;
+		startWind=0.1;
+		startWaves=0.1;
+		forecastWeather=0.2;
+		forecastWind=0.1;
+		forecastWaves=0.1;
+		forecastLightnings=0.1;
+		year=1968;
+		month=1;
+		day=31;
+		hour=9;
+		minute=0;
+		startFogDecay=0;
+		forecastFogDecay=0;
+	};
+	class Entities
+	{
+		items=18;
+		class Item0
+		{
+			dataType="Group";
+			side="West";
+			class Entities
+			{
+				items=4;
+				class Item0
+				{
+					dataType="Object";
+					class PositionInfo
+					{
+						position[]={5215.0,5.0,6045.0};
+					};
+					side="West";
+					flags=7;
+					class Attributes
+					{
+						isPlayer=1;
+						isPlayable=1;
+					};
+					id=1;
+					type="vn_b_men_sog_04";
+				};
+				class Item1
+				{
+					dataType="Object";
+					class PositionInfo
+					{
+						position[]={5217.0,5.0,6045.0};
+					};
+					side="West";
+					flags=5;
+					class Attributes
+					{
+						isPlayable=1;
+					};
+					id=2;
+					type="vn_b_men_sog_09";
+				};
+				class Item2
+				{
+					dataType="Object";
+					class PositionInfo
+					{
+						position[]={5219.0,5.0,6045.0};
+					};
+					side="West";
+					flags=5;
+					class Attributes
+					{
+						isPlayable=1;
+					};
+					id=3;
+					type="vn_b_men_sog_04";
+				};
+				class Item3
+				{
+					dataType="Object";
+					class PositionInfo
+					{
+						position[]={5221.0,5.0,6045.0};
+					};
+					side="West";
+					flags=5;
+					class Attributes
+					{
+						isPlayable=1;
+					};
+					id=4;
+					type="vn_b_men_sog_09";
+				};
+			};
+			class Attributes
+			{
+			};
+			id=5;
+		};
+		class Item1
+		{
+			dataType="Marker";
+			position[]={5215.0,5.0,6045.0};
+			name="respawn_west";
+			type="Empty";
+			id=6;
+		};
+		class Item2
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5195.0,5.0,6025.0};
+			};
+			name="rwt_curator";
+			id=7;
+			type="ModuleCurator_F";
+			class CustomAttributes
+			{
+				class Attribute0
+				{
+					property="ModuleCurator_F_Owner";
+					expression="_this setVariable ['Owner',_value,true];";
+					class Value
+					{
+						class data
+						{
+							singleType="STRING";
+							value="";
+						};
+					};
+				};
+				class Attribute1
+				{
+					property="ModuleCurator_F_Addons";
+					expression="_this setVariable ['Addons',_value,true];";
+					class Value
+					{
+						class data
+						{
+							singleType="SCALAR";
+							value=3;
+						};
+					};
+				};
+				nAttributes=2;
+			};
+		};
+		class Item3
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5155.0,5.0,6005.0};
+			};
+			id=8;
+			type="RW_Core_Module";
+		};
+		class Item4
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5163.0,5.0,6005.0};
+			};
+			id=9;
+			type="RW_Core_PlayerOptions";
+		};
+		class Item5
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5171.0,5.0,6005.0};
+			};
+			id=10;
+			type="RW_Core_PlayerPersistence";
+		};
+		class Item6
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5179.0,5.0,6005.0};
+			};
+			id=11;
+			type="RW_Core_EmplacedMunitions";
+		};
+		class Item7
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5187.0,5.0,6005.0};
+			};
+			id=12;
+			type="RW_Core_AITweaks";
+		};
+		class Item8
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5195.0,5.0,6005.0};
+			};
+			id=13;
+			type="RW_Core_SmarterAA";
+		};
+		class Item9
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5203.0,5.0,6005.0};
+			};
+			id=14;
+			type="RW_Core_IgnoreAircraft";
+		};
+		class Item10
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5155.0,5.0,5997.0};
+			};
+			id=15;
+			type="RW_Core_EldestSon";
+		};
+		class Item11
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5163.0,5.0,5997.0};
+			};
+			id=16;
+			type="RW_Core_PsychWarfare";
+		};
+		class Item12
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5171.0,5.0,5997.0};
+			};
+			id=17;
+			type="RW_Core_Radio";
+		};
+		class Item13
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5179.0,5.0,5997.0};
+			};
+			id=18;
+			type="RW_Core_Weather";
+		};
+		class Item14
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5187.0,5.0,5997.0};
+			};
+			id=19;
+			type="RW_Core_SideChat";
+		};
+		class Item15
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5195.0,5.0,5997.0};
+			};
+			id=20;
+			type="RW_Core_CovertDisguise";
+		};
+		class Item16
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5203.0,5.0,5997.0};
+			};
+			id=21;
+			type="RW_Core_Debug";
+		};
+		class Item17
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5155.0,5.0,5989.0};
+			};
+			id=22;
+			type="RW_Core_PerfMonitor";
+		};
+	};
+};

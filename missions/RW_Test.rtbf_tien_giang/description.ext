@@ -1,0 +1,50 @@
+// RW Test mission: spawn any RW system on demand from the ACE self-interaction menu (RW Test).
+// The systems come from rwt\catalog.txt. See README.md next to this file.
+
+author = "RW_2";
+onLoadName = "RW Test";
+onLoadMission = "Spawn and check RW systems on demand.";
+briefingName = "RW Test";
+
+class Header {
+    gameType = "Coop";
+    minPlayers = 1;
+    maxPlayers = 4;
+};
+
+// The debug console is the fallback when a menu action misbehaves.
+enableDebugConsole = 1;
+allowFunctionsRecompile = 1;
+disabledAI = 1;
+saving = 0;
+
+respawn = "BASE";
+respawnDelay = 3;
+respawnOnStart = -1;
+respawnTemplates[] = {};
+
+class CfgFunctions {
+    class RWT {
+        tag = "RWT";
+        class Test {
+            file = "rwt\functions";
+            class catalog {};
+            class entry {};
+            class sitePos {};
+            class allowed {};
+            class spawn {};
+            class props {};
+            class replaceNames {};
+            class startHub {};
+            class healthCheck {};
+            class smokeTest {};
+            class result {};
+            class mark {};
+            class report {};
+            class teleport {};
+            class tools {};
+            class menu {};
+            class diary {};
+        };
+    };
+};

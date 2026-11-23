@@ -1,0 +1,68 @@
+# RW Test mission
+
+A Tien Giang mission for testing RW systems in game. Spawn any system on demand, check it against a list,
+and record a verdict.
+
+## Setup
+
+1. Run `powershell -ExecutionPolicy Bypass -File tools\dev-link.ps1` once. It links this folder into
+   `Documents\Arma 3\missions`. Add `-ArmaProfile <name>` for a profile under `Arma 3 - Other Profiles`.
+2. Start Arma with the RW_2 mod set and `-filePatching`, or rebuild with `tools\build.ps1` first. The spawn
+   PASS/WARN reports need the current `RW_fnc_warn`. The health check fails if the loaded rw_core is older.
+3. Open the mission in Eden (Tien Giang > RW_Test) and play it from there (Play in Singleplayer or Multiplayer).
+   Missions in the profile folder are not listed under Scenarios.
+
+## In game
+
+Everything is in the ACE self-interaction menu under **RW Test**:
+
+- **One submenu per category, one entry per system.** Each entry has Spawn at site, Spawn at map click (systems
+  that don't need a particular road or river), Teleport near (just outside the trigger), Teleport onto site, Show
+  result, What to check, Mark passed, and Mark failed.
+- **Tools:** health check, smoke test (spawns every system), copy test report to the clipboard, debug markers,
+  debug for new spawns, god mode, hidden from AI, heal, arsenal, Zeus, time skip and multiplier, and delete AI.
+
+The map diary has the same checklist under **RW Test**.
+
+The hub facilities (Home Base, Intel Turn-In, Area Arsenal, ACE Spectator, JIP, Disable ACE Rations, and STABO) start
+on their own. AI Crew is for boats, so it is spawned on demand on the river instead.
+
+`mission.sqm` places Campaign Core (with the header-only `rw_import.txt`, so `#rwexport` works), the twelve
+mission-wide settings modules, Debug, and Performance Monitor, all with default settings. They check for their module
+once at start, so they cannot be spawned later. They are always on and affect every test: for example, Player
+Persistence moves you back to where you left off, and Covert Disguise headgear makes enemy AI ignore you. Delete a
+module in Eden to test without it.
+
+## What is checked automatically
+
+- **At start, and again from Tools,** the health check confirms:
+  - the map is Tien Giang;
+  - the loaded rw_core is current;
+  - Campaign Core loaded the import;
+  - every RW function compiled;
+  - every catalog instruction type has a handler;
+  - every mission-wide module is placed;
+  - every classname in the catalog exists;
+  - every grid is on the map.
+
+  It also lists RW warnings raised so far, and instruction types the catalog does not cover.
+- **Every spawn** reports PASS when no RW warning followed within 3 seconds, otherwise WARN.
+
+Everything is logged to the RPT with the prefix `RWT`. `tools\rpt.ps1` summarizes it.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `rwt/catalog.txt` | The systems: one instruction per entry (the same format as `rw_import.txt`), plus title, checks, and props. Pure data, read with `parseSimpleArray`, so no comments. |
+| `rwt/functions/` | Mission functions (`RWT_fnc_*`). |
+| `mission.sqm` | Text format: four playable SOG slots at the hub, the respawn marker, Zeus, and the settings modules. |
+
+## Adding a system
+
+Add an entry to `rwt/catalog.txt` with `key` (same as the instruction `id`), `title`, `auto` (false), `movable`,
+`props`, `checks`, and `instruction`.
+
+A prop is `[name, class, [dx, dy], direction, side]`, created around the site before the instruction runs. Any text
+in the instruction equal to `name` is replaced by the prop's unique object name. Run the health check to confirm the
+new entry has a handler, valid classnames, and valid grids.

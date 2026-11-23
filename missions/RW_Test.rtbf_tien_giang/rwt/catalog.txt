@@ -1,0 +1,2513 @@
+[
+  [
+    "hub",
+    "Hub and facilities",
+    [
+      [
+        ["key", "HUB_HB_Base"],
+        ["title", "Home Base"],
+        ["auto", true],
+        ["movable", false],
+        [
+          "props",
+          [
+            [
+              "test_intel",
+              "Land_CampingTable_F",
+              [0, 10],
+              180
+            ]
+          ]
+        ],
+        [
+          "checks",
+          ["Debug markers show the turn-in cylinder (50 m) and the 500 m exclusion area at the hub.", "A handcuffed HVT or POW brought inside the cylinder counts as extracted.", "Death cards and Eldest Son rounds are refused inside the exclusion area."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "homeBase"],
+            ["id", "HUB_HB_Base"],
+            ["grid", "05210606"],
+            ["referenceObject", "test_intel"],
+            ["turnInRadius", 50],
+            ["exclusionRadius", 500],
+            ["height", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "HUB_IT_Table"],
+        ["title", "Intel Turn-In"],
+        ["auto", true],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A camping table spawns at grid 05260606 facing west, with an ACE turn-in action.", "Turning in intel removes it from your inventory and the result lists each item.", "Film rolls, full soil cans and blackboxes are credited to their objective, not counted as intel."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "intelTurnIn"],
+            ["id", "HUB_IT_Table"],
+            ["grid", "05260606"],
+            ["objectClass", "Land_CampingTable_F"],
+            ["direction", 270],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "HUB_AZ_Arsenal"],
+        ["title", "Area Arsenal"],
+        ["auto", true],
+        ["movable", false],
+        [
+          "props",
+          [
+            [
+              "test_arsenal",
+              "vn_b_ammobox_full_06",
+              [8, 0],
+              90
+            ]
+          ]
+        ],
+        [
+          "checks",
+          ["Inside the 80 x 80 m area you get an ACE self-action that opens the arsenal on the box.", "Outside the area the action is gone."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "areaArsenal"],
+            ["id", "HUB_AZ_Arsenal"],
+            ["grid", "05210606"],
+            ["referenceObject", "test_arsenal"],
+            ["width", 80],
+            ["length", 80],
+            ["height", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "HUB_SP_Terminal"],
+        ["title", "ACE Spectator"],
+        ["auto", true],
+        ["movable", false],
+        [
+          "props",
+          [
+            [
+              "test_spectator",
+              "Land_Laptop_unfolded_F",
+              [-8, 0],
+              90
+            ]
+          ]
+        ],
+        [
+          "checks",
+          ["The laptop has an ACE action that enters ACE spectator. Free camera is allowed.", "Esc leaves spectator."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "spectator"],
+            ["id", "HUB_SP_Terminal"],
+            ["grid", "05210606"],
+            ["object", "test_spectator"],
+            ["allowFreeCam", true],
+            ["restrictToOwnSide", false],
+            ["playersOnly", false],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "HUB_JP_Spawn"],
+        ["title", "JIP"],
+        ["auto", true],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Inside the 100 x 100 m area you can teleport to your group leader (a leader goes to a random member).", "For 120 s after connecting it works from anywhere."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "jip"],
+            ["id", "HUB_JP_Spawn"],
+            ["grid", "05210606"],
+            ["width", 100],
+            ["length", 100],
+            ["height", 25],
+            ["graceEnabled", true],
+            ["graceTime", 120],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "HUB_DR_Base"],
+        ["title", "Disable ACE Rations"],
+        ["auto", true],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Hunger and thirst do not drain while inside the 200 x 200 m area.", "They drain normally again after leaving it."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "disableRations"],
+            ["id", "HUB_DR_Base"],
+            ["grid", "05210606"],
+            ["width", 200],
+            ["length", 200],
+            ["height", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "HUB_AC_Slicks"],
+        ["title", "AI Crew (boats)"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          [
+            [
+              "test_slick1",
+              "vn_o_boat_01_mg_01",
+              [0, 0],
+              0
+            ],
+            [
+              "test_slick2",
+              "vn_o_boat_02_mg_03",
+              [15, 0],
+              0
+            ]
+          ]
+        ],
+        [
+          "checks",
+          ["Not started at mission start: the boats need water. Spawn it at the site or click a river.", "As the driver of a floating boat with the engine off, request AI gunners from ACE self-interaction.", "Gunners fill armed turrets only and cannot be damaged. Cargo seats stay open."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "aiCrew"],
+            ["id", "HUB_AC_Slicks"],
+            ["grid", "00400269"],
+            [
+              "vehicles",
+              ["test_slick1", "test_slick2"]
+            ],
+            [
+              "gunnerClassnames",
+              ["vn_b_men_sog_04", "vn_b_men_sog_09"]
+            ],
+            ["crewSide", "driver"],
+            ["maxCrew", 2],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "HUB_SB_Slick"],
+        ["title", "STABO"],
+        ["auto", true],
+        ["movable", false],
+        [
+          "props",
+          [
+            [
+              "test_slick3",
+              "vn_b_air_uh1d_02_07",
+              [30, 45],
+              0
+            ]
+          ]
+        ],
+        [
+          "checks",
+          ["The crew, or a player on foot talking to a friendly AI pilot, drops the STABO rope.", "Players clip in at the anchor. Raising the rope hangs them under the helicopter, then pulls them into the cabin."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "stabo"],
+            ["id", "HUB_SB_Slick"],
+            ["grid", "05210606"],
+            [
+              "vehicles",
+              ["test_slick3"]
+            ],
+            ["anchorClass", "vn_prop_sandbag_01"],
+            ["debug", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "patrols",
+    "Patrols and movement",
+    [
+      [
+        ["key", "L01_AP_North"],
+        ["title", "Area Patrol"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Within 600 m a group of 4 to 6 NVA spawns and walks 5 waypoints in a 300 m radius.", "Killed patrol members can drop intel (50 percent).", "The result counts kia, enemyKilled and contacts."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "areaPatrol"],
+            ["id", "L01_AP_North"],
+            ["grid", "02910706"],
+            ["targetSide", "east"],
+            [
+              "unitClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02", "vn_o_men_nva_03", "vn_o_men_nva_04", "vn_o_men_nva_05", "vn_o_men_nva_06"]
+            ],
+            ["minGroupSize", 4],
+            ["maxGroupSize", 6],
+            ["patrolRadius", 300],
+            ["waypointCount", 5],
+            ["activeTime", "both"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L01_FP_Trail"],
+        ["title", "Foot Patrol"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Debug markers draw the trail route and its start point.", "Within 600 m a group of 3 to 5 walks the route in a loop and respawns after 600 s once gone."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "footPatrol"],
+            ["id", "L01_FP_Trail"],
+            ["grid", "03070712"],
+            ["targetSide", "east"],
+            [
+              "unitClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_07", "vn_o_men_nva_08", "vn_o_men_nva_09"]
+            ],
+            ["minGroupSize", 3],
+            ["maxGroupSize", 5],
+            ["routeMode", "loop"],
+            [
+              "routeTypes",
+              ["hidden", "track", "trail"]
+            ],
+            ["maxRouteLength", 2000],
+            ["snapRadius", 100],
+            ["activeTime", "both"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["repeat", true],
+            ["repeatInterval", 600],
+            ["maxActive", 1],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L02_CV_Supply"],
+        ["title", "Convoy"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Debug markers draw the road route from 07330740 to 06370637.", "Two Z157 trucks spawn 40 m apart with crew and passengers, drive the route and are deleted at the end."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "convoy"],
+            ["id", "L02_CV_Supply"],
+            ["grid", "07330740"],
+            ["startGrid", "07330740"],
+            ["endGrid", "06370637"],
+            ["targetSide", "east"],
+            [
+              "vehicleClassnames",
+              ["vn_o_wheeled_z157_01", "vn_o_wheeled_z157_02"]
+            ],
+            ["vehicleSpacing", 40],
+            ["crewClassname", "vn_o_men_nva_01"],
+            [
+              "passengerClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_10", "vn_o_men_nva_11", "vn_o_men_nva_12"]
+            ],
+            [
+              "routeTypes",
+              ["hidden", "track"]
+            ],
+            ["snapRadius", 100],
+            ["spawnMode", "trigger"],
+            ["activeTime", "both"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["repeat", true],
+            ["repeatInterval", 900],
+            ["maxActive", 1],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L02_MQ_Trucks"],
+        ["title", "Mounted QRF"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Needs an east unit inside 500 m that knows about you (spawn Area Patrol near it first).", "Then 1 to 2 trucks spawn on a road about 800 m away, passengers get out near you and assault, crews stay in.", "The zone triggers once."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "mountedQrf"],
+            ["id", "L02_MQ_Trucks"],
+            ["grid", "07310693"],
+            ["targetSide", "east"],
+            [
+              "vehicleClassnames",
+              ["vn_o_wheeled_z157_01", "vn_o_wheeled_z157_02"]
+            ],
+            ["minVehicles", 1],
+            ["maxVehicles", 2],
+            ["crewClassname", "vn_o_men_nva_01"],
+            ["fillCargo", true],
+            [
+              "passengerClassnames",
+              ["vn_o_men_nva_02", "vn_o_men_nva_03", "vn_o_men_nva_04", "vn_o_men_nva_05"]
+            ],
+            ["triggerSide", "west"],
+            ["triggerRadius", 500],
+            ["chance", 100],
+            ["spawnDistance", 800],
+            ["safetyDistance", 300],
+            ["dismountDistance", 200],
+            [
+              "routeTypes",
+              ["hidden", "track"]
+            ],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L03_BR_Sampans"],
+        ["title", "Boat Route"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Two armed boats run the waypoints and halt at waypoint 4 for 60 s.", "On contact the column flees faster along the route, gunners keep firing."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "boatRoute"],
+            ["id", "L03_BR_Sampans"],
+            ["grid", "00400269"],
+            [
+              "waypointGrids",
+              ["00600279", "00730290", "00880304", "01080321", "00830336", "00670345", "00410362"]
+            ],
+            [
+              "haltWaypoints",
+              [4]
+            ],
+            ["haltTime", 60],
+            ["endGrid", "00260373"],
+            ["targetSide", "east"],
+            [
+              "boatClassnames",
+              ["vn_o_boat_01_mg_01", "vn_o_boat_02_mg_03", "vn_o_boat_01_00"]
+            ],
+            ["boatCount", 2],
+            ["boatSpacing", 40],
+            ["boatSpeed", 20],
+            [
+              "passengerClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_10"]
+            ],
+            ["behaviour", "AWARE"],
+            ["combatMode", "YELLOW"],
+            ["spawnMode", "trigger"],
+            ["activeTime", "both"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 1200],
+            ["repeat", true],
+            ["repeatInterval", 900],
+            ["maxActive", 1],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L04_LR_Trail"],
+        ["title", "Logistics Route"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Debug markers show the boat, carry and drop stages and the two stashes.", "Loads move only at night. Use time skip to reach dark.", "Mules look unarmed until close, then draw a pistol or run. A handcuffed route man can be questioned."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "logisticsRoute"],
+            ["id", "L04_LR_Trail"],
+            ["grid", "00880307"],
+            [
+              "stages",
+              [
+                [
+                  ["type", "boat"],
+                  ["from", "edge"],
+                  [
+                    "waypointGrids",
+                    []
+                  ]
+                ],
+                [
+                  ["type", "stash"],
+                  ["grid", "00880307"],
+                  ["dir", 90],
+                  [
+                    "composition",
+                    [
+                      [
+                        "vn_o_boat_01_00",
+                        [0, -4, 0],
+                        180
+                      ],
+                      [
+                        "CamoNet_OPFOR_open_F",
+                        [0, 2, 0],
+                        0
+                      ],
+                      [
+                        "vn_o_ammobox_full_06",
+                        [2, 3, 0],
+                        0
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ["type", "carry"]
+                ],
+                [
+                  ["type", "drop"],
+                  ["grid", "05260891"],
+                  ["waitTime", 120]
+                ],
+                [
+                  ["type", "carry"]
+                ],
+                [
+                  ["type", "stash"],
+                  ["grid", "05380909"],
+                  [
+                    "composition",
+                    [
+                      [
+                        "vn_o_boat_01_00",
+                        [0, -4, 0],
+                        180
+                      ],
+                      [
+                        "CamoNet_OPFOR_open_F",
+                        [0, 2, 0],
+                        0
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ["type", "boat"],
+                  [
+                    "waypointGrids",
+                    ["05230934", "03711023"]
+                  ],
+                  ["to", "edge"]
+                ]
+              ]
+            ],
+            ["targetSide", "east"],
+            ["triggerSide", "west"],
+            [
+              "escortClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_10"]
+            ],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L04_TR_Hunters"],
+        ["title", "Tracker"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Within 800 m (below 45 m height) a 2 to 4 man group, maybe with a dog, follows the footprints of the nearest group on foot.", "Only groups moving faster than a walk leave footprints. Trackers search and give up when the trail runs out."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "tracker"],
+            ["id", "L04_TR_Hunters"],
+            ["grid", "01310891"],
+            ["targetSide", "east"],
+            [
+              "unitClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02", "vn_o_men_nva_03", "vn_o_men_nva_04"]
+            ],
+            ["minGroupSize", 2],
+            ["maxGroupSize", 4],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["triggerHeight", 45],
+            ["repeat", true],
+            ["repeatInterval", 900],
+            ["maxActive", 1],
+            ["dogChance", 50],
+            ["signalShots", true],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L04_RF_Valley"],
+        ["title", "Reinforcements"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Needs an east unit inside 500 m that knows about you (spawn Area Patrol near it first).", "A hunting party (main group, maybe a dog, two flank pairs) spawns behind them and follows your footprints. Later waves spawn when they spot you.", "A destroyed Destroy Comms site whose radius covers this zone stops further waves."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "reinforcements"],
+            ["id", "L04_RF_Valley"],
+            ["grid", "01260851"],
+            ["targetSide", "east"],
+            ["triggerSide", "west"],
+            [
+              "unitClassnames",
+              ["vn_o_men_nva_05", "vn_o_men_nva_06", "vn_o_men_nva_07", "vn_o_men_nva_08"]
+            ],
+            ["triggerRadius", 500],
+            ["triggerHeight", 20],
+            ["chance", 100],
+            ["spawnDistance", 300],
+            ["safetyDistance", 200],
+            ["waveMin", 2],
+            ["waveMax", 4],
+            ["extraWaves", 2],
+            ["dogChance", 50],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L05_SD_Guns"],
+        ["title", "Static Defense"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A ZGU-1 and a ZPU-4 with NVA crews spawn at their two sites when you are within 1200 m (up to 1500 m high).", "With Smarter AA placed, the crews turn toward helicopter noise."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "staticDefense"],
+            ["id", "L05_SD_Guns"],
+            ["crewSide", "east"],
+            [
+              "crewClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02"]
+            ],
+            [
+              "gunClassnames",
+              ["vn_o_nva_static_zgu1_01"]
+            ],
+            [
+              "sites",
+              [
+                ["08710921", 0, "vn_o_nva_static_zgu1_01"],
+                ["08710891", 90, "vn_o_nva_static_zpu4"]
+              ]
+            ],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 1200],
+            ["triggerHeight", 1500],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L10_MM_Crew"],
+        ["title", "Mobile Mortar"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A 3-man crew sets up, fires a 3-round salvo at 09760681, packs up and moves.", "Shooting near them makes them abandon the mortar and fight."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "mobileMortar"],
+            ["id", "L10_MM_Crew"],
+            ["grid", "09000700"],
+            ["crewSide", "east"],
+            [
+              "crewClassnames",
+              ["vn_o_men_nva_33", "vn_o_men_nva_34", "vn_o_men_nva_35"]
+            ],
+            ["mortarClass", "vn_o_nva_static_mortar_type53"],
+            ["targetGrid", "09760681"],
+            ["targetSpread", 50],
+            ["salvoSize", 3],
+            ["setupTime", 30],
+            ["packTime", 30],
+            ["moveMin", 150],
+            ["moveMax", 600],
+            ["hopMin", 150],
+            ["resumeTime", 120],
+            ["engageRadius", 150],
+            ["spawnDelay", 0],
+            ["triggerSide", "west"],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "ambush",
+    "Ambushes and traps",
+    [
+      [
+        ["key", "L11_NA_Trail"],
+        ["title", "Near Ambush (full settings)"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Walking on foot within 150 m triggers a line laid across or beside your path 50 m ahead.", "The line springs at 25 m with a whistle by day or a trip flare at night."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "nearAmbush"],
+            ["id", "L11_NA_Trail"],
+            ["grid", "05610626"],
+            ["targetSide", "east"],
+            ["triggerSide", "west"],
+            ["activationChance", 100],
+            ["triggerRadius", 150],
+            [
+              "unitClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02", "vn_o_men_nva_03"]
+            ],
+            [
+              "autoRifleClassnames",
+              ["vn_o_men_nva_06"]
+            ],
+            ["minGroupSize", 4],
+            ["maxGroupSize", 6],
+            ["tripFlareClassname", "ACE_FlareTripMineRed"],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L11_NA_Stream"],
+        ["title", "Near Ambush (defaults)"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Only id, grid and units are given. It arms with the default 50 percent chance, so it may report inactive."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "nearAmbush"],
+            ["id", "L11_NA_Stream"],
+            ["grid", "05900650"],
+            [
+              "unitClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02"]
+            ],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L11_WY_River"],
+        ["title", "Waterway Ambush (full settings)"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A boat or wading player within 350 m spawns a crouched line on one bank.", "The line springs within 30 m along the river. A B40 gunner stands and fires at the lead boat."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "waterwayAmbush"],
+            ["id", "L11_WY_River"],
+            ["grid", "07100220"],
+            ["targetSide", "east"],
+            ["triggerSide", "west"],
+            ["activationChance", 100],
+            ["triggerRadius", 350],
+            [
+              "unitClassnames",
+              ["vn_o_men_vc_regional_02", "vn_o_men_vc_regional_04", "vn_o_men_vc_regional_05"]
+            ],
+            [
+              "autoRifleClassnames",
+              ["vn_o_men_vc_regional_11"]
+            ],
+            ["b40Classname", "vn_o_men_vc_regional_14"],
+            ["b40Chance", 100],
+            ["minGroupSize", 4],
+            ["maxGroupSize", 6],
+            ["flareClassname", "F_40mm_White"],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L11_WY_Creek"],
+        ["title", "Waterway Ambush (defaults)"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Defaults only. The site is skipped with a warning if the channel is wider than 55 m."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "waterwayAmbush"],
+            ["id", "L11_WY_Creek"],
+            ["grid", "04120353"],
+            [
+              "unitClassnames",
+              ["vn_o_men_vc_regional_02", "vn_o_men_vc_regional_04"]
+            ],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L11_BT_Trail"],
+        ["title", "Booby Trap Area"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Within 200 m, 4 to 7 traps are scattered in an 80 m circle (no trip flare).", "Detonated and disarmed traps are counted in the result."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "boobyTrapArea"],
+            ["id", "L11_BT_Trail"],
+            ["grid", "05610626"],
+            ["triggerSide", "west"],
+            ["radius", 80],
+            ["countMin", 4],
+            ["countMax", 7],
+            ["triggerRadius", 200],
+            ["tripFlare", false],
+            ["debug", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "objectives",
+    "Objectives",
+    [
+      [
+        ["key", "L06_DS_Cache"],
+        ["title", "Destroy"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["The cache composition spawns with sentries and a patrol when you come within 800 m.", "Destroying the ammo box sets the status to destroyed. A bad civi may be at the site."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "destroy"],
+            ["id", "L06_DS_Cache"],
+            ["grid", "05260891"],
+            ["targetClass", "vn_o_ammobox_full_06"],
+            ["direction", 0],
+            [
+              "composition",
+              [
+                [
+                  "vn_o_ammobox_full_06",
+                  [0.27, 2.55, 0],
+                  0,
+                  true
+                ],
+                [
+                  "vn_o_nva_static_zpu4",
+                  [0.04, -2.37, -0.08],
+                  270.1
+                ],
+                [
+                  "Land_vn_shed_07_f",
+                  [-0.24, 3.02, 0],
+                  0
+                ],
+                [
+                  "Land_ClutterCutter_large_F",
+                  [-0.16, 3.79, 0],
+                  0
+                ],
+                [
+                  "Land_vn_o_wallfoliage_01",
+                  [-0.11, -5.16, 0],
+                  265.5
+                ],
+                [
+                  "Land_vn_o_wallfoliage_01",
+                  [7.14, 2.77, 0],
+                  2.9
+                ],
+                [
+                  "Land_vn_b_sugarcane_mature_row_f",
+                  [-7, -3.53, 0],
+                  220.2
+                ],
+                [
+                  "Land_vn_b_sugarcane_mature_row_f",
+                  [7.93, -2.97, 0],
+                  143.5
+                ],
+                [
+                  "Land_vn_o_shelter_01",
+                  [-3.96, 8.64, 0],
+                  247.8
+                ],
+                [
+                  "Land_vn_o_wallfoliage_01",
+                  [-9.1, 3.21, 0],
+                  359.5
+                ],
+                [
+                  "Land_vn_o_wallfoliage_01",
+                  [4.82, 9.4, 0],
+                  140.4
+                ],
+                [
+                  "Land_vn_t_juglansregia_3s",
+                  [6.04, -0.97, 0],
+                  0
+                ],
+                [
+                  "Land_vn_b_sugarcane_mature_row_f",
+                  [8.56, 7.96, 0],
+                  67.1
+                ],
+                [
+                  "Land_vn_o_wallfoliage_01",
+                  [-8.14, 9.6, 0],
+                  214.8
+                ],
+                [
+                  "Land_vn_b_sugarcane_mature_row_f",
+                  [0.01, 13.08, 0],
+                  359.1
+                ]
+              ]
+            ],
+            ["clearRadius", 20],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02", "vn_o_men_nva_03", "vn_o_men_nva_04"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 4],
+            ["patrolCount", 1],
+            ["badCivis", true],
+            ["badCiviCount", 1],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L11_DC_Relay"],
+        ["title", "Destroy Comms"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A radio tower site with defenders spawns within 800 m.", "Destroying the tower cuts Reinforcements zones within 1000 m (see L04_RF_Valley)."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "destroyComms"],
+            ["id", "L11_DC_Relay"],
+            ["grid", "01420850"],
+            ["targetClass", "Land_TTowerSmall_1_F"],
+            ["commsRadius", 1000],
+            ["direction", 0],
+            [
+              "composition",
+              [
+                [
+                  "Land_TTowerSmall_1_F",
+                  [0, 0, 0],
+                  0,
+                  true
+                ],
+                [
+                  "Land_vn_o_shelter_01",
+                  [-4, 5, 0],
+                  250
+                ],
+                [
+                  "Land_vn_o_wallfoliage_01",
+                  [6, -3, 0],
+                  90
+                ],
+                [
+                  "Land_vn_o_wallfoliage_01",
+                  [-6, -4, 0],
+                  270
+                ]
+              ]
+            ],
+            ["clearRadius", 15],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02", "vn_o_men_nva_03", "vn_o_men_nva_04"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 4],
+            ["patrolCount", 1],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L06_GO_Bunker"],
+        ["title", "Generic Objective"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["The bunker composition and defenders spawn within 800 m.", "Status moves pending, spawned, engaged."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "generic"],
+            ["id", "L06_GO_Bunker"],
+            ["grid", "05260866"],
+            ["direction", 90],
+            [
+              "composition",
+              [
+                [
+                  "Land_vn_o_shelter_04",
+                  [-2.84, -2.91, 0],
+                  304.9
+                ],
+                [
+                  "Land_vn_o_shelter_06",
+                  [4.23, 2.67, 0],
+                  239.7
+                ],
+                [
+                  "vn_campfire_burning_f",
+                  [0, 0, 0.05],
+                  0
+                ],
+                [
+                  "Land_WoodenLog_F",
+                  [0.11, 3.2, 0],
+                  0
+                ],
+                [
+                  "Land_vn_nipa_palm_tree_02",
+                  [4.48, -3.89, 0],
+                  0
+                ]
+              ]
+            ],
+            ["clearRadius", 15],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_05", "vn_o_men_nva_06", "vn_o_men_nva_07"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 3],
+            ["patrolCount", 1],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L07_CP_Jungle"],
+        ["title", "Camp"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Within 500 m the camp composition and 2 to 4 sentries spawn.", "Smell hints appear within 150 m."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "camp"],
+            ["id", "L07_CP_Jungle"],
+            ["grid", "03310931"],
+            ["direction", 0],
+            ["sentrySide", "east"],
+            [
+              "sentryClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_03", "vn_o_men_nva_04", "vn_o_men_nva_05"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 4],
+            ["clearRadius", 10],
+            [
+              "composition",
+              [
+                [
+                  "Campfire_burning_F",
+                  [0.13, 1.47, 0.03],
+                  0
+                ],
+                [
+                  "vn_rpg7_prop",
+                  [-1.74, -2.75, 0],
+                  0
+                ],
+                [
+                  "vn_magazine_launcher_rpg7",
+                  [-3.2, -1.65, 0],
+                  0
+                ],
+                [
+                  "vn_rpg7_prop",
+                  [-2.04, -3.43, 0],
+                  0
+                ],
+                [
+                  "Land_vn_o_shelter_04",
+                  [-2.84, -2.91, 0],
+                  304.9
+                ],
+                [
+                  "Land_WoodenLog_F",
+                  [4.07, 0.88, 0],
+                  0
+                ],
+                [
+                  "Land_WoodenLog_F",
+                  [0.11, 4.71, 0],
+                  0
+                ],
+                [
+                  "Land_vn_o_shelter_06",
+                  [4.23, 2.67, 0],
+                  239.7
+                ],
+                [
+                  "Land_vn_o_shelter_06",
+                  [-1.65, 5.81, 0],
+                  170.8
+                ],
+                [
+                  "Land_vn_nipa_palm_tree_02",
+                  [4.48, -3.89, 0],
+                  0
+                ],
+                [
+                  "Land_vn_nipa_palm_tree_01",
+                  [3.29, 7.01, 0],
+                  0
+                ],
+                [
+                  "Land_vn_nipa_palm_tree_02",
+                  [-7.81, 2.87, 0],
+                  0
+                ],
+                [
+                  "Land_vn_t_cocos_small_f",
+                  [7.31, 3.62, 0],
+                  0
+                ]
+              ]
+            ],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 500],
+            [
+              "smellMessages",
+              ["Woodsmoke, faint but fresh.", "You catch the smell of cooking rice."]
+            ],
+            ["badCivis", true],
+            ["badCiviCount", 1],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L08_HV_Colonel"],
+        ["title", "HVT"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Colonel Tran spawns unarmed at the real site and a decoy site spawns at 08860526.", "Handcuff him and bring him into the Home Base cylinder to complete the objective."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "hvt"],
+            ["id", "L08_HV_Colonel"],
+            ["grid", "09010556"],
+            ["hvtClass", "O_Story_CEO_F"],
+            ["hvtName", "Colonel Tran"],
+            ["hvtSide", "east"],
+            ["direction", 0],
+            [
+              "composition",
+              [
+                [
+                  "vn_steeldrum_trash_02",
+                  [3.59, -3.59, 0],
+                  0
+                ],
+                [
+                  "Land_Shed_05_F",
+                  [-5.03, -5.08, 0],
+                  61.9
+                ],
+                [
+                  "Land_vn_t_juglansregia_3s",
+                  [1.2, 1.1, 0],
+                  0
+                ],
+                [
+                  "Land_ClothesLine_01_short_F",
+                  [11.85, 0.09, 0],
+                  220.4
+                ],
+                [
+                  "Land_Shed_06_F",
+                  [-8.07, 11.82, 0],
+                  271.5
+                ],
+                [
+                  "Land_vn_t_palaquium_f",
+                  [-10.68, 4.84, 0],
+                  0
+                ]
+              ]
+            ],
+            [
+              "decoys",
+              [
+                ["08860526", 90]
+              ]
+            ],
+            ["clearRadius", 15],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_05", "vn_o_men_nva_06", "vn_o_men_nva_07"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 4],
+            ["patrolCount", 1],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L09_PW_Aircrew"],
+        ["title", "POW"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Two prisoners (one named SFC Miller) spawn restrained, plus a decoy site.", "Bringing them handcuffed into the Home Base cylinder extracts them."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "pow"],
+            ["id", "L09_PW_Aircrew"],
+            ["grid", "08260386"],
+            ["prisonerSide", "west"],
+            [
+              "prisoners",
+              [
+                "vn_b_men_aircrew_01",
+                [
+                  ["class", "vn_b_men_sog_24"],
+                  ["name", "SFC Miller"]
+                ]
+              ]
+            ],
+            ["direction", 0],
+            [
+              "composition",
+              [
+                [
+                  "Land_vn_us_common_bench_01",
+                  [-0.58, 2.6, 0],
+                  0
+                ],
+                [
+                  "vn_campfire_burning_f",
+                  [-0.77, 3.81, 0.05],
+                  0
+                ],
+                [
+                  "Land_vn_us_common_bench_01",
+                  [-1.74, 5.38, 0],
+                  0
+                ],
+                [
+                  "Land_Slum_02_F",
+                  [3.37, -8.01, 0],
+                  225.7
+                ],
+                [
+                  "Land_Slum_03_F",
+                  [10.81, 10.89, 0.02],
+                  61.1
+                ]
+              ]
+            ],
+            [
+              "decoys",
+              [
+                ["08310426", 45]
+              ]
+            ],
+            ["clearRadius", 15],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_08", "vn_o_men_nva_09", "vn_o_men_nva_10"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 4],
+            ["patrolCount", 1],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L10_PS_Mortar"],
+        ["title", "POO Site"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A crewed mortar fires salvos of 3 at 09760681 every 90 s.", "Destroying the mortar completes it. Killing the crew only silences it."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "poo"],
+            ["id", "L10_PS_Mortar"],
+            ["grid", "09210741"],
+            ["targetClass", "vn_o_nva_static_mortar_type53"],
+            ["crewClass", "vn_o_men_nva_01"],
+            ["targetGrid", "09760681"],
+            ["targetSpread", 75],
+            ["salvoSize", 3],
+            ["salvoInterval", 90],
+            ["maxRounds", 0],
+            ["direction", 135],
+            ["clearRadius", 10],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_11", "vn_o_men_nva_12"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 3],
+            ["patrolCount", 1],
+            ["intelChance", 50],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L11_PH_Tower"],
+        ["title", "Photograph"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A tower spawns. Photograph it within 150 m with the SOG camera. The first good photo gives a film roll.", "Turning in the film roll at the Intel Turn-In completes it."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "photograph"],
+            ["id", "L11_PH_Tower"],
+            ["grid", "03660351"],
+            ["targetClass", "Land_TTowerSmall_1_F"],
+            ["filmClass", "rw_inv_film_roll"],
+            ["maxDistance", 150],
+            ["direction", 0],
+            ["clearRadius", 15],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_02", "vn_o_men_nva_03"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 2],
+            ["patrolCount", 0],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L11_SS_Paddy"],
+        ["title", "Soil Sample"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Carry empty tin cans (arsenal). Collect 2 samples within 50 m from ACE self-interaction (10 s each).", "Turning in the full cans at the Intel Turn-In completes it."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "soilSample"],
+            ["id", "L11_SS_Paddy"],
+            ["grid", "03650375"],
+            ["radius", 50],
+            ["samplesRequired", 2],
+            ["collectDuration", 10],
+            ["emptyClass", "rw_inv_tin_can_empty"],
+            ["fullClass", "rw_inv_tin_can_full"],
+            ["triggerSide", "west"],
+            ["triggerHeight", 20],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L11_SR_Crash"],
+        ["title", "SR71 Blackbox Recovery"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["The SR-71 wreck spawns on a timer with the blackbox 25 to 50 m away.", "Turning in the blackbox at the Intel Turn-In completes it."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "sr71"],
+            ["id", "L11_SR_Crash"],
+            ["grid", "06061006"],
+            ["direction", 45],
+            ["clearRadius", 30],
+            ["boxMinDistance", 25],
+            ["boxMaxDistance", 50],
+            ["spawnMode", "timer"],
+            ["spawnDelay", 0],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02"]
+            ],
+            ["sentryChance", 75],
+            ["sentryMin", 2],
+            ["sentryMax", 4],
+            ["patrolChance", 50],
+            [
+              "patrolClassnames",
+              ["vn_o_men_nva_03", "vn_o_men_nva_04"]
+            ],
+            ["patrolCount", 1],
+            ["patrolRadius", 100],
+            ["patrolRadiusMax", 200],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L12_WT_Line"],
+        ["title", "Wiretap"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Five poles spawn along the nearest track. Climb a pole to place the wiretap.", "Come back after 120 s and retrieve it for the cassette. Retrieving completes it."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "wiretap"],
+            ["id", "L12_WT_Line"],
+            ["grid", "06900875"],
+            [
+              "roadTypes",
+              ["hidden", "track"]
+            ],
+            ["poleCount", 5],
+            ["poleSpacing", 100],
+            ["poleOffset", 8],
+            ["retrievalDelay", 120],
+            ["rewardItem", "rw_inv_cassette_1"],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 3],
+            ["patrolCount", 1],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L15_BL_Phantom"],
+        ["title", "Brightlight (F-4)"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["An F-4 wreck burns. The pilot crawls away from enemies and the ejector seat lies 100 to 300 m off.", "Purple smoke after 1 minute if the pilot is still free. Extract him handcuffed to the Home Base."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "brightlight"],
+            ["id", "L15_BL_Phantom"],
+            ["grid", "09110201"],
+            ["direction", 45],
+            ["crashType", "f4"],
+            ["pilotName", "Capt. Hal Mercer"],
+            ["seatMinDistance", 100],
+            ["seatMaxDistance", 300],
+            ["pilotMinDistance", 50],
+            ["pilotMaxDistance", 100],
+            ["evadeRadius", 50],
+            ["smokeDelay", 1],
+            ["clearRadius", 25],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["triggerHeight", 200],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 4],
+            ["patrolCount", 1],
+            ["patrolRadius", 100],
+            ["outerPatrolCount", 1],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L15_BL_Slick"],
+        ["title", "Brightlight (UH-1)"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A UH-1 wreck burns and nothing falls. The pilot evades within 50 m."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "brightlight"],
+            ["id", "L15_BL_Slick"],
+            ["grid", "07460216"],
+            ["direction", 120],
+            ["crashType", "uh1"],
+            ["pilotName", "WO1 Dale Briggs"],
+            ["pilotMinDistance", 50],
+            ["pilotMaxDistance", 100],
+            ["evadeRadius", 50],
+            ["smokeDelay", 1],
+            ["clearRadius", 25],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 800],
+            ["triggerHeight", 200],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_03", "vn_o_men_nva_04"]
+            ],
+            ["sentryMin", 2],
+            ["sentryMax", 3],
+            ["patrolCount", 1],
+            ["outerPatrolCount", 1],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L14_DS_Done"],
+        ["title", "Destroy (imported destroyed)"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Spawns already destroyed. It does not re-arm and lays no traps."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "destroy"],
+            ["id", "L14_DS_Done"],
+            ["grid", "01210641"],
+            ["status", "destroyed"],
+            ["targetClass", "vn_o_ammobox_full_06"],
+            ["clearRadius", 15],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_01", "vn_o_men_nva_02"]
+            ],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L14_HV_Failed"],
+        ["title", "HVT (imported failed)"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Spawns in the failed state and stays failed."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "hvt"],
+            ["id", "L14_HV_Failed"],
+            ["grid", "01210671"],
+            ["status", "failed"],
+            ["hvtClass", "O_Story_CEO_F"],
+            ["hvtName", "Major Le"],
+            ["hvtSide", "east"],
+            ["clearRadius", 15],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_03", "vn_o_men_nva_04"]
+            ],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L14_WT_Tapped"],
+        ["title", "Wiretap (imported tapped)"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Spawns engaged with the line already tapped. The cassette is ready after 60 s."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "wiretap"],
+            ["id", "L14_WT_Tapped"],
+            ["grid", "00970639"],
+            ["status", "engaged"],
+            ["tapped", true],
+            [
+              "roadTypes",
+              ["hidden", "track"]
+            ],
+            ["poleCount", 3],
+            ["retrievalDelay", 60],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["defenderSide", "east"],
+            [
+              "defenderClassnames",
+              ["vn_o_men_nva_05", "vn_o_men_nva_06"]
+            ],
+            ["debug", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "civilians",
+    "Civilians and intel",
+    [
+      [
+        ["key", "L02_CT_Zone"],
+        ["title", "Civilian Traffic (random)"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Up to 3 civilian vehicles drive inside the zone while you are within 600 m."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "civilianTraffic"],
+            ["id", "L02_CT_Zone"],
+            ["grid", "06970685"],
+            ["mode", "random"],
+            [
+              "vehicleClassnames",
+              ["vn_c_wheeled_m151_01", "vn_c_wheeled_m151_02", "vn_c_bicycle_01"]
+            ],
+            [
+              "driverClassnames",
+              ["vn_c_men_01", "vn_c_men_02", "vn_c_men_03", "vn_c_men_04", "vn_c_men_05"]
+            ],
+            [
+              "routeTypes",
+              ["hidden", "track"]
+            ],
+            ["speedLimit", 40],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["repeatInterval", 30],
+            ["maxActive", 3],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L02_CT_Route"],
+        ["title", "Civilian Traffic (route)"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["One vehicle drives 06540627 to 07330740 and back."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "civilianTraffic"],
+            ["id", "L02_CT_Route"],
+            ["grid", "06540627"],
+            ["mode", "route"],
+            ["startGrid", "06540627"],
+            ["endGrid", "07330740"],
+            ["routeMode", "return"],
+            [
+              "vehicleClassnames",
+              ["vn_c_wheeled_m151_01"]
+            ],
+            [
+              "driverClassnames",
+              ["vn_c_men_04"]
+            ],
+            [
+              "routeTypes",
+              ["hidden", "track"]
+            ],
+            ["speedLimit", 40],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["repeatInterval", 120],
+            ["maxActive", 1],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L16_CA_Village"],
+        ["title", "Civilian Activity (village)"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Within 2000 m up to 16 residents spawn: field workers, fishermen and wanderers.", "Residents sleep at night with a warm light in their homes.", "Talking to a resident (ACE) gives vague intel about open objectives or refuses."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "civilianActivity"],
+            ["id", "L16_CA_Village"],
+            ["grid", "04140450"],
+            ["radius", 150],
+            ["maxCivilians", 16],
+            ["peoplePerHome", 2],
+            ["fieldWorkerShare", 60],
+            ["fishermanShare", 30],
+            ["wandererShare", 10],
+            ["wanderRange", 2000],
+            [
+              "fields",
+              [
+                [
+                  [
+                    "pos",
+                    [3990, 4329]
+                  ],
+                  [
+                    "size",
+                    [182, 68]
+                  ],
+                  ["dir", 86]
+                ],
+                [
+                  [
+                    "pos",
+                    [3951, 4243]
+                  ],
+                  [
+                    "size",
+                    [261, 83]
+                  ],
+                  ["dir", 92]
+                ]
+              ]
+            ],
+            [
+              "fishingSpots",
+              ["04130448"]
+            ],
+            ["spawnFishingObjects", true],
+            ["fishingObjectCount", 4],
+            [
+              "sleepAnimations",
+              ["AinjPpneMstpSnonWnonDnon_injuredHealed"]
+            ],
+            [
+              "workAnimations",
+              ["AinvPknlMstpSnonWnonDnon_medic_1", "AinvPknlMstpSnonWnonDnon_medic0", "AinvPknlMstpSlayWnonDnon_medic", "Acts_carFixingWheel"]
+            ],
+            [
+              "fishingAnimations",
+              ["AinvPknlMstpSlayWnonDnon_medic"]
+            ],
+            ["triggerSide", "west"],
+            ["activateRadius", 2000],
+            ["deactivateRadius", 2500],
+            ["talkChance", 60],
+            ["refuseChance", 15],
+            ["intelRange", 1500],
+            ["intelPrecision", 200],
+            ["opforSide", "east"],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L16_CA_Hamlet"],
+        ["title", "Civilian Activity (hamlet)"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Up to 8 residents, no field workers."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "civilianActivity"],
+            ["id", "L16_CA_Hamlet"],
+            ["grid", "02450478"],
+            ["radius", 150],
+            ["maxCivilians", 8],
+            ["peoplePerHome", 2],
+            ["fieldWorkerShare", 0],
+            ["fishermanShare", 40],
+            ["wandererShare", 60],
+            ["wanderRange", 2000],
+            [
+              "fishingSpots",
+              ["02480485"]
+            ],
+            ["spawnFishingObjects", true],
+            ["fishingObjectCount", 4],
+            [
+              "sleepAnimations",
+              ["AinjPpneMstpSnonWnonDnon_injuredHealed"]
+            ],
+            [
+              "workAnimations",
+              ["AinvPknlMstpSnonWnonDnon_medic_1", "AinvPknlMstpSnonWnonDnon_medic0", "AinvPknlMstpSlayWnonDnon_medic", "Acts_carFixingWheel"]
+            ],
+            [
+              "fishingAnimations",
+              ["AinvPknlMstpSlayWnonDnon_medic"]
+            ],
+            ["triggerSide", "west"],
+            ["activateRadius", 2000],
+            ["deactivateRadius", 2500],
+            ["talkChance", 60],
+            ["refuseChance", 15],
+            ["intelRange", 1500],
+            ["intelPrecision", 200],
+            ["opforSide", "east"],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L13_BC_Market"],
+        ["title", "Bad Civi"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          [
+            [
+              "test_civ1",
+              "vn_c_men_01",
+              [0, 5],
+              180,
+              "civilian"
+            ],
+            [
+              "test_civ2",
+              "vn_c_men_02",
+              [5, 0],
+              270,
+              "civilian"
+            ],
+            [
+              "test_civ3",
+              "vn_c_men_03",
+              [-5, 0],
+              90,
+              "civilian"
+            ]
+          ]
+        ],
+        [
+          "checks",
+          ["Three civilians stand still and look unarmed.", "Within 5 m each may draw a pistol (50 percent)."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "badCivi"],
+            ["id", "L13_BC_Market"],
+            ["grid", "05840372"],
+            [
+              "units",
+              ["test_civ1", "test_civ2", "test_civ3"]
+            ],
+            ["triggerSide", "west"],
+            ["unitSide", "east"],
+            ["detectionDistance", 5],
+            ["chance", 50],
+            ["disableMovement", true],
+            ["forceStanding", true],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L13_KC_Informant"],
+        ["title", "Kit Carson"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Nguyen Van Ba spawns disarmed with an ACE conversation.", "Lines unlock in order. The ledger line needs rw_inv_ledger in your inventory."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "kitCarson"],
+            ["id", "L13_KC_Informant"],
+            ["grid", "05760381"],
+            ["class", "vn_c_men_01"],
+            ["name", "Nguyen Van Ba"],
+            ["direction", 180],
+            [
+              "items",
+              [
+                ["rw_inv_ledger", "ledger"]
+              ]
+            ],
+            [
+              "conversation",
+              [
+                [
+                  ["id", "cache"],
+                  ["text", "Have you seen soldiers moving supplies?"],
+                  ["reply", "Boxes go north to the old orchard. Many guards."],
+                  [
+                    "tip",
+                    [
+                      ["about", "L06_DS_Cache"],
+                      ["grid", "05260891"]
+                    ]
+                  ]
+                ],
+                [
+                  ["id", "colonel"],
+                  ["text", "Who gives the orders here?"],
+                  ["reply", "A colonel sleeps in the sheds to the east. Bring me the ledger and I will say more."],
+                  [
+                    "requires",
+                    ["cache"]
+                  ]
+                ],
+                [
+                  ["id", "colonelGrid"],
+                  ["text", "Here is the ledger."],
+                  ["reply", "He is near the two sheds by the river bend. Go now."],
+                  [
+                    "requires",
+                    ["colonel"]
+                  ],
+                  ["item", "rw_inv_ledger"],
+                  [
+                    "tip",
+                    [
+                      ["about", "L08_HV_Colonel"],
+                      ["grid", "09010556"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["debug", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "ambience",
+    "Ambience",
+    [
+      [
+        ["key", "L03_WA_Sampans"],
+        ["title", "Waterway Ambience"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Civilian sampans loop the waypoints within 1200 m. Water buffalo and seagulls appear near the river."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "waterwayAmbience"],
+            ["id", "L03_WA_Sampans"],
+            ["grid", "00400269"],
+            [
+              "waypointGrids",
+              ["00600279", "00730290", "00880304", "01080321", "00830336", "00670345", "00410362", "00260373", "00190347", "00210332", "00210314", "00250292"]
+            ],
+            ["routeMode", "loop"],
+            [
+              "haltWaypoints",
+              [5]
+            ],
+            ["haltMin", 30],
+            ["haltMax", 90],
+            [
+              "boatClassnames",
+              ["vn_c_boat_08_02", "vn_c_boat_01_01", "vn_c_boat_01_00"]
+            ],
+            [
+              "crewClassnames",
+              ["vn_c_men_22", "vn_c_men_25", "vn_c_men_32"]
+            ],
+            ["boatSpeed", 15],
+            ["spawnMode", "trigger"],
+            ["triggerSide", "west"],
+            ["triggerRadius", 1200],
+            ["repeat", true],
+            ["repeatInterval", 300],
+            ["maxActive", 2],
+            ["waterBuffalo", true],
+            ["seagulls", true],
+            ["seagullChance", 100],
+            ["animalSpacing", 1000],
+            ["animalRadius", 1000],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L13_AS_Village"],
+        ["title", "Ambient Sound"],
+        ["auto", false],
+        ["movable", true],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Entering the 80 m zone plays one 3D wildlife sound near you, then a 60 s cooldown."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "ambientSound"],
+            ["id", "L13_AS_Village"],
+            ["grid", "05840372"],
+            ["triggerSide", "west"],
+            ["triggerTarget", "players"],
+            ["radius", 80],
+            ["height", 10],
+            ["cooldown", 60],
+            ["delay", 5],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
+        ["key", "L15_LA_Animals"],
+        ["title", "Land Animals"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Chickens and goats appear on farmland and dog packs in jungle within 800 m.", "A second spawn warns that only one instance is allowed. That warning is expected."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "landAnimals"],
+            ["id", "L15_LA_Animals"],
+            ["grid", "05840372"],
+            ["animalSpacing", 1000],
+            ["animalRadius", 800],
+            ["fieldChance", 40],
+            ["chickenShare", 50],
+            ["jungleChance", 25],
+            ["henMin", 4],
+            ["henMax", 6],
+            ["goatMin", 2],
+            ["goatMax", 4],
+            ["dogMin", 3],
+            ["dogMax", 5],
+            ["henClassname", "Hen_random_F"],
+            ["cockClassname", "Cock_random_F"],
+            ["goatClassname", "Goat_random_F"],
+            ["dogClassname", "Fin_random_F"],
+            ["debug", true]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "mission",
+    "Mission-wide modules",
+    [
+      [
+        ["key", "RW_Core_Module"],
+        ["title", "Campaign Core"],
+        ["module", "RW_Core_Module"],
+        [
+          "checks",
+          ["Loads rw_import.txt (header only) without warnings.", "#rwexport (admin or host) sends the results of every spawned system."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_PlayerOptions"],
+        ["title", "Player Options"],
+        ["module", "RW_Core_PlayerOptions"],
+        [
+          "checks",
+          ["Gamma and view distance limits apply.", "Traits and pain sounds follow the module settings."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_PlayerPersistence"],
+        ["title", "Player Persistence"],
+        ["module", "RW_Core_PlayerPersistence"],
+        [
+          "checks",
+          ["Position and loadout come back next session on the same side.", "#rwwipe removes a save."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_EmplacedMunitions"],
+        ["title", "Emplaced Munitions"],
+        ["module", "RW_Core_EmplacedMunitions"],
+        [
+          "checks",
+          ["ACE-placed mines and claymores are recorded.", "Connect emplaced explosive links a recorded claymore within 2.5 m."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_AITweaks"],
+        ["title", "AI Tweaks (east)"],
+        ["module", "RW_Core_AITweaks"],
+        [
+          "checks",
+          ["Spawned east AI get the default skill profile."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_SmarterAA"],
+        ["title", "Smarter AA"],
+        ["module", "RW_Core_SmarterAA"],
+        [
+          "checks",
+          ["Whitelisted gun crews turn toward helicopter noise and fire bursts."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_IgnoreAircraft"],
+        ["title", "Ignore Aircraft"],
+        ["module", "RW_Core_IgnoreAircraft"],
+        [
+          "checks",
+          ["East groups ignore aircraft above the height or speed limit and stay on waypoints."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_EldestSon"],
+        ["title", "Eldest Son"],
+        ["module", "RW_Core_EldestSon"],
+        [
+          "checks",
+          ["Planting a rigged round on a dead NVA outside the Home Base raises the chance."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_PsychWarfare"],
+        ["title", "Psychological Warfare"],
+        ["module", "RW_Core_PsychWarfare"],
+        [
+          "checks",
+          ["Death cards on dead NVA lower east courage after the threshold."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_Radio"],
+        ["title", "Radio"],
+        ["module", "RW_Core_Radio"],
+        [
+          "checks",
+          ["Needs ACRE. Team radios drain battery and long talk sends a patrol."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_Weather"],
+        ["title", "Time Date and Weather"],
+        ["module", "RW_Core_Weather"],
+        [
+          "checks",
+          ["The default weather applies at start.", "#rwexport reports date, time and weather under the ID weather."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_SideChat"],
+        ["title", "Side Chat Control"],
+        ["module", "RW_Core_SideChat"],
+        [
+          "checks",
+          ["Channel limits apply on each player."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_CovertDisguise"],
+        ["title", "Covert Disguise"],
+        ["module", "RW_Core_CovertDisguise"],
+        [
+          "checks",
+          ["Wearing a listed headgear counts as civilian and enemy AI ignore you.", "Firing or being recognised up close drops it."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_Debug"],
+        ["title", "Debug"],
+        ["module", "RW_Core_Debug"],
+        [
+          "checks",
+          ["Every system's debug log and markers are on (toggle in RW Test > Tools)."]
+        ]
+      ],
+      [
+        ["key", "RW_Core_PerfMonitor"],
+        ["title", "Performance Monitor"],
+        ["module", "RW_Core_PerfMonitor"],
+        [
+          "checks",
+          ["#rwperf (admin or host) toggles the live performance view. #rwperf snap takes a snapshot."]
+        ]
+      ]
+    ]
+  ]
+]

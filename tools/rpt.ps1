@@ -1,7 +1,7 @@
-# Summarizes an Arma 3 RPT log: script errors, engine warnings, RW Core warnings and RW Test results.
+# Summarizes an Arma 3 RPT log: script errors, engine warnings, RW Core warnings and RW Test mission lines (RWT).
 # Defaults to the newest log in the default client log folder or the launcher's "Other Profiles" folder (used when
 # the game starts with -profiles). Pass a dedicated server's -profiles folder or a single .rpt file with -Path.
-# -ShowPass also lists passing tests.
+# -ShowPass also lists passing spawns and health checks.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\rpt.ps1 [-Path <folder or .rpt>] [-ShowPass]
 
 param(
@@ -66,8 +66,9 @@ for ($i = 0; $i -lt $lines.Count; $i++) {
     }
     elseif ($line -like 'Warning Message:*') { Add-Count $engineWarnings $line $null }
     elseif ($line -like 'RW Core:*') { Add-Count $rwWarnings $line $null }
-    elseif ($line -like 'RW Test *') {
-        if ($line -like 'RW Test PASS*') {
+    elseif ($line -like 'RWT *') {
+        # Written by the RW Test mission (missions\RW_Test.rtbf_tien_giang): spawns, health checks, marks, reports.
+        if ($line -like 'RWT PASS*' -or $line -like 'RWT CHECK PASS*') {
             $passCount++
             if ($ShowPass) { $testLines.Add($line) }
         } else {
@@ -97,5 +98,5 @@ foreach ($key in $engineWarnings.Keys) { Write-Host "[$($engineWarnings[$key].Co
 Write-Host ""
 
 $passNote = if ($ShowPass) { "" } else { ", listed with -ShowPass" }
-Write-Host "== RW Test results ($passCount passed$passNote) =="
+Write-Host "== RW Test mission ($passCount passed$passNote) =="
 foreach ($line in $testLines) { Write-Host $line }

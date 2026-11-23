@@ -144,5 +144,5 @@ Each objective type is its own system and module in the `RW_Objectives` Eden cat
 - Config class, `CfgPatches` `units[]` and `CfgFunctions` entries.
 - `fn_init<Name>.sqf` registers the instruction.
 - An example import in `examples/rw_import_<type>.txt`.
-- Tests in `tests/` for pure functions (parsers, maths), run through `tests/run.sqf`.
+- An entry in the RW Test mission catalog (`missions/RW_Test.rtbf_tien_giang/rwt/catalog.txt`): the instruction, a title, what to check, and any named objects it needs as props.
 - Check the RPT with the `check-rpt` skill after the first in-game test.
