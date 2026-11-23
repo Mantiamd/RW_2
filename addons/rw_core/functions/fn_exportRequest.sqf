@@ -18,8 +18,16 @@ if (missionNamespace getVariable ["RW_pp_ready", false]) then {
     [] call RW_fnc_ppCapture;
 };
 
+// Munitions that went off since the last change are dropped here, and each claymore's owner is read from the clacker lists.
+if (missionNamespace getVariable ["RW_em_ready", false]) then {
+    [] call RW_fnc_emCapture;
+};
+
 // The pilot keeps moving after the last state change, so his grid is read again here.
 [] call RW_fnc_blCapture;
+
+// The mission clock keeps running after the last weather or time change, so the date and time are read again here.
+[] call RW_fnc_wxReport;
 
 private _export = [
     ["header", [

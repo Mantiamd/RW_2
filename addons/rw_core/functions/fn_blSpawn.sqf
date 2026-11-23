@@ -1,7 +1,7 @@
 /*
     Spawns a Brightlight objective: clears the ground, spawns the wreck and sets it burning, spawns its defenders, drops the ejector seat
-    into a random direction from the wreck and places the pilot a random direction from where the seat lands, or
-    from the wreck when the crash type has no seat. When an earlier cycle rescued or lost the pilot, the wreck stands
+    or empty parachute into a random direction from the wreck and places the pilot a random direction from where it lands, or
+    from the wreck when the crash type drops nothing. When an earlier cycle rescued or lost the pilot, the wreck stands
     alone. Returns grpNull, because the objective spawns once. Server only; called by RW_fnc_spawnScheduler.
 */
 params [["_objective", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_pos", [], [[]]]];
@@ -39,11 +39,12 @@ if (!_over) then {
     _groups = [_objective, _settings, _pos] call RW_fnc_objectiveGarrison;
     [_pos, _settings, _objective] call RW_fnc_objectiveSmell;
 
-    private _seatClass = _settings get "seatClass";
-    if (_seatClass isNotEqualTo "") then {
-        private _landPos = [_pos, _settings get "seatMinDistance", _settings get "seatMaxDistance", _seatClass] call _fnc_dryPos;
+    private _drop = _settings get "drop";
+    if (_drop isNotEqualTo "") then {
+        private _dropClass = [_settings get "seatClass", "NonSteerable_Parachute_F"] select (_drop == "chute");
+        private _landPos = [_pos, _settings get "seatMinDistance", _settings get "seatMaxDistance", _dropClass] call _fnc_dryPos;
         if (_landPos isEqualTo []) exitWith {
-            [format ["Brightlight '%1' found no dry ground for the ejector seat, so no seat falls.", _id]] call RW_fnc_warn;
+            [format ["Brightlight '%1' found no dry ground for the %2, so nothing falls.", _id, ["ejector seat", "parachute"] select (_drop == "chute")]] call RW_fnc_warn;
         };
         _landPos set [2, 0];
         _anchor = _landPos;
@@ -55,7 +56,7 @@ if (!_over) then {
     private _pilot = _settings get "pilot";
     private _pilotPos = [_anchor, _settings get "pilotMinDistance", _settings get "pilotMaxDistance", _pilot get "class"] call _fnc_dryPos;
     if (_pilotPos isEqualTo []) then {
-        [format ["Brightlight '%1' found no dry ground for the pilot, so he is placed beside the %2.", _id, ["wreck", "seat"] select (_anchor isNotEqualTo _pos)]] call RW_fnc_warn;
+        [format ["Brightlight '%1' found no dry ground for the pilot, so he is placed beside the %2.", _id, ["wreck", ["seat", "parachute"] select ((_settings get "drop") == "chute")] select (_anchor isNotEqualTo _pos)]] call RW_fnc_warn;
         _pilotPos = _anchor getPos [3, random 360];
     };
     _pilotPos set [2, 0];

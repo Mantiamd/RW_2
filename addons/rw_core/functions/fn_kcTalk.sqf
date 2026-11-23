@@ -3,6 +3,9 @@
     is claimed here before the item is taken, so two players buying the same line get it once. The item is removed
     on the player's machine, where the inventory is local. A line with a tip is read to the whole group; the reply
     is the text, and the tip's grid is only for the export.
+
+    Every reply turns him toward the buyer and plays one unarmed gesture. A later reply replaces it, and it is
+    cleared once that reply has been up for 8 seconds. He has no other pose, so the clear returns him to standing.
 */
 if (!isServer) exitWith {};
 
@@ -18,13 +21,37 @@ private _matches = (_informant get "lines") select { (_x get "id") isEqualTo _li
 if (_matches isEqualTo []) exitWith {};
 private _line = _matches select 0;
 
+// One-shots. A loop would keep him gesturing after the hint is gone. No JIP id, so a player who joins later does not replay it.
+private _movesTalk = ["Acts_CivilTalking_1", "Acts_CivilTalking_2", "Acts_Ambient_Agreeing", "Acts_Ambient_Approximate"];
+private _movesRefuse = ["Acts_Ambient_Dismissing", "Acts_Ambient_Defensive"];
+private _movesListen = ["Acts_CivilListening_1", "Acts_Ambient_Huh"];
+
+// A later reply replaces the token, so the earlier release leaves the new gesture playing.
+private _fnc_gesture = {
+    params ["_moves"];
+    _unit setDir (_unit getDir _player);
+    private _token = diag_tickTime;
+    _unit setVariable ["RW_kc_watch", _token];
+    [_unit, _player] remoteExec ["doWatch", _unit];
+    [_unit, selectRandom _moves] remoteExec ["playMoveNow", 0];
+    [{
+        params ["_unit", "_token"];
+        if (!isNull _unit && {alive _unit} && {(_unit getVariable ["RW_kc_watch", -1]) isEqualTo _token}) then {
+            [_unit, objNull] remoteExec ["doWatch", _unit];
+            [_unit, ""] remoteExec ["switchMove", 0];
+        };
+    }, [_unit, _token], 8] call CBA_fnc_waitAndExecute;
+};
+
 private _heardIds = (_informant get "heard") apply { _x get "line" };
 if (_lineId in _heardIds) exitWith {
+    [_movesRefuse] call _fnc_gesture;
     [_informant get "depleted"] remoteExec ["hint", _player];
 };
 
 private _requires = _line get "requires";
 if (_requires findIf { !(_x in _heardIds) } != -1) exitWith {
+    [_movesListen] call _fnc_gesture;
     [_informant get "greeting"] remoteExec ["hint", _player];
 };
 
@@ -32,6 +59,7 @@ private _classes = _line get "classes";
 if (_classes isNotEqualTo [] && {!((toLower typeOf _player) in _classes)}) exitWith {
     private _refusal = _line get "refusal";
     if (_refusal isEqualTo "") then { _refusal = _informant get "refusal" };
+    [_movesRefuse] call _fnc_gesture;
     [_refusal] remoteExec ["hint", _player];
 };
 
@@ -74,6 +102,7 @@ if (_item isNotEqualTo "" && {_found isEqualTo ""}) exitWith {
         private _written = _line get "demand";
         if (_written isEqualTo "") then { _informant get "demand" } else { _written }
     };
+    [_movesRefuse] call _fnc_gesture;
     [_demand] remoteExec ["hint", _player];
 };
 
@@ -120,16 +149,7 @@ if (_item isNotEqualTo "" && {_line get "consume"}) then {
     };
 };
 
-// Face the buyer while the reply is up. A later reply replaces the token, so the earlier release leaves him looking.
-private _token = diag_tickTime;
-_unit setVariable ["RW_kc_watch", _token];
-[_unit, _player] remoteExec ["doWatch", _unit];
-[{
-    params ["_unit", "_token"];
-    if (!isNull _unit && {alive _unit} && {(_unit getVariable ["RW_kc_watch", -1]) isEqualTo _token}) then {
-        [_unit, objNull] remoteExec ["doWatch", _unit];
-    };
-}, [_unit, _token], 8] call CBA_fnc_waitAndExecute;
+[_movesTalk] call _fnc_gesture;
 
 private _reply = _line get "reply";
 private _audience = if (_tip isEqualTo []) then { [_player] } else { units group _player };

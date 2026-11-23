@@ -73,7 +73,10 @@ for "_i" from 0 to (_population - 1) do {
         ["dest", []],
         ["until", 0],
         ["panicUntil", 0],
-        ["posed", false]
+        ["posed", false],
+        ["talkUntil", 0],
+        ["talkHeld", false],
+        ["talkDir", -1]
     ];
 };
 

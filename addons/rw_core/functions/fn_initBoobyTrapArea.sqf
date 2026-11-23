@@ -31,7 +31,8 @@ RW_bt_listening = true;
     [_explosive, "disarmed"] call RW_fnc_btCount;
 }] call CBA_fnc_addEventHandler;
 
-// ACE medical replaces the punji's explosion with this event, so Killed never fires for those two pits.
+// ACE medical replaces the punji's explosion with this event, so the pit is never deleted by
+// going off and only this event counts it.
 ["ace_compat_sog_handlePunjiTrapDamage", {
     params ["_trap"];
     if (isNull _trap) exitWith {};

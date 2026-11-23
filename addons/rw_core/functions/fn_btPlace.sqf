@@ -47,29 +47,9 @@ while { count _positions < _count && {_tries > 0} } do {
     _tries = _tries - 1;
     private _pos = [_center, _inner, _outer, random 360, random 1] call RW_fnc_btPoint;
     if !([_pos] call _fnc_blocked) then {
-        if ([_pos, RW_bt_points, 2] call RW_fnc_btFit) then {
-            private _class = selectRandom _classes;
-            private _mine = createMine [_class, _pos, [], 0];
-            if (!isNull _mine) then {
-                _mine setPosATL _pos;
-                _mine setDir (random 360);
-                _mine setVariable ["RW_bt", [_owner, _detKey, _disKey]];
-                _mine addEventHandler ["Killed", {
-                    params ["_mine"];
-                    [_mine, "detonated"] call RW_fnc_btCount;
-                }];
-                // A mine removed while a player is defusing it was disarmed. Any other removal is the trap going off:
-                // a trip flare deletes itself as it launches, and a killed mine is already counted above.
-                _mine addEventHandler ["Deleted", {
-                    params ["_mine"];
-                    private _kind = ["detonated", "disarmed"] select (_mine getVariable ["RW_bt_defusing", false]);
-                    [_mine, _kind] call RW_fnc_btCount;
-                }];
-
-                RW_bt_points pushBack _pos;
-                _positions pushBack _pos;
-            };
-        };
+        private _class = selectRandom _classes;
+        private _mine = [_class, _pos, random 360, _owner, _detKey, _disKey] call RW_fnc_btMine;
+        if (!isNull _mine) then { _positions pushBack _pos };
     };
 };
 

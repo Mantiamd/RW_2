@@ -132,7 +132,7 @@ class CfgPatches {
     class rw_core {
         name = "RW Core";
         author = "RW";
-        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
+        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
         requiredAddons[] = {"A3_Modules_F", "cba_main", "ace_main", "ace_captives", "ace_common", "ace_interact_menu", "ace_arsenal", "ace_spectator", "ace_field_rations", "ace_fastroping", "ace_medical", "ace_explosives", "loadorder_f_vietnam", "uns_main", "hssn_qtvn_nlf65", "hssn_qtvn_nlf68", "hssn_qtvn_pavn65", "hssn_qtvn_pavn68", "hssn_qtvn_civs"};
@@ -197,6 +197,21 @@ class CfgFunctions {
             class ppRequest {};
             class ppWipe {};
         };
+        class EmplacedMunitions {
+            file = "\rw_core\functions";
+            class moduleEmplacedMunitions {};
+            class initEmplacedMunitions { postInit = 1; };
+            class emParseSettings {};
+            class emTrack {};
+            class emDetonator {};
+            class emScan {};
+            class emRestore {};
+            class emReport {};
+            class emCapture {};
+            class emRequest {};
+            class emLink {};
+            class emConnectable {};
+        };
         class AITweaks {
             file = "\rw_core\functions";
             class moduleAITweaks {};
@@ -223,6 +238,15 @@ class CfgFunctions {
             class aaKilled {};
             class aaReport {};
             class aaDebugDraw {};
+        };
+        class IgnoreAircraft {
+            file = "\rw_core\functions";
+            class moduleIgnoreAircraft {};
+            class iaParseSettings {};
+            class iaIgnorable {};
+            class iaExempt {};
+            class iaGroup {};
+            class iaTick {};
         };
         class EldestSon {
             file = "\rw_core\functions";
@@ -595,6 +619,10 @@ class CfgFunctions {
             class btCreate {};
             class btTick {};
             class btPlace {};
+            class btMine {};
+            class btClasses {};
+            class btSplit {};
+            class btComposition {};
             class btCount {};
             class btReport {};
             class btSiteSettings {};
@@ -834,8 +862,10 @@ class CfgFunctions {
             class moduleWeather {};
             class wxParseSettings {};
             class wxPreset {};
-            class wxHour {};
+            class wxClock {};
+            class wxDate {};
             class wxApply {};
+            class wxReport {};
             class wxRequest {};
             class wxMenu {};
         };
@@ -1135,6 +1165,31 @@ class CfgVehicles {
     };
 #undef RW_MODULE
 
+#define RW_MODULE RW_Core_EmplacedMunitions
+    class RW_Core_EmplacedMunitions: Module_F {
+        scope = 2;
+        displayName = "Emplaced Munitions";
+        category = "RW_Core";
+        function = "RW_fnc_moduleEmplacedMunitions";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_BOOL(Debug,Debug,"Log restores links and the export count to the server RPT and draw each munition as a debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Place one per mission. Mines and claymores that players placed through ACE are still in place and armed next session. Each claymore is linked again to the clacker of the player who placed it once that player is back with a matching detonator. A claymore whose owner is not there stays armed and unlinked and any player with a matching detonator can link it with the Connect emplaced explosive self-action. Timers and RW booby traps are not kept. If rw_import.txt has an emplacedMunitions settings section it replaces the Eden values. The munitions are reported under the ID emplaced.";
+        };
+    };
+#undef RW_MODULE
+
 #define RW_MODULE RW_Core_AITweaks
     class RW_Core_AITweaks: Module_F {
         scope = 2;
@@ -1241,6 +1296,41 @@ class CfgVehicles {
 
         class ModuleDescription: ModuleDescription {
             description = "Place one per mission. AI crews of the whitelisted static guns hear helicopters and propeller planes coming and turn toward the sound, fire blind through canopy with lead, and fire aimed bursts at aircraft too far for the normal AI. Once the normal AI is willing to fight it takes over. Works on editor-placed and spawned guns whose crews stay on the server. Reports in the export the aircraft heard and the aircraft shot down. If rw_import.txt has a smarterAA settings section, it replaces all of these values.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_IgnoreAircraft
+    class RW_Core_IgnoreAircraft: Module_F {
+        scope = 2;
+        displayName = "Ignore Aircraft";
+        category = "RW_Core";
+        function = "RW_fnc_moduleIgnoreAircraft";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_SIDE(Side,Side,"AI groups of this side ignore hostile aircraft that are high or fast.","""east""")
+            RW_A_STR(ExemptClassnames,Exempt classnames,"Unit or vehicle classnames. A group with one of these units or with a unit in one of these vehicles is left alone and fights aircraft as normal. Use it for anti-aircraft crews. Crews of Smarter AA guns are always left alone. Separate with commas or new lines.","""O_hssn_pavn65_gunner_dshkm""")
+            RW_A_BOOL(Debug,Debug,"Log each aircraft that becomes ignored or a target again to the server RPT and draw each hostile aircraft as a debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingAircraft,Aircraft)
+            RW_A_NUM(IgnoreHeight,Ignore height,"Meters above the ground. A hostile aircraft higher than this is ignored. Minimum 1.",30)
+            RW_A_NUM(IgnoreSpeed,Ignore speed,"Kilometers per hour. A hostile aircraft faster than this is ignored at any height. 0 turns the speed rule off. An aircraft below both limits is a normal target so a landing helicopter can be shot at.",60)
+            RW_A_STR(AircraftClassnames,Always ignored aircraft,"Aircraft classnames that are ignored at any height and speed. Child classes are included. Separate with commas or new lines.","""""")
+
+            RW_HEADING(HeadingBehavior,Behavior)
+            RW_A_BOOL(RestoreBehaviour,Stay on task,"A group that is in combat mode only because of ignored aircraft is put back to the behaviour it had before and carries on with its waypoints. A group that knows about any other enemy keeps fighting.",true)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Place one per mission. AI groups of the chosen side ignore hostile aircraft that are above the height limit or faster than the speed limit, so they do not shoot at them, and they stay on their waypoints. An aircraft that is low and slow, such as a landing helicopter, is a normal target. Groups with an exempt classname and crews of Smarter AA guns are not touched. Works on editor-placed and spawned groups that stay on the server. If rw_import.txt has an ignoreAircraft settings section, it replaces all of these values.";
         };
     };
 #undef RW_MODULE
@@ -1369,7 +1459,7 @@ class CfgVehicles {
 #define RW_MODULE RW_Core_Weather
     class RW_Core_Weather: Module_F {
         scope = 2;
-        displayName = "Weather Control";
+        displayName = "Time, Date & Weather";
         category = "RW_Core";
         function = "RW_fnc_moduleWeather";
         functionPriority = 2;
@@ -1396,31 +1486,17 @@ class CfgVehicles {
                 };
             };
             RW_A_NUM(TransitionTime,Transition time,"Seconds for the weather to change. 0 applies it at once.",30)
-            class DefaultTime: Combo {
-                property = RW_PROP(DefaultTime);
-                displayName = "Default time";
-                tooltip = "Clock applied with the default weather. No change leaves the mission time alone.";
-                typeName = "STRING";
-                defaultValue = """none""";
-                class Values {
-                    class None { name = "No change"; value = "none"; };
-                    class Dawn { name = "Dawn 05:00"; value = "dawn"; };
-                    class Morning { name = "Morning 08:00"; value = "morning"; };
-                    class Noon { name = "Noon 12:00"; value = "noon"; };
-                    class Afternoon { name = "Afternoon 15:00"; value = "afternoon"; };
-                    class Dusk { name = "Dusk 19:00"; value = "dusk"; };
-                    class Night { name = "Night 22:00"; value = "night"; };
-                    class Midnight { name = "Midnight 00:00"; value = "midnight"; };
-                };
-            };
+            RW_HEADING(HeadingClock,Date and time)
+            RW_A_STR(DefaultDate,Default date,"Calendar date applied a few seconds after mission start. Write it as YYYY-MM-DD (for example 1968-01-31). Leave empty or 'none' to keep the mission date.","""none""")
+            RW_A_STR(DefaultTime,Default time,"Clock applied with the default weather. A 24-hour clock written HH:MM (for example 05:30) or a preset: dawn 05:00 / morning 08:00 / noon 12:00 / afternoon 15:00 / dusk 19:00 / night 22:00 / midnight 00:00. Leave empty or 'none' to keep the mission time.","""none""")
             RW_A_BOOL(EnableTimeControl,Time control,"Adds time of day choices to the synced objects.",true)
             RW_A_BOOL(AdminOnly,Admin only,"Only a logged-in admin may change the weather from the synced objects.",true)
-            RW_A_BOOL(Debug,Debug,"Log weather and time changes to the server RPT.",false)
+            RW_A_BOOL(Debug,Debug,"Log weather and clock changes to the server RPT.",false)
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "Sets the mission weather and optionally the time of day. Sync objects to this module to give them an ACE menu that changes the weather. Place one. If rw_import.txt has a weather settings section it replaces these values. The synced objects stay an Eden concern.";
+            description = "Sets the mission weather and optionally the calendar date and time of day. Sync objects to this module to give them an ACE menu that changes the weather. Place one. If rw_import.txt has a weather settings section it replaces these values. The export reports the date, time and weather under the ID 'weather' so the backend can carry them into the next cycle. The synced objects stay an Eden concern.";
         };
     };
 #undef RW_MODULE
@@ -4050,7 +4126,7 @@ class RW_sb_Harness: ThingX {
             class CrashType: Combo {
                 property = RW_PROP(CrashType);
                 displayName = "Crash type";
-                tooltip = "The aircraft that went down. It decides the wreck, the pilot class and whether an ejector seat falls. Helicopter crews do not eject.";
+                tooltip = "The aircraft that went down. It decides the wreck, the pilot class and whether an ejector seat or an empty parachute falls. Helicopter crews do not bail out. The C-1A needs the Unsung mod for its wreck.";
                 typeName = "STRING";
                 defaultValue = """f4""";
                 class Values {
@@ -4058,6 +4134,8 @@ class RW_sb_Harness: ThingX {
                     class F4 { name = "F-4 Phantom"; value = "f4"; };
                     class A1 { name = "A-1 Skyraider"; value = "a1"; };
                     class UH1 { name = "UH-1 Slick"; value = "uh1"; };
+                    class UH1B { name = "UH-1 Slick (B)"; value = "uh1b"; };
+                    class C1A { name = "C-1A Trader"; value = "c1a"; };
                 };
             };
             class Composition: Edit {
@@ -4070,7 +4148,7 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_NUM(ClearRadius,Clear radius,"Meters around the module where trees and bushes and rocks and walls are hidden when the site spawns. Buildings are kept. 0 clears nothing.",30)
             RW_A_BOOL(DisableSimulation,Freeze wreck,"Disable simulation on every composition object. Saves performance.",true)
-            RW_A_NUM(SeatMinDistance,Seat minimum distance,"Meters from the module. The ejector seat falls under a parachute and lands in a random direction between the minimum and maximum distance.",100)
+            RW_A_NUM(SeatMinDistance,Seat minimum distance,"Meters from the module. The ejector seat or empty parachute falls and lands in a random direction between the minimum and maximum distance.",100)
             RW_A_NUM(SeatMaxDistance,Seat maximum distance,"Meters from the module.",300)
 
             RW_HEADING(HeadingPilot,Pilot)
@@ -4107,7 +4185,7 @@ class RW_sb_Harness: ThingX {
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "Objective. Spawns an aircraft crash site at this module. For jets an empty ejector seat falls under a parachute 100 to 300 meters away and the pilot lies 50 to 100 meters from where it lands; a helicopter pilot lies 50 to 100 meters from the wreck. The pilot has no headgear, facewear, backpack or weapons and one purple smoke, which he throws 45 minutes after he spawns if still free. He never fights and crawls away from enemy AI that come near. The wreck burns with the vanilla fire and smoke modules, and the fire hurts the wreck and anyone standing in it. Sentries and a patrol may guard the wreck and an outer patrol walks 200 to 400 meters out. Smell hints are off unless turned on. Players handcuff the pilot with ACE and bring him alive to a Home Base. The objective is skipped when the mission has no Home Base. Reports in the export whether the pilot was rescued or killed, by whom and when, and the defenders' detections, losses and kills. A pilot rescued or killed in an earlier cycle does not return. Objectives can also be created from rw_import.txt with brightlight instructions.";
+            description = "Objective. Spawns an aircraft crash site at this module. For jets an empty ejector seat falls under a parachute 100 to 300 meters away and the pilot lies 50 to 100 meters from where it lands; for the C-1A, which has no ejection seats, an empty parachute falls the same way; a helicopter pilot lies 50 to 100 meters from the wreck. The pilot has no headgear, facewear, backpack or weapons and one purple smoke, which he throws 45 minutes after he spawns if still free. He never fights and crawls away from enemy AI that come near. The wreck burns with the vanilla fire and smoke modules, and the fire hurts the wreck and anyone standing in it. Sentries and a patrol may guard the wreck and an outer patrol walks 200 to 400 meters out. Smell hints are off unless turned on. Players handcuff the pilot with ACE and bring him alive to a Home Base. The objective is skipped when the mission has no Home Base. Reports in the export whether the pilot was rescued or killed, by whom and when, and the defenders' detections, losses and kills. A pilot rescued or killed in an earlier cycle does not return. Objectives can also be created from rw_import.txt with brightlight instructions.";
         };
     };
 #undef RW_MODULE
@@ -4209,7 +4287,7 @@ class RW_sb_Harness: ThingX {
                 property = RW_PROP(Composition);
                 control = "EditMulti5";
                 displayName = "Composition";
-                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. The HVT is placed in a building position of the composition, or beside the module when it has none.";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. The HVT is placed in a building position of the composition, or beside the module when it has none. A punji toe-popper or tripwire classname in this list is planted only on a dry hole.";
                 typeName = "STRING";
                 defaultValue = """""";
             };
@@ -4247,7 +4325,7 @@ class RW_sb_Harness: ThingX {
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "Objective. Spawns a site at this module holding a High Value Target guarded by sentries and patrols, plus optional decoy sites without the HVT. One defender can walk between the buildings. It can also hide bad civis at the real site and at every decoy. Players nearing any site may smell it first. With Booby traps on the real site and every decoy also lay a ring of traps just outside the cleared ground and the detonations and disarms count on this objective. Players restrain the HVT with ACE and bring it alive and handcuffed to a Home Base. The objective is skipped when the mission has no Home Base. Reports in the export whether it was captured or killed, by whom and when, and the defenders' detections, losses and kills. An HVT captured or killed in an earlier cycle does not return. Objectives can also be created from rw_import.txt with hvt instructions.";
+            description = "Objective. Spawns a site at this module holding a High Value Target guarded by sentries and patrols, plus optional decoy sites without the HVT. One defender can walk between the buildings. It can also hide bad civis at the real site and at every decoy. Players nearing any site may smell it first. With Booby traps on the real site and every decoy also lay a ring of traps just outside the cleared ground and the detonations and disarms count on this objective. A punji toe-popper or tripwire classname inside the composition is planted only on a dry hole and counts the same way. Players restrain the HVT with ACE and bring it alive and handcuffed to a Home Base. The objective is skipped when the mission has no Home Base. Reports in the export whether it was captured or killed, by whom and when, and the defenders' detections, losses and kills. An HVT captured or killed in an earlier cycle does not return. Objectives can also be created from rw_import.txt with hvt instructions.";
         };
     };
 #undef RW_MODULE
@@ -4285,7 +4363,7 @@ class RW_sb_Harness: ThingX {
                 property = RW_PROP(Composition);
                 control = "EditMulti5";
                 displayName = "Composition";
-                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Prisoners are placed in building positions of the composition, or beside the module when it has too few.";
+                tooltip = "Paste composition data: BIS_fnc_objectsGrabber output, or a list of [classname, [x, y, z], direction] entries. Offsets are meters from the module with the site facing north; z is height above ground. The site turns with the module. Prisoners are placed in building positions of the composition, or beside the module when it has too few. A punji toe-popper or tripwire classname in this list is planted only on a dry hole.";
                 typeName = "STRING";
                 defaultValue = """""";
             };
@@ -4323,7 +4401,7 @@ class RW_sb_Harness: ThingX {
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "Objective. Spawns a site at this module holding one or more restrained prisoners guarded by sentries and patrols, plus optional decoy sites without prisoners. One defender can walk between the buildings. It can also hide bad civis at the real site and at every decoy. Players nearing any site may smell it first. With Booby traps on the real site and every decoy also lay a ring of traps just outside the cleared ground and the detonations and disarms count on this objective. Players bring the prisoners alive and still handcuffed to a Home Base. The rescue completes once every surviving prisoner is there and fails if all of them die. The objective is skipped when the mission has no Home Base. Reports in the export each prisoner's state, who extracted or killed them, and the defenders' detections, losses and kills. Prisoners extracted or killed in an earlier cycle do not return. Objectives can also be created from rw_import.txt with pow instructions.";
+            description = "Objective. Spawns a site at this module holding one or more restrained prisoners guarded by sentries and patrols, plus optional decoy sites without prisoners. One defender can walk between the buildings. It can also hide bad civis at the real site and at every decoy. Players nearing any site may smell it first. With Booby traps on the real site and every decoy also lay a ring of traps just outside the cleared ground and the detonations and disarms count on this objective. A punji toe-popper or tripwire classname inside the composition is planted only on a dry hole and counts the same way. Players bring the prisoners alive and still handcuffed to a Home Base. The rescue completes once every surviving prisoner is there and fails if all of them die. The objective is skipped when the mission has no Home Base. Reports in the export each prisoner's state, who extracted or killed them, and the defenders' detections, losses and kills. Prisoners extracted or killed in an earlier cycle do not return. Objectives can also be created from rw_import.txt with pow instructions.";
         };
     };
 #undef RW_MODULE

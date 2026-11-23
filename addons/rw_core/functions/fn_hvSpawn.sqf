@@ -19,6 +19,8 @@ if (!isServer) exitWith { grpNull };
 private _id = _objective get "id";
 private _over = (_objective get "status") in ["captured", "failed"];
 
+// Trap classnames in the composition arm only on a live dry hole. The real site and a finished site spawn the huts without them.
+_entries = [_entries, _pos, _dir, _objective, format ["HVT '%1'", _id], !_isHvtSite && {!_over}] call RW_fnc_btComposition;
 private _objects = [_entries, _pos, _dir, _settings] call RW_fnc_objectiveSite;
 
 private _groups = [];

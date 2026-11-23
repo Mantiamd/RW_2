@@ -19,6 +19,10 @@ if (!isServer) exitWith {};
     _resident set ["mat", objNull];
     _resident set ["state", ""];
     _resident set ["posed", false];
+    // A reply pause must not freeze the man the village spawns the next time a player comes near.
+    _resident set ["talkUntil", 0];
+    _resident set ["talkHeld", false];
+    _resident set ["talkDir", -1];
 } forEach ((_village get "residents") select { !(_x get "dead") });
 
 // deleteGroupWhenEmpty removes the group on its own once the last unit is gone.

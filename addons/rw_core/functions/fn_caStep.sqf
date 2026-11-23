@@ -10,6 +10,10 @@
       dwell  - a wanderer standing about until "until"
       panic  - gunfire went off nearby: he goes home and stays until "panicUntil"
 
+    A reply sets "talkUntil". Until that time the step does nothing, so the gesture is not replaced by a job pose
+    or a new walk. When it passes, a man who was stopped for the reply gets movement back, and a posed man is
+    turned back to the direction the reply saved.
+
     _sun is [sunrise, sunset], worked out once per tick.
 */
 params [
@@ -56,6 +60,25 @@ private _fnc_arrived = {
     if ((_unit distance2D _dest) < 5) exitWith { true };
     if (unitReady _unit) then { _unit doMove _dest };
     false
+};
+
+// The reply owns him until talkUntil. The pass after that puts back what the reply took: movement, or his working direction.
+private _talkUntil = _resident getOrDefault ["talkUntil", 0];
+if (time < _talkUntil) exitWith {};
+if (_talkUntil > 0) then {
+    _resident set ["talkUntil", 0];
+    if (_resident getOrDefault ["talkHeld", false]) then {
+        // Cleared here, before movement returns, so the gesture cannot cancel the walk the rest of this step starts.
+        [_unit, ""] remoteExec ["switchMove", 0];
+        _unit enableAI "MOVE";
+        _resident set ["talkHeld", false];
+    } else {
+        if (_resident get "posed") then {
+            private _dir = _resident getOrDefault ["talkDir", -1];
+            if (_dir >= 0) then { _unit setDir _dir };
+        };
+    };
+    _resident set ["talkDir", -1];
 };
 
 if (_state == "sleep") exitWith {

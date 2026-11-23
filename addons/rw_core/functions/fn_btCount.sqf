@@ -1,6 +1,6 @@
 /*
-    Counts one trap as detonated or disarmed and reports the owner. The first call wins, so a mine that is killed
-    and then deleted is not counted twice. A trap that is still in the world is deleted, so a punji cannot go off
+    Counts one trap as detonated or disarmed and reports the owner. The first call wins, so a trap reported by an
+    event and then deleted is not counted twice. A trap that is still in the world is deleted, so a punji cannot go off
     again and a disarmed mine is not left armed. Server only; a client call is forwarded here.
 */
 params [["_mine", objNull, [objNull]], ["_kind", "detonated", [""]]];

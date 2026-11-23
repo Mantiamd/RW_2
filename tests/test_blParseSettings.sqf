@@ -26,7 +26,14 @@ _s = [["pilotClass", ""]] call _fnc_parse;
 ["an empty pilot class uses the crash type", (_s getOrDefault ["pilot", createHashMap]) getOrDefault ["class", ""], "vn_b_men_jetpilot_01"] call RW_test_fnc_check;
 
 _s = [["crashType", "uh1"]] call _fnc_parse;
-["the UH-1 has no seat and an aircrew pilot", [_s getOrDefault ["seatClass", "missing"], (_s getOrDefault ["pilot", createHashMap]) getOrDefault ["class", ""]], ["", "vn_b_men_aircrew_05"]] call RW_test_fnc_check;
+["the UH-1 drops nothing and has an aircrew pilot", [_s getOrDefault ["drop", "missing"], _s getOrDefault ["seatClass", "missing"], (_s getOrDefault ["pilot", createHashMap]) getOrDefault ["class", ""]], ["", "", "vn_b_men_aircrew_05"]] call RW_test_fnc_check;
+
+_s = [["crashType", "uh1b"]] call _fnc_parse;
+["the second UH-1 drops nothing and uses its own wreck", [_s getOrDefault ["drop", "missing"], count (_s getOrDefault ["composition", []]) > 6], ["", true]] call RW_test_fnc_check;
+
+_s = [["crashType", "c1a"], ["pilotClass", ""]] call _fnc_parse;
+["the C-1A drops a parachute without a seat and has an aircrew pilot", [_s getOrDefault ["drop", "missing"], _s getOrDefault ["seatClass", "missing"], (_s getOrDefault ["pilot", createHashMap]) getOrDefault ["class", ""]], ["chute", "", "vn_b_men_aircrew_05"]] call RW_test_fnc_check;
+call RW_test_fnc_takeWarnings;
 
 _s = [["crashType", "A1"]] call _fnc_parse;
 ["the crash type ignores case", _s getOrDefault ["crashType", ""], "a1"] call RW_test_fnc_check;

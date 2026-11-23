@@ -9,6 +9,10 @@
 
     The export counts a conversation, a refusal and what was told once per resident and player, so asking five times
     is one conversation.
+
+    Each reply also turns him toward the player and plays one unarmed gesture. The village tick would put a working
+    man back into his pose, or send a walking man on, so the reply pauses that tick for the same 8 seconds. The tick
+    resumes the day he already had: a pose is put back, and a man who was walking has movement turned back on.
 */
 if (!isServer) exitWith {};
 
@@ -99,10 +103,34 @@ if !(_uid in _talkedTo) then {
     [_village] call RW_fnc_caReport;
 };
 
-// He faces the player while the reply is up. A later reply replaces the token, so the earlier release leaves him looking.
+// One-shots, chosen from what he actually said. A refusal waves the player off. A direction is told with the hands.
+private _moves = ["Acts_CivilListening_1", "Acts_Ambient_Huh", "Acts_Ambient_Disagreeing"];
+if (_topic == "refuse") then {
+    _moves = ["Acts_Ambient_Dismissing", "Acts_Ambient_Defensive"];
+};
+if (_topic in ["objective", "opfor"]) then {
+    _moves = ["Acts_CivilTalking_1", "Acts_CivilTalking_2", "Acts_Ambient_Agreeing", "Acts_Ambient_Approximate"];
+};
+
+// The first reply of a pause remembers how he stood, so a job pose can be given its direction back afterwards.
+// A second reply only extends the pause, or it would save the direction he is now facing the player.
+if ((_resident getOrDefault ["talkUntil", 0]) <= time) then {
+    _resident set ["talkDir", getDir _unit];
+    if !(_resident get "posed") then {
+        _unit disableAI "MOVE";
+        _resident set ["talkHeld", true];
+    };
+};
+_resident set ["talkUntil", time + 8];
+doStop _unit;
+_unit setDir (_unit getDir _player);
+
+// No JIP id, so a player who joins later does not replay a gesture that has finished. The tick clears it when the
+// pause ends. Clearing it on this timer can land on the same frame the tick sends him walking, and cancel that step.
 private _token = diag_tickTime;
 _unit setVariable ["RW_ca_watch", _token];
 [_unit, _player] remoteExec ["doWatch", _unit];
+[_unit, selectRandom _moves] remoteExec ["playMoveNow", 0];
 [{
     params ["_unit", "_token"];
     if (!isNull _unit && {alive _unit} && {(_unit getVariable ["RW_ca_watch", -1]) isEqualTo _token}) then {

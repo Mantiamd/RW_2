@@ -937,7 +937,8 @@
       ["transitionTime", 30],
       ["adminOnly", true],
       ["enableTimeControl", true],
-      ["defaultTime", "morning"]
+      ["defaultDate", "1968-01-31"],
+      ["defaultTime", "05:30"]
     ]],
     ["sideChat", [
       ["debug", true],
@@ -959,6 +960,15 @@
       ["fireHelos", true],
       ["firePlanes", true]
     ]],
+    ["ignoreAircraft", [
+      ["debug", true],
+      ["side", "east"],
+      ["exemptClassnames", ["O_hssn_pavn65_gunner_dshkm"]],
+      ["ignoreHeight", 30],
+      ["ignoreSpeed", 60],
+      ["aircraftClassnames", []],
+      ["restoreBehaviour", true]
+    ]],
     ["eldestSon", [
       ["debug", true],
       ["side", "east"],
@@ -977,6 +987,10 @@
     ["playerPersistence", [
       ["debug", true],
       ["players", []]
+    ]],
+    ["emplacedMunitions", [
+      ["debug", true],
+      ["munitions", []]
     ]]
   ]]
 ]
