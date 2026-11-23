@@ -45,6 +45,7 @@ class CfgFunctions {
             class tools {};
             class menu {};
             class diary {};
+            class autorun {};
         };
     };
 };

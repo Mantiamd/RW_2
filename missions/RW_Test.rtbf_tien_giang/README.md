@@ -50,6 +50,26 @@ module in Eden to test without it.
 
 Everything is logged to the RPT with the prefix `RWT`. `tools\rpt.ps1` summarizes it.
 
+## Unattended run
+
+`powershell -ExecutionPolicy Bypass -File tools\test-run.ps1` tests without anyone at the keyboard (about 25 minutes).
+Close the Arma 3 Launcher first and keep Steam running. It rebuilds the mod, then starts Arma with the mods of the
+`RW2_testing` launcher preset (`-Preset` picks another) straight into this mission through Arma's `-autotest` option.
+While `rwt\autorun.txt` exists, the mission then runs `RWT_fnc_autorun` on its own:
+
+- the health check;
+- the smoke test;
+- a tour that puts the player on each spawned site for 25 seconds, so the systems actually spawn, and logs the RW
+  warnings raised there.
+
+It ends the mission when done. The runner creates the flag file and always removes it, so a normal start never runs
+this. It also closes Arma when the run finishes or stalls, and prints the `tools\rpt.ps1` summary. It exits 0 when the
+run finished with no script errors. A tour PASS means no warning was raised. It does not mean the system behaved
+correctly: systems that need combat or player actions, such as Mounted QRF, Reinforcements and Soil Sample, are not
+exercised.
+
+`python tools\static_check.py` runs the checks that need no game in a few seconds.
+
 ## Files
 
 | File | Purpose |
