@@ -19,6 +19,9 @@ param(
     [string]$DirectivesFile = "",
     [string]$RunId = "",
     [switch]$NoBuild,
+    # Build the run folder and the mission copy, print the run folder, and stop: no Arma, no preset, no build. For a
+    # dedicated server, which gets the copy by other means (see tools\TEST_HARNESS.md section 9).
+    [switch]$PrepareOnly,
     [string]$Preset = "RW2_testing",
     [string]$ProfilesDir = "",
     [string]$ProfileName = "",
@@ -66,13 +69,15 @@ try {
         if (-not (Test-Path -LiteralPath $ImportFile)) { throw "Import file not found: $ImportFile" }
         if ($DirectivesFile -and -not (Test-Path -LiteralPath $DirectivesFile)) { throw "Directives file not found: $DirectivesFile" }
     } elseif ($ImportFile -or $DirectivesFile) { throw "-ImportFile and -DirectivesFile need -Mode import." }
-    if (Get-Process arma3_x64 -ErrorAction SilentlyContinue) { throw "Arma 3 is already running. Close it first." }
-    if (Get-Process arma3launcher -ErrorAction SilentlyContinue) {
-        throw "The Arma 3 Launcher is open. Close it, because it can lock the build folder and interfere with the start."
+    if (-not $PrepareOnly) {
+        if (Get-Process arma3_x64 -ErrorAction SilentlyContinue) { throw "Arma 3 is already running. Close it first." }
+        if (Get-Process arma3launcher -ErrorAction SilentlyContinue) {
+            throw "The Arma 3 Launcher is open. Close it, because it can lock the build folder and interfere with the start."
+        }
+        $armaKey = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Bohemia Interactive\arma 3' -ErrorAction SilentlyContinue
+        if (-not $armaKey -or -not $armaKey.main) { throw "Arma 3 install not found in the registry. Start Arma 3 once from Steam." }
+        $arma = $armaKey.main
     }
-    $armaKey = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Bohemia Interactive\arma 3' -ErrorAction SilentlyContinue
-    if (-not $armaKey -or -not $armaKey.main) { throw "Arma 3 install not found in the registry. Start Arma 3 once from Steam." }
-    $arma = $armaKey.main
 
     # ---- Run copy of RW_Test. The flag file tells the mission which mode to run.
     $mission = Join-Path $runFolder (Split-Path $template -Leaf)
@@ -99,6 +104,12 @@ try {
         $count = ([regex]::Matches($importText, '\[\s*"id"\s*,')).Count
     }
     [IO.File]::WriteAllText((Join-Path $mission "rwt\autorun.txt"), $Mode, $utf8)
+    # Logged as "RWT RUN ID <id>" before "RWT AUTO start", so one run can be cut out of a shared server RPT.
+    [IO.File]::WriteAllText((Join-Path $mission "rwt\runid.txt"), $RunId, $utf8)
+    if ($PrepareOnly) {
+        Write-Host "Prepared $mission"
+        Finish 0 "prepared"
+    }
     if ($TimeoutMin -le 0) { $TimeoutMin = if ($Mode -eq "import") { 10 + [math]::Ceiling(0.5 * $count) } else { 45 } }
 
     if ($ProfilesDir -eq "") {

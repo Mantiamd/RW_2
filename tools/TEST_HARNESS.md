@@ -176,6 +176,53 @@ Scripted outcomes test the export and the next-day carry-over, not whether the i
 About 3 minutes to start, then 25 seconds per instruction visited, plus about 3 seconds per destroy, kill or complete
 directive and 25 seconds per contact. A 9-instruction import takes about 7 minutes.
 
+## 9. Dedicated server
+
+The same import run can be played on a dedicated server, such as the user's rented one. **Run it only when the user
+asks for a dedicated-server test.** The single-player run in sections 1 to 5 stays the default, and nothing here
+changes it.
+
+### Preparing the mission
+
+```
+powershell -ExecutionPolicy Bypass -File "<RW_2>\tools\test-run.ps1" -Mode import -PrepareOnly -ImportFile <path>
+    [-DirectivesFile <path>] [-RunId <id>]
+```
+
+`-PrepareOnly` does steps 1 to 4 of section 2 (the run folder, the mission copy with the import, directives, campaign ID
+and flag) and also writes the RunId to `rwt\runid.txt` in the copy. It then prints `RWT RUN FOLDER <path>` and exits
+0, or 4 on a setup error. It doesn't look for Arma, the launcher or a preset, and it never builds. `results.json` holds
+`outcome: "prepared"`.
+
+The mission copy is `<run folder>\RW_Test.rtbf_tien_giang\`. Upload it to the server's `mpmissions` unpacked, under
+any name ending in `.rtbf_tien_giang`, and load it (for example with RCon `#mission <name>`). It is a co-op mission
+with four playable BLUFOR slots.
+
+The server plays the mission with **its own** copy of the RW_2 mod. `-PrepareOnly` doesn't build or upload the mod, so
+the server's RW_2 has to match the code under test.
+
+### What happens on the server
+
+- The run starts from `initServer.sqf` on the server, like in single player, and every line goes to the server's RPT.
+- `RWT RUN ID <runId>` is logged just before `RWT AUTO start`. A server RPT holds many runs and other mods' lines, so
+  take everything from that line onwards.
+- The test player is the first living BLUFOR player to connect. The run logs
+  `RWT IMPORT WAITING for a BLUFOR player to connect (up to 600 s)`, then
+  `RWT IMPORT TESTPLAYER <name> (<group callsign>)`. If nobody joins within 600 seconds, it logs
+  `RWT IMPORT ERROR _import - : no player connected` and goes straight to the summary, the export and `RWT AUTO done`.
+- **Someone has to be connected in a BLUFOR slot.** Many RW systems react only to real players, so an AI stand-in
+  would leave them silent. The test player is moved to each site, can't be hurt, and is revealed to OPFOR by
+  `contact`, so they shouldn't be playing during the run. `completedBy` and `photoTakenBy` are their group's callsign.
+- The visits, directives, warning attribution, `RWT IMPORT` and `RWT DIRECTIVE` lines and the export lines are the
+  same as in sections 3 and 6. The export is built from the server's own results.
+- After `RWT AUTO done`, the mission ends for everyone (`BIS_fnc_endMissionServer`) and the server goes back to its
+  mission list.
+- Nothing writes `results.json` or `rw_export.txt` on the server. Whoever reads the RPT builds them from the lines, in
+  the same way as `test-run.ps1` does.
+
+Timing is the same as in single player, plus the time the server takes to load the mission and the wait for the test
+player.
+
 ## 8. What a run shows without directives
 
 - Mounted QRF and Reinforcements need contact, so without a `contact` directive they only show that they loaded.

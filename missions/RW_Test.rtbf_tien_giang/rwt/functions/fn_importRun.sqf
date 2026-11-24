@@ -1,24 +1,52 @@
 /*
-    Server, single player only: unattended IMPORT-mode run for the E2E harness (see TEST_HARNESS.md).
-    Started by initServer.sqf when rwt\autorun.txt exists and starts with "import". The runner writes that flag into
-    its run copy of this mission, never into RW_2.
+    Server: unattended IMPORT-mode run for the E2E harness (see TEST_HARNESS.md). Runs in single player, or on a
+    dedicated server. Started by initServer.sqf when rwt\autorun.txt exists and starts with "import". The runner writes
+    that flag into its run copy of this mission, never into RW_2.
 
     Waits for Campaign Core to finish loading rw_import.txt, visits each instruction's grid (standing next to it, not
     on it), attributes the RW warnings raised to instruction ids, writes the export to the RPT in chunks, then ends
     the mission. Every line is "RWT IMPORT ...", "RWT EXPORT ..." or "RWT AUTO ..." written with diag_log text.
+
+    The test player is the one who gets moved around: the local player in single player, else the first BLUFOR player
+    to connect (RW systems react to real players, so an AI stand-in would leave many of them silent).
 */
-if (!isServer || {!hasInterface} || {isMultiplayer}) exitWith {
-    diag_log text "RWT IMPORT ERROR _import - : the unattended run needs single player.";
-    diag_log text "RWT AUTO done at 0 s";
-};
+if (!isServer) exitWith {};
 
 private _visit = 25;
 private _log = { diag_log text _this };
+// A server RPT holds many runs, so the runner's run id marks where this one starts.
+if (fileExists "rwt\runid.txt") then {
+    // Spaces, tabs and line ends stripped.
+    format ["RWT RUN ID %1", ((loadFile "rwt\runid.txt") splitString (toString [32, 9, 10, 13])) joinString ""] call _log;
+};
 format ["RWT AUTO start at %1 s", round time] call _log;
 
-player allowDamage false;
-player setVariable ["RWT_god", true, true];
-player setVariable ["ace_medical_allowDamage", false, true];
+private _tp = objNull;
+if (hasInterface && {!isMultiplayer}) then {
+    _tp = player;
+} else {
+    "RWT IMPORT WAITING for a BLUFOR player to connect (up to 600 s)" call _log;
+    private _until = time + 600;
+    waitUntil {
+        sleep 2;
+        private _ready = allPlayers select { alive _x && {side group _x == west} && {!(_x isKindOf "HeadlessClient_F")} };
+        if (_ready isNotEqualTo []) then { _tp = _ready select 0 };
+        !isNull _tp || {time > _until}
+    };
+    if (!isNull _tp) then { format ["RWT IMPORT TESTPLAYER %1 (%2)", name _tp, groupId group _tp] call _log };
+};
+private _noPlayer = isNull _tp;
+if (!_noPlayer) then {
+    // allowDamage and moveOut need the unit to be local, which a connected player is only on their own machine.
+    [_tp, false] remoteExec ["allowDamage", _tp];
+    _tp setVariable ["RWT_god", true, true];
+    _tp setVariable ["ace_medical_allowDamage", false, true];
+};
+private _fnc_moveTo = {
+    params ["_pos"];
+    if (vehicle _tp != _tp) then { [_tp] remoteExec ["moveOut", _tp]; sleep 1 };
+    _tp setPosATL _pos;
+};
 
 // Campaign Core sets this even when the import fails.
 private _deadline = time + 60;
@@ -140,13 +168,13 @@ private _fnc_applyDirective = {
             switch (_record get "type") do {
                 case "photograph": {
                     _record set ["photoTaken", true];
-                    _record set ["photoTakenBy", groupId group player];
+                    _record set ["photoTakenBy", groupId group _tp];
                     _record set ["photoTakenAt", [["clock", _clock], ["seconds", round time]]];
                 };
                 case "sr71": { _record set ["boxFound", true] };
                 case "wiretap": { { _x setVariable ["RW_wiretap_state", "retrieved", true] } forEach (_record getOrDefault ["poles", []]) };
             };
-            [_record, groupId group player] call RW_fnc_objectiveComplete;
+            [_record, groupId group _tp] call RW_fnc_objectiveComplete;
             sleep 1;
             private _s = (_target call _fnc_result) getOrDefault ["status", "-"];
             _ok = _s isEqualTo (_record get "completeStatus");
@@ -158,10 +186,9 @@ private _fnc_applyDirective = {
             if (count _grid == 10) then { _grid = (_grid select [0, 4]) + (_grid select [5, 4]) };
             private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
             if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
-            if (vehicle player != player) then { moveOut player };
-            player setPosATL (_pos getPos [30, random 360]);
+            [_pos getPos [30, random 360]] call _fnc_moveTo;
             private _groups = allGroups select { side _x == east && {!isNull leader _x} && {(leader _x) distance2D _pos < 800} };
-            { _x reveal [player, 4] } forEach _groups;
+            { _x reveal [_tp, 4] } forEach _groups;
             sleep _visit;
             _ok = _groups isNotEqualTo [];
             _detail = format ["revealed the player to %1 OPFOR group(s) within 800 m", count _groups];
@@ -171,7 +198,9 @@ private _fnc_applyDirective = {
     format ["RWT DIRECTIVE %1 %2 %3 : %4", ["FAIL", "OK"] select _ok, _verb, _target, _detail] call _log;
 };
 
-if (!_accepted) then {
+if (_noPlayer) then {
+    "RWT IMPORT ERROR _import - : no player connected" call _log;
+} else { if (!_accepted) then {
     private _why = ((call _warnings) apply { _x select 1 }) joinString " || ";
     format ["RWT IMPORT ERROR _import - : Campaign Core rejected the import. %1", _why] call _log;
 } else {
@@ -216,12 +245,11 @@ if (!_accepted) then {
         // Next to the anchor, not on it: a civilian traffic route refuses to spawn under the player.
         private _target = _pos getPos [30, random 360];
         private _safe = [_target, 0, 150, 2, 0, 0.5, 0, [], [_target, _target]] call BIS_fnc_findSafePos;
-        if (vehicle player != player) then { moveOut player };
-        player setPosATL [_safe select 0, _safe select 1, 0];
+        [[_safe select 0, _safe select 1, 0]] call _fnc_moveTo;
         sleep _visit;
 
         _windows pushBack [_id, _first, count (call _warnings)];
-        _status pushBack [_id, _type, "", [], format ["%1 AI within 1500 m, fps %2", count (allUnits select { !isPlayer _x && {_x distance2D player < 1500} }), round diag_fps]];
+        _status pushBack [_id, _type, "", [], format ["%1 AI within 1500 m, fps %2", count (allUnits select { !isPlayer _x && {_x distance2D _tp < 1500} }), round diag_fps]];
 
         // This instruction's directives, while the player is still at its site and it has spawned.
         {
@@ -233,7 +261,7 @@ if (!_accepted) then {
     } forEach _instructions;
 
     { if ((_x select 0) == "contact") then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
-};
+}; };
 {
     if !(_x select 2) then {
         format ["RWT DIRECTIVE FAIL %1 %2 : no visited instruction has this id", _x select 0, _x select 1] call _log;
@@ -297,4 +325,5 @@ format ["RWT EXPORT end %1", _chars] call _log;
 
 format ["RWT AUTO done at %1 s", round time] call _log;
 sleep 2;
-endMission "END1";
+// On a server, everyone goes back to the mission list.
+if (isMultiplayer) then { "END1" call BIS_fnc_endMissionServer } else { endMission "END1" };

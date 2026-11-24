@@ -21,6 +21,8 @@ codes and `results.json` in sections 3 to 5, directives in section 6.
   changes need no build, because the runner copies `missions\RW_Test.rtbf_tien_giang` each time.
 - Never write into the RWBM project. Read its import and directives files where they are; the runner copies them into
   its own run folder in `%TEMP%\RW_test_run\<RunId>\`.
+- Dedicated server: prepare a mission for the server (`-PrepareOnly`, `tools\TEST_HARNESS.md` section 9) only when
+  the user asks in this session for a dedicated-server test. Otherwise every day runs in single player as below.
 - The RWBM session never writes to RW_2 either. Faults found in what RW_2 reports are for the user to decide on: report
   them, and fix them only when the user asks.
 
