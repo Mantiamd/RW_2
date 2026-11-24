@@ -392,7 +392,7 @@ The export looks like this:
 ```
 [
   ["header", [["type","export"], ["campaignId","RW_Campaign1"], ["map","rtbf_tien_giang"], ["cycle",1], ["formatVersion",1]]],
-  ["rwVersion", "0.9.0"],
+  ["rwVersion", "0.9.1"],
   ["results", [
     ["L01_FP_Trail", [["type","footPatrol"], ["detected",true], ["kia",3], ["enemyKilled",1], ["contacts",[...]], ...]],
     ["L06_DS_Cache", [["type","destroy"], ["status","destroyed"], ["completedBy","Alpha 1-1"], ...]],
@@ -416,6 +416,11 @@ Each result is keyed by the system's ID. Common fields:
 
 Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `smarterAA`, `radio`, `eldestSon` and
 `psychWarfare`.
+
+Each Home Base reports a `homeBase` result under its ID with its `grid`, `turnInRadius`, `exclusionRadius` and
+`height`, so the backend knows where every base is. `referenceObject` is the variable name of its intel turn-in
+object (empty when it has none, or when an Eden-synced object has no variable name). A base with an intel turn-in object has `hasIntelTurnIn` set to
+true and lists its `itemsTotal` and `turnIns` in the same result, instead of in a separate `intelTurnIn` result.
 
 You can export as often as you like during a session. Each export shows everything up to that moment.
 

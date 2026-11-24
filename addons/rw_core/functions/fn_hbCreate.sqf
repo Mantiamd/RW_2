@@ -1,9 +1,10 @@
 /*
-    Registers one Home Base and, when an object is attached, the intel turn-in on it. Server only.
+    Registers one Home Base and, when an object is attached, the intel turn-in on it, then reports the base once.
+    Server only.
 
-    Deviation: there is no hbSpawn and no hbReport. A base is a placed facility. It does not write a campaign
-    result of its own. A synced object writes the existing intel turn-in row under this ID through RW_fnc_itAttach.
-    The ID is still claimed so it cannot collide with one that does.
+    Deviation: there is no hbSpawn. A base is a placed facility. Its homeBase row tells the backend where the base
+    is and how far it reaches. A synced object's intel turn-in shares this ID, so RW_fnc_itAttach is given the base
+    and its turn-ins are written into the same homeBase row through RW_fnc_hbReport.
 */
 params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
 
@@ -24,9 +25,26 @@ RW_hb_areas pushBack [
 if (isNil "RW_tracker_quietZones") then { RW_tracker_quietZones = [] };
 RW_tracker_quietZones pushBack [_pos, _settings get "exclusionRadius", _settings get "height"];
 
+// The import gives the object's name. An Eden module syncs objects instead, so the first one's variable name is
+// reported, which is empty when it has none. Either way the backend can send it back as referenceObject.
 private _objects = _settings get "objects";
+private _reference = _settings get "referenceObject";
+if (_reference isEqualTo "" && {_objects isNotEqualTo []}) then { _reference = vehicleVarName (_objects select 0) };
+
+private _base = createHashMapFromArray [
+    ["id", _id],
+    ["grid", [_pos] call RW_fnc_posToGrid],
+    ["turnInRadius", _settings get "turnInRadius"],
+    ["exclusionRadius", _settings get "exclusionRadius"],
+    ["height", _settings get "height"],
+    ["referenceObject", _reference]
+];
+
+// itAttach reports the base along with its turn-in; a base with no object reports here.
 if (_objects isNotEqualTo []) then {
-    [_id, _pos, _objects, _settings get "debug"] call RW_fnc_itAttach;
+    [_id, _pos, _objects, _settings get "debug", _base] call RW_fnc_itAttach;
+} else {
+    [_base] call RW_fnc_hbReport;
 };
 
 if (_settings get "debug") then {

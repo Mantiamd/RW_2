@@ -6,6 +6,10 @@
 */
 params [["_point", createHashMap, [createHashMap]]];
 
+// A turn-in attached to a Home Base reports inside that base's homeBase row, which uses the same ID.
+private _base = _point getOrDefault ["base", createHashMap];
+if (count _base > 0) exitWith { [_base, _point] call RW_fnc_hbReport };
+
 [_point get "id", [
     ["type", "intelTurnIn"],
     ["grid", _point get "grid"],

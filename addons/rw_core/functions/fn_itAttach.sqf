@@ -1,8 +1,15 @@
 /*
     Marks _objects as one intel turn-in for _id and records the initial export result. The caller has already
-    claimed the ID. Server only. Shared by Intel Turn-In and Home Base so both write the same result.
+    claimed the ID. Server only. Shared by Intel Turn-In and Home Base. _base is the Home Base's tracked hashmap,
+    or empty for a standalone Intel Turn-In; with a base, RW_fnc_itReport writes the turn-in into its homeBase row.
 */
-params [["_id", "", [""]], ["_pos", [], [[]]], ["_objects", [], [[]]], ["_debug", false, [false]]];
+params [
+    ["_id", "", [""]],
+    ["_pos", [], [[]]],
+    ["_objects", [], [[]]],
+    ["_debug", false, [false]],
+    ["_base", createHashMap, [createHashMap]]
+];
 
 if (!isServer || {_objects isEqualTo []}) exitWith {};
 
@@ -11,7 +18,8 @@ private _point = createHashMapFromArray [
     ["grid", [_pos] call RW_fnc_posToGrid],
     ["itemsTotal", 0],
     ["turnIns", []],
-    ["debug", _debug]
+    ["debug", _debug],
+    ["base", _base]
 ];
 
 {
