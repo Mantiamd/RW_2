@@ -47,6 +47,130 @@ private _accepted = !isNil "RW_core_cycle";
 private _status = [];   // [id, type, status, [warnings], detail]
 private _windows = [];  // [id, firstWarningIndex, lastWarningIndexExclusive]
 
+// ---- Directives (rwt\directives.txt): scripted outcomes applied during the tour, so the export carries hits.
+// Each is [verb, target]. destroy/kill/complete act on an instruction id right after its visit; contact acts on a
+// grid after the tour. Every directive logs one DIRECTIVE OK or FAIL line, checked against the instruction's result.
+private _directives = [];
+if (fileExists "rwt\directives.txt") then {
+    private _parsedDirectives = parseSimpleArray loadFile "rwt\directives.txt";
+    if (isNil "_parsedDirectives" || {!(_parsedDirectives isEqualType [])}) then {
+        "RWT DIRECTIVE FAIL - - : rwt\directives.txt is not valid array text" call _log;
+    } else {
+        {
+            if (_x isEqualType [] && {count _x >= 2} && {(_x select 0) isEqualType ""} && {(_x select 1) isEqualType ""}) then {
+                _directives pushBack [toLower (_x select 0), _x select 1, false];
+            } else {
+                format ["RWT DIRECTIVE FAIL - - : entry %1 is not [verb, target]", _forEachIndex + 1] call _log;
+            };
+        } forEach _parsedDirectives;
+    };
+};
+
+// The tags RW systems put on what they spawn. A tag holds the system's record (a hashmap with "id"), or an array
+// whose first item is that record (Static Defense crews, captives).
+private _unitTags = ["RW_footPatrol", "RW_areaPatrol", "RW_tracker", "RW_na_site", "RW_wy_site", "RW_camp", "RW_convoy",
+    "RW_boatRoute", "RW_mq_zone", "RW_rf_zone", "RW_staticDefense", "RW_objective", "RW_lr_route", "RW_captive"];
+private _objectTags = ["RW_destroy", "RW_destroyComms", "RW_objective", "RW_photograph_objective", "RW_wiretap_objective"];
+private _fnc_record = {
+    params ["_thing", "_tags", "_id"];
+    private _hit = 0;
+    {
+        private _v = _thing getVariable [_x, 0];
+        if (_v isEqualType [] && {_v isNotEqualTo []}) then { _v = _v select 0 };
+        if (_v isEqualType createHashMap && {(_v getOrDefault ["id", ""]) isEqualTo _id}) exitWith { _hit = _v };
+    } forEach _tags;
+    _hit
+};
+// The system's own record for an id: from the lists RW keeps, else from anything it spawned. 0 when not found.
+private _fnc_findRecord = {
+    params ["_id"];
+    private _lists = [];
+    { _lists append (missionNamespace getVariable [_x, []]) } forEach ["RW_ds_sites", "RW_dc_sites", "RW_bl_objectives", "RW_sr71_objectives"];
+    { private _map = missionNamespace getVariable [_x, createHashMap]; _lists append ((keys _map) apply { _map get _x }) } forEach ["RW_soilSample_objectives", "RW_photograph_films"];
+    private _i = _lists findIf { _x isEqualType createHashMap && {(_x getOrDefault ["id", ""]) isEqualTo _id} };
+    if (_i > -1) exitWith { _lists select _i };
+    private _found = 0;
+    {
+        _found = [_x, _unitTags + _objectTags, _id] call _fnc_record;
+        if (_found isEqualType createHashMap) exitWith {};
+    } forEach (allMissionObjects "");
+    _found
+};
+private _fnc_result = {
+    private _r = [(missionNamespace getVariable ["RW_core_results", createHashMap]) getOrDefault [_this, []]] call RW_fnc_pairsToHashMap;
+    if (isNil "_r") then { createHashMap } else { _r }
+};
+private _fnc_applyDirective = {
+    params ["_verb", "_target"];
+    private _ok = false;
+    private _detail = "";
+    switch (_verb) do {
+        case "destroy": {
+            // Destroyed through the target's own Killed handler, so the objective completes the normal way.
+            private _objects = (allMissionObjects "") select {
+                alive _x && {!(_x isKindOf "CAManBase")} && {([_x, _objectTags, _target] call _fnc_record) isEqualType createHashMap}
+            };
+            { _x setDamage 1 } forEach _objects;
+            sleep 3;
+            private _r = _target call _fnc_result;
+            private _s = _r getOrDefault ["status", "-"];
+            _ok = _objects isNotEqualTo [] && {_s in ["destroyed", "eliminated"]};
+            _detail = format ["%1 object(s) destroyed, export status=%2", count _objects, _s];
+            if (_objects isEqualTo []) then { _detail = format ["nothing spawned to destroy (export status=%1)", _s] };
+        };
+        case "kill": {
+            // Killed through each unit's own Killed handler, so the system counts the losses itself.
+            private _units = allUnits select { alive _x && {!isPlayer _x} && {([_x, _unitTags, _target] call _fnc_record) isEqualType createHashMap} };
+            { _x setDamage 1 } forEach _units;
+            sleep 3;
+            private _r = _target call _fnc_result;
+            private _kia = _r getOrDefault ["kia", -1];
+            private _s = _r getOrDefault ["status", "-"];
+            _ok = _units isNotEqualTo [] && {(_kia >= count _units) || {_s in ["wiped", "failed", "eliminated"]}};
+            _detail = format ["%1 unit(s) killed, export kia=%2 groupSize=%3 status=%4", count _units, _kia, _r getOrDefault ["groupSize", "-"], _s];
+            if (_units isEqualTo []) then { _detail = format ["no living units spawned for it (export kia=%1)", _kia] };
+        };
+        case "complete": {
+            private _record = [_target] call _fnc_findRecord;
+            if !(_record isEqualType createHashMap && {"completeStatus" in _record}) exitWith {
+                _detail = "no objective with a completed state found for it";
+            };
+            // The fields the player's own steps would have set, then RW's shared completion code.
+            private _clock = format ["%1:%2", floor dayTime, floor ((dayTime - floor dayTime) * 60)];
+            switch (_record get "type") do {
+                case "photograph": {
+                    _record set ["photoTaken", true];
+                    _record set ["photoTakenBy", groupId group player];
+                    _record set ["photoTakenAt", [["clock", _clock], ["seconds", round time]]];
+                };
+                case "sr71": { _record set ["boxFound", true] };
+                case "wiretap": { { _x setVariable ["RW_wiretap_state", "retrieved", true] } forEach (_record getOrDefault ["poles", []]) };
+            };
+            [_record, groupId group player] call RW_fnc_objectiveComplete;
+            sleep 1;
+            private _s = (_target call _fnc_result) getOrDefault ["status", "-"];
+            _ok = _s isEqualTo (_record get "completeStatus");
+            _detail = format ["%1 completed, export status=%2", _record get "type", _s];
+        };
+        case "contact": {
+            // A 10-digit grid is cut to the 8-digit square it falls in.
+            private _grid = _target;
+            if (count _grid == 10) then { _grid = (_grid select [0, 4]) + (_grid select [5, 4]) };
+            private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
+            if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
+            if (vehicle player != player) then { moveOut player };
+            player setPosATL (_pos getPos [30, random 360]);
+            private _groups = allGroups select { side _x == east && {!isNull leader _x} && {(leader _x) distance2D _pos < 800} };
+            { _x reveal [player, 4] } forEach _groups;
+            sleep _visit;
+            _ok = _groups isNotEqualTo [];
+            _detail = format ["revealed the player to %1 OPFOR group(s) within 800 m", count _groups];
+        };
+        default { _detail = "unknown verb" };
+    };
+    format ["RWT DIRECTIVE %1 %2 %3 : %4", ["FAIL", "OK"] select _ok, _verb, _target, _detail] call _log;
+};
+
 if (!_accepted) then {
     private _why = ((call _warnings) apply { _x select 1 }) joinString " || ";
     format ["RWT IMPORT ERROR _import - : Campaign Core rejected the import. %1", _why] call _log;
@@ -98,8 +222,23 @@ if (!_accepted) then {
 
         _windows pushBack [_id, _first, count (call _warnings)];
         _status pushBack [_id, _type, "", [], format ["%1 AI within 1500 m, fps %2", count (allUnits select { !isPlayer _x && {_x distance2D player < 1500} }), round diag_fps]];
+
+        // This instruction's directives, while the player is still at its site and it has spawned.
+        {
+            if ((_x select 1) isEqualTo _id && {(_x select 0) != "contact"}) then {
+                [_x select 0, _x select 1] call _fnc_applyDirective;
+                _x set [2, true];
+            };
+        } forEach _directives;
     } forEach _instructions;
+
+    { if ((_x select 0) == "contact") then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
 };
+{
+    if !(_x select 2) then {
+        format ["RWT DIRECTIVE FAIL %1 %2 : no visited instruction has this id", _x select 0, _x select 1] call _log;
+    };
+} forEach _directives;
 
 // ---- Attribute warnings: a warning naming an id goes to that id; otherwise to the visit it happened in; else _global.
 private _all = (call _warnings) apply { _x select 1 };
@@ -128,13 +267,6 @@ private _counts = createHashMapFromArray [["PASS", 0], ["WARN", 0], ["ERROR", 0]
     format ["RWT IMPORT %1 %2 %3 : %4", _state, _id, _type, _rest] call _log;
 } forEach _status;
 { format ["RWT IMPORT GLOBALWARN : %1", _x] call _log } forEach _global;
-
-// ---- Directives: not implemented in this prototype.
-if (fileExists "rwt\directives.txt") then {
-    private _directives = parseSimpleArray loadFile "rwt\directives.txt";
-    if (isNil "_directives") then { _directives = [] };
-    { format ["RWT DIRECTIVE FAIL %1 %2 : directives are not implemented yet", _x param [0, "-"], _x param [1, "-"]] call _log } forEach _directives;
-};
 
 format ["RWT IMPORT summary: %1 pass, %2 warn, %3 error, %4 skip", _counts get "PASS", _counts get "WARN", _counts get "ERROR", _counts get "SKIP"] call _log;
 

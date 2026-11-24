@@ -3,7 +3,7 @@
 This is the contract between RW_2's unattended runner (`tools/test-run.ps1 -Mode import`) and programs that drive it,
 such as the Recondo Wars Backend Manager (RWBM) E2E driver. The driver writes an `rw_import.txt`, the runner plays it
 in Arma, and the driver reads back `results.json` and `rw_export.txt`. Line formats, exit codes and file shapes below are
-stable. Anything marked **Not yet** is planned but not built.
+stable. Anything marked **not yet** is planned but not built.
 
 ## 1. Invocation
 
@@ -142,31 +142,42 @@ items of a WARN line, and `detail` is everything after ` : `.
 
 ## 6. Directives
 
-**Not yet built.** The file is accepted and copied, and each entry is logged as
-`RWT DIRECTIVE FAIL <verb> <target> : directives are not implemented yet` (so a run with directives exits 1).
-
-The planned format is `parseSimpleArray` text, an array of `[verb, target]` pairs, applied while the target's site is
-visited:
+`parseSimpleArray` text, an array of `[verb, target]` pairs. Verbs are not case-sensitive.
 
 ```
 [["destroy","destroy_1_1"],["kill","footPatrol_1_2"],["complete","photograph_1_3"],["contact","12345678"]]
 ```
 
-| Verb | Target | Effect |
-| --- | --- | --- |
-| destroy | instruction id | Destroys the objective's target (Destroy, Destroy Comms, POO Site). |
-| kill | instruction id | Kills every unit spawned for the instruction (patrols, tracker, ambushes). |
-| complete | instruction id | Completes the objective through its own completion code (Photograph, Soil Sample, Wiretap, POW, Brightlight, SR-71). |
-| contact | 8- or 10-digit grid | Reveals the player to nearby OPFOR, to trigger QRF and Reinforcements. |
+| Verb | Target | Effect | OK when the instruction's export result shows |
+| --- | --- | --- | --- |
+| destroy | instruction id | Sets damage 1 on every living non-man object tagged with that id's objective (Destroy and Destroy Comms targets, the POO Site gun, Mobile Mortar weapons). The objective's own Killed handler completes it. | `status` `destroyed` (or `eliminated`) |
+| kill | instruction id | Sets damage 1 on every living AI unit tagged with that id (patrols, tracker, ambushes, camp, convoy, boat route, QRF, reinforcements, Static Defense crews, objective defenders, captives). Each system's own Killed handler counts the losses. | `kia` >= units killed, or `status` `wiped`/`failed`/`eliminated` |
+| complete | instruction id | Finds the objective and calls RW's shared completion (`RW_fnc_objectiveComplete`). It first sets the fields the player's own steps would set: `photoTaken`/`photoTakenBy`/`photoTakenAt` (Photograph), `boxFound` (SR-71), pole state `retrieved` (Wiretap). It does not hand out or turn in items. | `status` equal to the type's completed state (for example `photographed`, `retrieved`, `captured`, `rescued`) |
+| contact | 8- or 10-digit grid | Moves the player next to the grid and reveals them to every OPFOR group within 800 m, then waits 25 s. Use it to trigger Mounted QRF and Reinforcements. | at least one OPFOR group was within 800 m |
+
+When they run:
+
+- `destroy`, `kill` and `complete` run right after their instruction's 25-second visit, while the player is still there,
+  so trigger-spawned systems exist. Several directives for one id run in file order.
+- `contact` directives run after the whole tour, in file order.
+- A directive whose id was never visited (not in the import, SKIPped, or the import was rejected) logs
+  `FAIL <verb> <target> : no visited instruction has this id`.
+- Something that only spawns on detection (for example Static Defense with spawn mode `detected`) has nothing to act on
+  during a quiet visit. Put a `contact` on its grid first, then target it in a later run, or expect a FAIL.
+
+Every directive logs exactly one `RWT DIRECTIVE OK|FAIL <verb> <target> : <detail>` line, live, after it has been
+checked against the export result. The detail is free text (counts and the export values it checked).
 
 Scripted outcomes test the export and the next-day carry-over, not whether the in-game way to each outcome works.
+`completedBy` is the test player's group callsign.
 
 ## 7. Timing
 
-About 3 minutes to start, then 25 seconds per instruction visited. A 9-instruction import takes about 7 minutes.
+About 3 minutes to start, then 25 seconds per instruction visited, plus about 3 seconds per destroy, kill or complete
+directive and 25 seconds per contact. A 9-instruction import takes about 7 minutes.
 
-## 8. What a run can't show without directives
+## 8. What a run shows without directives
 
-- Mounted QRF and Reinforcements need contact, so without it they only show that they loaded.
-- Photograph, Soil Sample and Wiretap need a player action.
+- Mounted QRF and Reinforcements need contact, so without a `contact` directive they only show that they loaded.
+- Photograph, Soil Sample and Wiretap need a player action, so without `complete` they stay pending.
 - Nothing is attacked, so kia, destroyed and completed results stay at their starting values.
