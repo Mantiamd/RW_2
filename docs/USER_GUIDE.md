@@ -1,0 +1,597 @@
+# RW_2 User Guide
+
+This guide takes you from installing RW_2 to running a campaign across several sessions. It is written for mission
+makers and server admins. You don't need to write any code.
+
+[Back to the README](../README.md)
+
+## Contents
+
+1. [How RW_2 works](#1-how-rw_2-works)
+2. [Install the mod](#2-install-the-mod)
+3. [Your first mission in Eden](#3-your-first-mission-in-eden)
+4. [Add a campaign: Campaign Core and the import file](#4-add-a-campaign-campaign-core-and-the-import-file)
+5. [Write the import file](#5-write-the-import-file)
+6. [Run a session](#6-run-a-session)
+7. [Export the results](#7-export-the-results)
+8. [Carry the campaign into the next cycle](#8-carry-the-campaign-into-the-next-cycle)
+9. [Debugging and checking your work](#9-debugging-and-checking-your-work)
+10. [FAQ](#10-faq)
+
+---
+
+## 1. How RW_2 works
+
+RW_2 is a set of Eden modules. Each module is one *system*: a patrol, an ambush, an objective, a village, a weather
+setting, and so on. There are two ways to use them:
+
+- **Eden only.** Place modules in the editor and set their attributes, like any other Arma module. This is enough for
+  a one-off mission.
+- **Campaign.** Place a **Campaign Core** module and put a file named `rw_import.txt` in the mission folder. That file
+  can create any number of systems at given grid references and can override mission-wide settings. At the end of the
+  session an admin types `#rwexport` to get the results, and the campaign backend uses them to write the next
+  `rw_import.txt`.
+
+You can mix both. Modules placed in Eden and systems created from the import file run side by side, and both appear in
+the export.
+
+A full campaign cycle looks like this:
+
+```
+1. Backend writes rw_import.txt (cycle N)
+2. Put it in the mission folder and start the mission
+3. Players play the session
+4. Admin types #rwexport and saves the text
+5. Backend reads the export and writes rw_import.txt (cycle N+1)
+```
+
+---
+
+## 2. Install the mod
+
+### Requirements
+
+Load these mods along with RW_2, on every client and on the server:
+
+- CBA_A3
+- ACE3
+- S.O.G. Prairie Fire (Creator DLC)
+- Unsung Redux
+- Quyet Thang
+
+Optional:
+
+- **ACRE2**, for the Radio module. Without it the Radio module does nothing.
+- **LAMBS Danger**, if you want patrols to use LAMBS group reinforcement.
+
+### Installing
+
+1. Get the packed `RW_2` mod folder (or build it yourself, see below).
+2. In the Arma 3 Launcher, go to **Mods > Local mod** and select the `RW_2` folder.
+3. Enable RW_2 together with the required mods. Save it as a preset so the server and every player load the same set.
+4. On a dedicated server, add RW_2 to the `-mod=` line along with the other mods.
+
+### Building from source
+
+1. Install **Arma 3 Tools** from Steam and run it once.
+2. Make sure Steam is running.
+3. In the repository folder, run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\build.ps1
+   ```
+
+4. The packed mod is written to `Finished\RW_2`, next to the repository folder.
+
+---
+
+## 3. Your first mission in Eden
+
+Start with an Eden-only mission to see how the modules behave.
+
+1. Open Eden on any map with the RW_2 mod set loaded.
+2. Place a playable BLUFOR group.
+3. Open the module list (**Systems** (F5) > **Modules**). The RW_2 modules are in seven categories:
+   - **RW Core**: campaign and mission-wide settings
+   - **RW Systems**: patrols, ambushes, trackers, intel and informants
+   - **RW Objectives**: things for players to destroy, capture, rescue, photograph or collect
+   - **RW Ambience**: civilian boats and traffic, animals and sounds
+   - **RW QOL**: side chat limits and AI boat gunners
+   - **RW Admin Tools**: Debug and Performance Monitoring
+   - **RW Indexing**: developer tools that scan the map (leave them out of real missions)
+4. Place a **Foot Patrol** module within 100 m of a trail or track, about 1 km from your group. Double-click it and
+   look at the attributes. Every attribute has a tooltip. The defaults work (a Quyet Thang PAVN squad that spawns
+   when BLUFOR comes within 500 m), so you can leave them as they are.
+5. Place a **Debug** module anywhere. It turns on debug for every RW system in the mission. In single player the debug
+   markers show automatically.
+6. Press **Play in Singleplayer**. Open the map: the Debug markers show the patrol's trigger radius. Walk toward it
+   and the patrol spawns when you come within range.
+
+That's the basic pattern for every system: place the module, set its attributes, and it does the rest. Most systems
+**spawn only when the trigger side comes near**, so they cost nothing until players get close.
+
+### Things a lot of systems share
+
+- **Trigger side and radius.** The side that wakes the system up (usually `west`) and how close it has to get.
+- **Spawn mode.** Some systems can spawn at mission start, on a trigger, or only when detected.
+- **Active time.** Day, night or both.
+- **Intel drops.** Systems that spawn enemy AI can give some of them intel items. Players hand these in at an
+  **Intel Turn-In**.
+- **ID.** Every system has an ID. In Eden it defaults to the module's grid. IDs must be unique across the whole
+  mission because all results share one table.
+
+### Facilities most missions want
+
+| Module | Why |
+| --- | --- |
+| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Radio calls made here don't draw patrols, and players leave no tracks here. |
+| **Intel Turn-In** | Where intel, film rolls, soil samples, wiretap intel and SR-71 blackboxes are handed in. Sync a table or an officer to it. |
+| **Area Arsenal** | Gives players an ACE arsenal action on a synced box while they are inside the area. |
+| **JIP** | Lets players teleport to their group leader from the base, and lets new joiners do it from anywhere for a short time. |
+| **Disable ACE Rations** | No hunger or thirst inside the base. |
+
+### Mission-wide settings modules
+
+These are **placed once** (AI Tweaks once per side) and affect the whole mission: Player Options, Player Persistence, Emplaced Munitions,
+AI Tweaks, Smarter AA, Ignore Aircraft, Eldest Son, Psychological Warfare, Radio, Time, Date & Weather, Side Chat
+Control and Covert Disguise. If one isn't placed, that feature is off.
+
+---
+
+## 4. Add a campaign: Campaign Core and the import file
+
+1. Place one **Campaign Core** module (RW Core category).
+2. Set its **Campaign ID**, for example `RW_Campaign1`. This must match the `campaignId` in the import file exactly.
+3. Save the mission, then open its folder: `Documents\Arma 3\missions\<MissionName>.<map>\` (or
+   `Documents\Arma 3 - Other Profiles\<Profile>\missions\...`).
+4. Create a file named `rw_import.txt` next to `mission.sqm` with this content, replacing `rtbf_tien_giang` with your
+   map's world name:
+
+   ```
+   [
+     ["header", [
+       ["type", "import"],
+       ["campaignId", "RW_Campaign1"],
+       ["map", "rtbf_tien_giang"],
+       ["cycle", 1],
+       ["formatVersion", 1]
+     ]],
+     ["state", []],
+     ["instructions", []],
+     ["settings", []]
+   ]
+   ```
+
+5. Play the mission. With no warnings in chat, Campaign Core loaded the file, and `#rwexport` now works.
+
+> **Tip:** The world name is the part after the dot in the mission folder name, for example `rtbf_tien_giang` in
+> `RW_Test.rtbf_tien_giang`. In the debug console, `worldName` returns it.
+
+When you export the mission as a PBO or upload it to a server, `rw_import.txt` must go with it, in the root of the
+mission.
+
+---
+
+## 5. Write the import file
+
+The import file is plain data. Arma reads it with `parseSimpleArray` and never runs it as code. It has four sections:
+
+| Section | What it holds |
+| --- | --- |
+| `header` | Which campaign, map, cycle and format this file is for. The mission refuses the file if any of them is wrong. |
+| `state` | Reserved. Leave it as `[]`. |
+| `instructions` | A list of systems to create, each with a `type`, an `id` and a `grid`. |
+| `settings` | Overrides for the mission-wide settings modules, one section per module. |
+
+### Header rules
+
+| Key | Rule |
+| --- | --- |
+| `type` | Always `"import"`. |
+| `campaignId` | Must equal the Campaign Core module's Campaign ID. |
+| `map` | Must equal the mission's world name. |
+| `cycle` | A number (not text). Usually the campaign day. It is written back in the export. |
+| `formatVersion` | `1`. |
+
+### Instructions
+
+Each instruction is a list of `[key, value]` pairs. Every one needs:
+
+- `type`: the system, for example `footPatrol` or `destroy` (see the table below).
+- `id`: a unique name with no spaces, for example `L01_FP_Trail`.
+- `grid`: an **8-digit grid as text, in quotes**, for example `"03070712"`. That's 4 digits of easting and 4 of
+  northing, a 10 m square. Keep leading zeros: `"03070712"`, not `3070712`.
+
+Everything else is the same setting you see in the module's Eden attributes, with the name in lowerCamelCase
+(`triggerRadius`, `unitClassnames`). A setting you leave out uses the module's default.
+
+Here is a foot patrol:
+
+```
+["instructions", [
+  [
+    ["type", "footPatrol"],
+    ["id", "L01_FP_Trail"],
+    ["grid", "03070712"],
+    ["targetSide", "east"],
+    ["unitClassnames", ["vn_o_men_nva_01", "vn_o_men_nva_07", "vn_o_men_nva_08"]],
+    ["triggerSide", "west"],
+    ["triggerRadius", 600],
+    ["intelChance", 50]
+  ]
+]]
+```
+
+Sides are always the lowercase words `east`, `west`, `independent` or `civilian`.
+
+**The quickest way to write an instruction is to copy one from [`examples/`](../examples/).** 
+[`rw_import_test_all.txt`](../examples/rw_import_test_all.txt) has a working instruction for every type plus a full
+`settings` section. Smaller files such as `rw_import_brightlight.txt` and `rw_import_logisticsroute.txt` show a single
+system in more detail.
+
+#### Instruction types
+
+| Type | Module | | Type | Module |
+| --- | --- | --- | --- | --- |
+| `homeBase` | Home Base | | `destroy` | Destroy |
+| `intelTurnIn` | Intel Turn-In | | `destroyComms` | Destroy Comms |
+| `areaArsenal` | Area Arsenal | | `photograph` | Photograph |
+| `disableRations` | Disable ACE Rations | | `soilSample` | Soil Sample |
+| `jip` | JIP | | `sr71` | SR71 Blackbox Recovery |
+| `spectator` | ACE Spectator | | `brightlight` | Brightlight |
+| `stabo` | STABO | | `hvt` | HVT |
+| `aiCrew` | AI Crew | | `pow` | POW |
+| `badCivi` | Bad Civi | | `poo` | POO Site |
+| `kitCarson` | Kit Carson | | `mobileMortar` | Mobile Mortar Crews |
+| `areaPatrol` | Area Patrol | | `wiretap` | Wiretap |
+| `footPatrol` | Foot Patrol | | `convoy` | Convoy |
+| `staticDefense` | Static Defense | | `boatRoute` | Boat Route |
+| `nearAmbush` | Near Ambush | | `camp` | Camp |
+| `waterwayAmbush` | Waterway Ambush | | `generic` | Generic Objective |
+| `boobyTrapArea` | Booby Trap Area | | `civilianActivity` | Civilian Activity |
+| `tracker` | Tracker | | `civilianTraffic` | Civilian Traffic |
+| `reinforcements` | Reinforcements | | `waterwayAmbience` | Waterway Ambience |
+| `mountedQrf` | Mounted QRF | | `ambientSound` | Ambient Sound |
+| `logisticsRoute` | Logistics Route | | `landAnimals` | Land Animals |
+
+Home Base instructions always run first, so an HVT or POW instruction can appear anywhere in the list.
+
+#### Facilities that need an object
+
+Area Arsenal, Home Base (for intel turn-in), ACE Spectator, STABO, AI Crew and Bad Civi work on objects you place in
+Eden. Give the object a **variable name** in Eden and put that name in the instruction (`referenceObject`, `object` or
+the module's equivalent setting). For example, a Home Base whose turn-in table is named `test_intel`:
+
+```
+[
+  ["type", "homeBase"],
+  ["id", "HUB_HB_Base"],
+  ["grid", "05210606"],
+  ["referenceObject", "test_intel"],
+  ["turnInRadius", 50],
+  ["exclusionRadius", 500]
+]
+```
+
+#### Compositions
+
+Objectives such as Destroy, HVT and POW spawn a *composition*: a list of objects around the site. Each entry is
+`[classname, [x, y, z], direction, isTarget]`, with offsets in metres from the centre and the composition facing north.
+Mark the target object with `true`:
+
+```
+["composition", [
+  ["vn_o_ammobox_full_06", [0.27, 2.55, 0], 0, true],
+  ["Land_vn_shed_07_f", [-0.24, 3.02, 0], 0],
+  ["Land_vn_o_shelter_01", [-3.96, 8.64, 0], 247.8]
+]]
+```
+
+To make one, build it in Eden facing north, place a **Composition Grabber** module, play the mission, walk to the
+composition and use **ACE self-interaction > RW Indexing > Grab composition**. The data is copied to your clipboard,
+ready to paste into an objective's **Composition** field or an import instruction.
+
+### Settings sections
+
+A settings section replaces the Eden values of one mission-wide module. **The module must still be placed in Eden.**
+The section only changes its values. A section for a module that isn't placed is ignored.
+
+| Section | Module |
+| --- | --- |
+| `playerOptions` | Player Options |
+| `playerPersistence` | Player Persistence |
+| `emplacedMunitions` | Emplaced Munitions |
+| `aiTweaks` | AI Tweaks |
+| `smarterAA` | Smarter AA |
+| `ignoreAircraft` | Ignore Aircraft |
+| `eldestSon` | Eldest Son |
+| `psychWarfare` | Psychological Warfare |
+| `radio` | Radio |
+| `weather` | Time, Date & Weather |
+| `sideChat` | Side Chat Control |
+| `covertDisguise` | Covert Disguise |
+
+For example:
+
+```
+["settings", [
+  ["playerOptions", [
+    ["viewDistanceEnabled", true],
+    ["viewDistanceMax", 3000]
+  ]],
+  ["weather", [
+    ["defaultWeather", "clear"],
+    ["defaultDate", "1968-03-12"],
+    ["defaultTime", "06:30"]
+  ]]
+]]
+```
+
+### Check the file before you play
+
+For Tien Giang imports, if you have Python, you can check the file in a few seconds without starting Arma. The checker
+currently assumes Tien Giang, so on other maps it will flag the header's `map`.
+
+```powershell
+python tools\static_check.py --import "C:\path\to\rw_import.txt"
+```
+
+It checks that the file parses, that every type exists, that IDs are unique and have no spaces, that grids are on the
+map, and that the header is complete. Exit code 0 means nothing failed.
+
+---
+
+## 6. Run a session
+
+1. Put the cycle's `rw_import.txt` in the mission folder (or pack it into the mission PBO).
+2. Start the mission: in Eden, hosted, or on a dedicated server.
+3. Watch chat in the first seconds. Any problem with the import appears as a message starting with **RW Core:**, and
+   players who join later see the same messages. The same lines go to the server RPT.
+4. Play. Systems wake up as players move around the map.
+
+### Admin commands
+
+Log in as admin (`#login <password>`) on a server. When you play alone or host the session yourself, you already
+count as admin.
+
+| Command | What it does |
+| --- | --- |
+| `#rwexport` | Opens the campaign export window. |
+| `#rwdebug` | Shows or hides RW debug markers on your map (needs a Debug module or Debug turned on in a system). |
+| `#rwperf` | Turns the live performance view on or off. `#rwperf snap` shows a one-off snapshot. |
+| `#rwwipe <name or UID>` | Deletes one player's persistence save. |
+
+Debug markers, the performance view and the persistence wipe are also in the ACE self-interaction menu.
+
+### What players interact with
+
+Most of RW_2 shows up for players as ACE interactions:
+
+- **Turn in intel** at an Intel Turn-In.
+- **Handcuff** HVTs, POWs and downed pilots (ACE captives) and bring them to the Home Base.
+- **Ask** villagers about the area (Civilian Activity), **question** captured couriers (Logistics Route) and **buy
+  tips** from a Kit Carson informant.
+- **Collect soil** with an empty tin can (Soil Sample), **climb** a telephone pole to tap a line (Wiretap), **take
+  photos** with the SOG camera (Photograph).
+- **Plant** death cards (Psychological Warfare) and Eldest Son rounds on enemy dead.
+- **Request AI gunners** for a boat (AI Crew) and **lower a STABO rope** from a helicopter.
+- **Open the arsenal**, **teleport to the leader** (JIP) and **enter spectator** at the base.
+
+---
+
+## 7. Export the results
+
+Export at the end of the session, before the mission ends. The results only exist while the mission is running.
+
+1. As a logged-in admin, type `#rwexport` in chat.
+2. A window opens with the export text already selected. Press **Ctrl+C** to copy it.
+3. Paste it into a text file, for example `rw_export_cycle1.txt`, or straight into the campaign backend.
+
+The export looks like this:
+
+```
+[
+  ["header", [["type","export"], ["campaignId","RW_Campaign1"], ["map","rtbf_tien_giang"], ["cycle",1], ["formatVersion",1]]],
+  ["rwVersion", "0.9.0"],
+  ["results", [
+    ["L01_FP_Trail", [["type","footPatrol"], ["detected",true], ["kia",3], ["enemyKilled",1], ["contacts",[...]], ...]],
+    ["L06_DS_Cache", [["type","destroy"], ["status","destroyed"], ["completedBy","Alpha 1-1"], ...]],
+    ["weather", [...]],
+    ["players", [...]]
+  ]]
+]
+```
+
+Each result is keyed by the system's ID. Common fields:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | Objectives: `pending`, `spawned`, `engaged`, the completed state (`destroyed`, `captured`, `rescued`...) or `failed`. |
+| `progress` | Objectives: `[done, required]`. |
+| `completedBy`, `completedAt` | Which group completed the objective, and when. |
+| `detected` | Whether the system's AI spotted the players. |
+| `kia` | The system's own losses. |
+| `enemyKilled` | Players or friendlies the system killed. |
+| `contacts` | Grids of its latest contacts. |
+
+Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `smarterAA`, `radio`, `eldestSon` and
+`psychWarfare`.
+
+You can export as often as you like during a session. Each export shows everything up to that moment.
+
+---
+
+## 8. Carry the campaign into the next cycle
+
+The next import is usually written by the campaign backend from the export. If you write imports by hand, these are
+the parts to carry over:
+
+1. **Raise `cycle`** in the header by one.
+2. **Objectives:** send each objective again with the `status` the export reported. An objective imported in its
+   completed state spawns that way and doesn't re-arm. A destroyed cache spawns destroyed with no defenders, and a
+   rescued POW or captured HVT doesn't come back. Leave out an objective to remove it. For a POW with several
+   prisoners, also give each prisoner its exported `state` (`extracted` or `dead`) so only the remaining prisoners
+   spawn. A Wiretap carries over only when it was `retrieved`; anything else stands again untapped.
+   ```
+   [
+     ["type", "destroy"],
+     ["id", "L14_DS_Done"],
+     ["grid", "01210641"],
+     ["status", "destroyed"],
+     ...
+   ]
+   ```
+3. **Mission-wide state** goes back in the `settings` section:
+   - `weather`: copy the exported `date`, `time` and `weather` into `defaultDate`, `defaultTime` and
+     `defaultWeather`, so the clock picks up where it stopped.
+   - `playerPersistence`: copy the `players` list from the `players` result into `players`.
+   - `emplacedMunitions`: copy the `munitions` list from the `emplaced` result into `munitions`.
+   - `eldestSon`: copy `chance` from the `eldestSon` result into `chance`.
+   - `psychWarfare`: copy `planted` from the `psychWarfare` result into `planted`.
+   - `radio`: copy `batteries` from the `radio` result into `batteries`, so radio batteries keep their charge.
+4. Systems that don't carry state (patrols, ambushes, trackers, ambience) can be sent again, moved or dropped. Ambush
+   status is never carried: you decide whether to send the site again.
+5. Put the new `rw_import.txt` in the mission folder and run the next session.
+
+The `rwVersion` in the export tells the backend which RW_2 version wrote it. Everyone should run the same RW_2 version
+for the whole campaign.
+
+---
+
+## 9. Debugging and checking your work
+
+- **Debug module.** Place one to turn on Debug for every RW system, including ones created from the import. Each
+  system writes its log to the RPT and draws its state on the map: objective sites coloured by status, routes, armed
+  triggers and tracker trails. Only admins who turn markers on with `#rwdebug` see them. Players never do.
+- **Per-system Debug.** Each module and instruction also has its own `debug` setting, if you only want one system.
+- **Chat warnings.** Every problem a mission maker has to fix is reported as **RW Core: ...**, naming the system and
+  ID and saying what happened as a result (for example, that the system was skipped).
+- **The RPT.** Warnings and debug output go to the server RPT (`%LOCALAPPDATA%\Arma 3\` on a client or listen
+  server).
+- **Performance Monitoring.** Place the module and use `#rwperf` to see frame rate, AI counts, script counts and
+  active RW systems on the server and each headless client.
+- **RW Test mission.** [`missions/RW_Test.rtbf_tien_giang`](../missions/RW_Test.rtbf_tien_giang/README.md) lets you
+  spawn any system on demand from an ACE menu, teleport to it, see what to check, and mark it passed or failed.
+- **Static check.** `python tools\static_check.py --import <file>` checks a Tien Giang import without starting the
+  game.
+
+---
+
+## 10. FAQ
+
+### Setup
+
+**Do I need Campaign Core and an import file?**
+No. Without Campaign Core every module uses its Eden values, which is a complete setup on its own. You only need
+Campaign Core and `rw_import.txt` to create systems from a file, override settings, or use `#rwexport`.
+
+**Do I have to use a particular map?**
+No. RW_2 works on any map. The test mission and examples use Tien Giang. Grids in the import are 8-digit grids of the
+map you're on.
+
+**Do players need the mod, or just the server?**
+Everyone needs it, and the same version. Many features run on each player's machine (ACE actions, player options,
+radio, disguise, persistence restore), and the `rw_objects` items have to exist everywhere.
+
+**Is ACRE required?**
+No. Only the Radio module needs it, and without ACRE that module does nothing. Everything else works with any radio
+mod or none.
+
+**Does it work on a dedicated server with headless clients?**
+Yes. Systems run on the server. AI Tweaks and similar features also apply on headless clients. Admin commands check
+your admin status on the server.
+
+### The import file
+
+**Chat says "Campaign ID is 'X', module expects 'Y'."**
+The `campaignId` in the import header doesn't match the Campaign Core module's **Campaign ID** attribute. They must be
+identical, including case.
+
+**Chat says "Map is 'X', current map is 'Y'."**
+The header `map` must be the world name of the map the mission is on, for example `rtbf_tien_giang`, not the map's
+display name.
+
+**Chat says "Import file 'rw_import.txt' not found in mission folder."**
+The file must be named exactly `rw_import.txt` and sit next to `mission.sqm`. Watch out for Windows hiding extensions
+and saving it as `rw_import.txt.txt`. If the mission is a PBO or on a server, the file has to be inside it.
+
+**Chat says the import file "is empty or is not valid array text".**
+The file has a syntax error. Look for:
+- a missing `,` between two entries;
+- a `;` between entries;
+- an unclosed bracket or quote;
+- a comment (`//` or `/* */`). The file is pure data, so comments are not allowed.
+
+For Tien Giang imports, `python tools\static_check.py --import <file>` finds it faster.
+
+**Chat says "Instruction type 'X' is not supported by this mission."**
+The `type` is misspelled or doesn't exist. Types are case-sensitive: `footPatrol`, not `FootPatrol`. See the
+[instruction types](#instruction-types) table.
+
+**An instruction was skipped because of its grid.**
+Grids must be 8 digits **in quotes**, with leading zeros (`"03070712"`), and inside the map. A number without quotes
+loses its leading zeros.
+
+**My settings section does nothing.**
+The matching module must be placed in Eden. A settings section only replaces the values of a placed module.
+
+**Can two systems share an ID?**
+No. IDs are unique across the whole mission because all results share one table. The second one is refused with a
+warning.
+
+**I placed two Campaign Core modules.**
+Only the first is used, and you'll get a warning. Delete the extra one.
+
+### Playing
+
+**Nothing spawns.**
+Most systems wait for the trigger side (default `west`) to come within the trigger radius. Check that the players are
+on that side and that the system's active time (day, night, both) matches. Place a Debug module to see the trigger
+radii on the map.
+
+**The HVT, POW or Brightlight objective didn't appear.**
+These objectives are skipped when the mission has no Home Base. Add a Home Base module or a `homeBase` instruction.
+
+**How do players complete an HVT or POW objective?**
+Restrain the person with ACE handcuffs and bring them alive and still handcuffed into the Home Base turn-in radius.
+
+**Players turned in a film roll, soil cans or a blackbox but nothing happened.**
+They have to use **Turn in intel** at an Intel Turn-In. The item must belong to an objective that isn't complete yet.
+Extra items count as ordinary intel.
+
+**Enemy AI ignore me.**
+If a Covert Disguise module is placed, some headgear makes you count as a civilian. Take it off, or check the module's
+headgear list.
+
+**Player Persistence moved me somewhere unexpected.**
+It puts you back where you were last saved. An admin can clear your save with `#rwwipe <name>` or the ACE action. A
+player who dies loses their save and comes back with the slot loadout.
+
+### Exporting
+
+**`#rwexport` says it requires being logged in as admin.**
+Log in with `#login <password>`. Voted admins can't export. In single player or as the host you already count as admin.
+
+**`#rwexport` says RW Core is not active.**
+The mission has no Campaign Core module.
+
+**I closed the mission before exporting.**
+The results are lost. They only exist while the mission is running, so always export before ending the mission.
+
+**Should I export more than once?**
+You can. Each export shows the whole session so far. Use the last one.
+
+### Mission making
+
+**Where are the settings for each module documented?**
+In Eden: every attribute has a tooltip. For the import file, copy the instruction for that type from
+[`examples/rw_import_test_all.txt`](../examples/rw_import_test_all.txt) and change the values.
+
+**Can I see what a system will do before running a whole campaign?**
+Yes. Use the [RW Test mission](../missions/RW_Test.rtbf_tien_giang/README.md) to spawn it on demand, or place its
+module in a small test mission with a Debug module.
+
+**What are the RW Indexing modules for?**
+They scan the map (roads, rivers, buildings, fields, flat ground) and copy the data to the clipboard for the campaign
+planning app. Composition Grabber captures compositions. Run them in single player and leave them out of real
+missions.
