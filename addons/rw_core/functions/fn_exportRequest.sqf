@@ -37,6 +37,7 @@ private _export = [
         ["cycle", missionNamespace getVariable ["RW_core_cycle", -1]],
         ["formatVersion", RW_core_formatVersion]
     ]],
+    ["rwVersion", getText (configFile >> "CfgPatches" >> "rw_core" >> "rwVersion")],
     ["results", (missionNamespace getVariable ["RW_core_results", createHashMap]) toArray false]
 ];
 

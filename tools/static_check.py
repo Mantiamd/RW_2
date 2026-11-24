@@ -313,6 +313,20 @@ def check_syntax():
         for line, msg in probs: out("FAIL", "config-syntax", f"{rel(f)}:{line} {msg}")
         if not probs: out("PASS", "config-syntax", f"{rel(f)} brackets and quotes balance")
 
+# ---------------------------------------------------------------- RW_2 version
+def check_version():
+    """mod.cpp's version and rwVersion in rw_core's CfgPatches (what the exports write) must be the same."""
+    m = re.search(r'^\s*version\s*=\s*"([^"]*)"\s*;', read(os.path.join(ROOT, "mod.cpp")), re.M)
+    c = re.search(r'^\s*rwVersion\s*=\s*"([^"]*)"\s*;', read(os.path.join(ROOT, "addons", "rw_core", "config.cpp")), re.M)
+    if not m or not c:
+        out("FAIL", "version", "version missing from " + ("mod.cpp" if not m else "addons/rw_core/config.cpp (rwVersion)"))
+    elif m.group(1) != c.group(1):
+        out("FAIL", "version", f"mod.cpp version {m.group(1)} differs from rw_core rwVersion {c.group(1)}")
+    elif not re.fullmatch(r"\d+\.\d+\.\d+", m.group(1)):
+        out("FAIL", "version", f"version {m.group(1)} is not in the form major.minor.patch")
+    else:
+        out("PASS", "version", f"mod.cpp and rw_core both say {m.group(1)}")
+
 # ---------------------------------------------------------------- 4. macro argument counts
 def split_args(s):
     """Split macro args on top-level commas. The Arma preprocessor ignores quotes, so quotes are not respected."""
@@ -539,6 +553,7 @@ if IMPORT_FILE:
 names = check_functions()
 check_calls(names)
 check_syntax()
+check_version()
 check_macros()
 check_paths()
 types = registered_types()

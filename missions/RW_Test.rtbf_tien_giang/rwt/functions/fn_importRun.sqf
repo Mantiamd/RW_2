@@ -311,6 +311,7 @@ private _export = [
         ["cycle", missionNamespace getVariable ["RW_core_cycle", -1]],
         ["formatVersion", missionNamespace getVariable ["RW_core_formatVersion", 1]]
     ]],
+    ["rwVersion", getText (configFile >> "CfgPatches" >> "rw_core" >> "rwVersion")],
     ["results", (missionNamespace getVariable ["RW_core_results", createHashMap]) toArray false]
 ];
 // Chunked by character (toArray), so a multi-byte letter is never cut in half.
