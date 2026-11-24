@@ -1,0 +1,172 @@
+# RW_2 test harness: import mode contract
+
+This is the contract between RW_2's unattended runner (`tools/test-run.ps1 -Mode import`) and programs that drive it,
+such as the Recondo Wars Backend Manager (RWBM) E2E driver. The driver writes an `rw_import.txt`, the runner plays it
+in Arma, and the driver reads back `results.json` and `rw_export.txt`. Line formats, exit codes and file shapes below are
+stable. Anything marked **Not yet** is planned but not built.
+
+## 1. Invocation
+
+```
+powershell -ExecutionPolicy Bypass -File "<RW_2>\tools\test-run.ps1" -Mode import -ImportFile <path>
+    [-DirectivesFile <path>] [-RunId <id>] [-NoBuild] [-Preset RW2_testing]
+    [-StartTimeoutMin 6] [-TimeoutMin <n>]
+```
+
+- `-ImportFile`: an `rw_import.txt` anywhere. It is copied, never edited in place.
+- `-DirectivesFile`: optional, see section 6.
+- `-RunId`: `[A-Za-z0-9_-]{1,64}`. Default `yyyyMMdd_HHmmss`. A run folder that already exists is refused (exit 4).
+- `-NoBuild`: skip `tools\build.ps1`. Use it only when `Finished\RW_2` matches the RW_2 code you mean to test.
+- `-TimeoutMin`: default `10 + ceil(0.5 * instructions)`.
+- `-Mode catalog` (the default) is the RW Test catalog tour. It writes `results.json` and `arma.rpt` too, but no
+  IMPORT/EXPORT lines.
+
+Before a run: Steam running, the Arma 3 Launcher closed, Arma not running (exit 4 otherwise). One run at a time. Nobody
+touches the Arma window during the run: pausing the game and leaving the mission ends it early (exit 3).
+
+Check an import offline first, with no game:
+
+```
+python "<RW_2>\tools\static_check.py" --import <path>
+```
+
+Exit 0 when nothing FAILs, 1 otherwise. On top of the normal import checks (parses, every type has a handler, unique
+ids, grids on the map), it fails ids that are empty or contain whitespace and a missing or bad header `campaignId` or
+`cycle`. It warns about instructions with no grid to visit.
+
+## 2. What the runner does
+
+1. Creates `%TEMP%\RW_test_run\<RunId>\` (the run folder).
+2. Copies `missions\RW_Test.rtbf_tien_giang` into it. Puts the import in the copy as `rw_import.txt`, and the
+   directives (if any) as `rwt\directives.txt`.
+3. Sets the copy's RW Core module Campaign ID to the import header's `campaignId`, so Campaign Core accepts the import.
+4. Writes the flag `rwt\autorun.txt` (content `import`) in the copy, builds unless `-NoBuild`, and starts Arma single
+   player with `-autotest` on the copy.
+5. Watches the RPT. Stops at `RWT AUTO done`, when Arma exits, or at a timeout. Then writes the outputs (section 5).
+
+Nothing is written inside RW_2, apart from the build output in `Finished\RW_2`.
+
+## 3. RPT lines
+
+The RPT is the source of truth. All lines are written with `diag_log text`, so they are unquoted, after the RPT's own
+time prefix. Fields are separated by single spaces, and ids never contain whitespace.
+
+```
+RWT AUTO start at <s> s
+RWT IMPORT LOADED <campaignId> <cycle> <n> instructions
+RWT IMPORT ERROR _import - : <message>
+RWT IMPORT BEGIN <id> <type> (<i> of <n>) at grid <grid>
+RWT IMPORT PASS <id> <type> : <detail>
+RWT IMPORT WARN <id> <type> : <source>: <warning> [|| <source>: <warning> ...]
+RWT IMPORT ERROR <id> <type> : <message>
+RWT IMPORT SKIP <id> <type> : <reason>
+RWT IMPORT GLOBALWARN : <source>: <warning>
+RWT DIRECTIVE OK <verb> <target> : <detail>
+RWT DIRECTIVE FAIL <verb> <target> : <reason>
+RWT IMPORT summary: <pass> pass, <warn> warn, <error> error, <skip> skip
+RWT EXPORT begin 1 <chars>
+RWT EXPORT line 1 <part> <text>
+RWT EXPORT end <chars>
+RWT AUTO done at <s> s
+```
+
+- `IMPORT ERROR _import`: Campaign Core rejected the whole file (bad header, wrong campaign ID, parse error). The
+  message carries Campaign Core's warnings. No instructions are visited, and the summary and export still follow.
+- Visits: each instruction is visited at its anchor: `grid`, else `startGrid`, else the first of `sites` (a grid or
+  `[grid, dir, class]`), all at the top level of the instruction. The player stands about 30 m from the anchor, on
+  safe ground, for 25 seconds, and can't be hurt. An instruction with no valid 8-digit anchor is `SKIP`ped. An id that
+  is empty or contains whitespace is an `ERROR`. Route points (`waypointGrids` and the like) are **not yet** visited.
+- `BEGIN` lines appear live. The `PASS`/`WARN`/`ERROR`/`SKIP` lines, exactly one per instruction, are all written
+  after the tour, so a late warning that names an id can still be attributed to it.
+- Warning attribution: a warning whose text contains `'<id>'` or ` <id> ` goes to that id. Otherwise it goes to the
+  instruction being visited when it was raised. Anything else (including warnings raised while the import loaded that
+  name no id) is a `GLOBALWARN`.
+- `<source>` is a heuristic: the text before the first ` '` in the warning (for example `Logistics Route`), else `RW`.
+- `PASS` detail is free text (currently `<n> AI within 1500 m, fps <n>`). Don't parse it.
+- Export: built from the same data as `#rwexport` (`fn_exportRequest`), after the tour and the directives. It is a
+  single line, `str` of `[["header", [...]], ["results", [[id, [[key, value], ...]], ...]]]`, with strings in SQF form
+  (`""` doubling). It is logged in parts of 900 characters. Rebuild it by concatenating the `<text>` of every
+  `line 1 <part>` in order, verbatim including leading spaces, and check the length against `<chars>`. `<chars>`
+  counts UTF-16 code units (JS `String.length`, .NET `String.Length`). Vietnamese letters are all in the BMP, so this
+  equals the number of characters.
+
+## 4. Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Finished. No script errors, the import loaded, the export was rebuilt, and every instruction is PASS or SKIP with no directive FAIL. |
+| 1 | Finished, but with script errors, an IMPORT ERROR, a WARN, a DIRECTIVE FAIL, or no usable export. |
+| 2 | The mission did not start within `-StartTimeoutMin`. |
+| 3 | Arma exited before `RWT AUTO done`, or the run hit `-TimeoutMin`. |
+| 4 | Setup error: bad arguments or RunId, file not found, preset or mods missing, Arma or its launcher already running, build failed. |
+
+Script errors are counted as `Error in expression` anywhere in the RPT, so other mods' errors count too. The last line
+of stdout is always `RWT RUN FOLDER <absolute path>`, for every exit code, once the run folder exists.
+
+## 5. Output files in the run folder
+
+- `results.json`: always written, even after a failure, with whatever was known by then.
+- `rw_export.txt`: written only when `RWT EXPORT end` was seen and the length matched. UTF-8 without BOM, one line.
+- `arma.rpt`: a copy of the RPT.
+- `RW_Test.rtbf_tien_giang\`: the run copy of the mission, kept for inspection.
+- `autotest.cfg`: the Arma autotest file used to start the mission.
+
+`results.json`:
+
+```json
+{
+  "runId": "20261123_140000",
+  "mode": "import",
+  "exitCode": 0,
+  "outcome": "finished | arma exited early | timed out | did not start | setup error",
+  "campaignId": "RW_E2E_20261123_181_4ZU",
+  "cycle": 1,
+  "loaded": true,
+  "instructions": [
+    { "id": "destroy_1_1", "type": "destroy", "status": "PASS|WARN|ERROR|SKIP", "warnings": ["Destroy: ..."], "detail": "..." }
+  ],
+  "globalWarnings": ["RW: ..."],
+  "directives": [ { "verb": "kill", "id": "footPatrol_1_1", "ok": false, "detail": "..." } ],
+  "scriptErrors": 0,
+  "exportChars": 12345,
+  "exportOk": true,
+  "rptPath": "C:\\...\\arma.rpt",
+  "startedAt": "2026-11-23T14:00:00-05:00",
+  "durationSec": 480,
+  "setupError": ""
+}
+```
+
+`campaignId` and `cycle` are read from the import header by the runner. `warnings` holds the `<source>: <warning>`
+items of a WARN line, and `detail` is everything after ` : `.
+
+## 6. Directives
+
+**Not yet built.** The file is accepted and copied, and each entry is logged as
+`RWT DIRECTIVE FAIL <verb> <target> : directives are not implemented yet` (so a run with directives exits 1).
+
+The planned format is `parseSimpleArray` text, an array of `[verb, target]` pairs, applied while the target's site is
+visited:
+
+```
+[["destroy","destroy_1_1"],["kill","footPatrol_1_2"],["complete","photograph_1_3"],["contact","12345678"]]
+```
+
+| Verb | Target | Effect |
+| --- | --- | --- |
+| destroy | instruction id | Destroys the objective's target (Destroy, Destroy Comms, POO Site). |
+| kill | instruction id | Kills every unit spawned for the instruction (patrols, tracker, ambushes). |
+| complete | instruction id | Completes the objective through its own completion code (Photograph, Soil Sample, Wiretap, POW, Brightlight, SR-71). |
+| contact | 8- or 10-digit grid | Reveals the player to nearby OPFOR, to trigger QRF and Reinforcements. |
+
+Scripted outcomes test the export and the next-day carry-over, not whether the in-game way to each outcome works.
+
+## 7. Timing
+
+About 3 minutes to start, then 25 seconds per instruction visited. A 9-instruction import takes about 7 minutes.
+
+## 8. What a run can't show without directives
+
+- Mounted QRF and Reinforcements need contact, so without it they only show that they loaded.
+- Photograph, Soil Sample and Wiretap need a player action.
+- Nothing is attacked, so kia, destroyed and completed results stay at their starting values.

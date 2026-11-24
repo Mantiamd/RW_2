@@ -46,6 +46,7 @@ class CfgFunctions {
             class menu {};
             class diary {};
             class autorun {};
+            class importRun {};
         };
     };
 };

@@ -54,21 +54,28 @@ Everything is logged to the RPT with the prefix `RWT`. `tools\rpt.ps1` summarize
 
 `powershell -ExecutionPolicy Bypass -File tools\test-run.ps1` tests without anyone at the keyboard (about 25 minutes).
 Close the Arma 3 Launcher first and keep Steam running. It rebuilds the mod, then starts Arma with the mods of the
-`RW2_testing` launcher preset (`-Preset` picks another) straight into this mission through Arma's `-autotest` option.
-While `rwt\autorun.txt` exists, the mission then runs `RWT_fnc_autorun` on its own:
+`RW2_testing` launcher preset (`-Preset` picks another) straight into a copy of this mission through Arma's
+`-autotest` option. The copy and the results go in `%TEMP%\RW_test_run\<RunId>\`, so a run never writes into this
+folder. While `rwt\autorun.txt` exists in the copy, the mission runs `RWT_fnc_autorun` on its own:
 
 - the health check;
 - the smoke test;
 - a tour that puts the player on each spawned site for 25 seconds, so the systems actually spawn, and logs the RW
   warnings raised there.
 
-It ends the mission when done. The runner creates the flag file and always removes it, so a normal start never runs
-this. It also closes Arma when the run finishes or stalls, and prints the `tools\rpt.ps1` summary. It exits 0 when the
-run finished with no script errors. A tour PASS means no warning was raised. It does not mean the system behaved
+It ends the mission when done. Only the runner's copy has the flag file, so a normal start never runs this. The runner
+closes Arma when the run finishes or stalls, prints the `tools\rpt.ps1` summary, and writes `results.json`. It exits 0
+when the run finished with no script errors.
+
+`-Mode import -ImportFile <rw_import.txt>` plays an import instead of the catalog: the copy's RW Core module gets the
+import's campaign ID, and `RWT_fnc_importRun` visits each instruction's grid and logs the export. This is the E2E
+harness mode; [tools/TEST_HARNESS.md](../../tools/TEST_HARNESS.md) is its contract. The RW Core module here carries the
+campaign ID `RW_Campaign1` explicitly (it was the module's default), so this mission's own `rw_import.txt` still loads. A tour PASS means no warning was raised. It does not mean the system behaved
 correctly: systems that need combat or player actions, such as Mounted QRF, Reinforcements and Soil Sample, are not
 exercised.
 
-`python tools\static_check.py` runs the checks that need no game in a few seconds.
+`python tools\static_check.py` runs the checks that need no game in a few seconds. `--import <file>` checks only
+that import file, including what import mode needs.
 
 ## Files
 

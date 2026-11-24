@@ -8,7 +8,7 @@ class EditorData
 	toggles=1;
 	class ItemIDProvider
 	{
-		nextID=23;
+		nextID=24;
 	};
 	class Camera
 	{
@@ -57,7 +57,7 @@ class Mission
 	};
 	class Entities
 	{
-		items=18;
+		items=19;
 		class Item0
 		{
 			dataType="Group";
@@ -194,6 +194,23 @@ class Mission
 			};
 			id=8;
 			type="RW_Core_Module";
+			class CustomAttributes
+			{
+				class Attribute0
+				{
+					property="RW_Core_Module_CampaignId";
+					expression="_this setVariable ['CampaignId', _value, true];";
+					class Value
+					{
+						class data
+						{
+							singleType="STRING";
+							value="RW_Campaign1";
+						};
+					};
+				};
+				nAttributes=1;
+			};
 		};
 		class Item4
 		{
@@ -334,6 +351,33 @@ class Mission
 			};
 			id=22;
 			type="RW_Core_PerfMonitor";
+		};
+		class Item18
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5215.0,5.0,6065.0};
+			};
+			id=23;
+			type="RW_Core_HomeBase";
+			class CustomAttributes
+			{
+				class Attribute0
+				{
+					property="RW_Core_HomeBase_HomeBaseId";
+					expression="_this setVariable ['HomeBaseId', _value, true];";
+					class Value
+					{
+						class data
+						{
+							singleType="STRING";
+							value="RWT_HB_Eden";
+						};
+					};
+				};
+				nAttributes=1;
+			};
 		};
 	};
 };

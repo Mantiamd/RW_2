@@ -3,10 +3,20 @@ SQF and config bracket/quote balance, macro argument counts (a comma in a toolti
 references, the RW Test catalog and the example import files (format, handlers, ids, grids on the map).
 Read-only. Prints FAIL/WARN/INFO/PASS lines and exits 1 when anything fails.
 Usage: python tools/static_check.py [repo root]
+       python tools/static_check.py --import <rw_import.txt> [repo root]
+           Checks only that import file, as the E2E harness needs it (see tools/TEST_HARNESS.md).
 """
 import os, re, sys, glob, json
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_args = sys.argv[1:]
+IMPORT_FILE = None
+if "--import" in _args:
+    _i = _args.index("--import")
+    if _i + 1 >= len(_args):
+        sys.exit("--import needs a file path")
+    IMPORT_FILE = os.path.abspath(_args[_i + 1])
+    del _args[_i:_i + 2]
+ROOT = _args[0] if _args else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def _world_size():
     # Tien Giang's size comes from the map index header, so the grid check follows the index if the map changes.
@@ -28,7 +38,12 @@ def read(p):
         return f.read()
 
 def rel(p):
-    return os.path.relpath(p, ROOT).replace("\\", "/")
+    # A file outside the repo (an --import file, possibly on another drive) keeps its full path.
+    try:
+        r = os.path.relpath(p, ROOT)
+    except ValueError:
+        return p
+    return p if r.startswith("..") else r.replace("\\", "/")
 
 # ---------------------------------------------------------------- SQF / config lexing
 def strip_code(text, sqf=True):
@@ -446,8 +461,45 @@ def check_catalog(types, names):
                 if f'"{mod}"' not in sqm: out("FAIL", "catalog", f"{d.get('key')}: module {mod} not placed in mission.sqm")
     return cat
 
-def check_imports(types):
-    files = glob.glob(os.path.join(ROOT, "examples", "*.txt")) + [os.path.join(ROOT, "missions", "RW_Test.rtbf_tien_giang", "rw_import.txt")]
+def harness_anchor(d):
+    # The grid the E2E harness visits: "grid", else "startGrid", else the first of "sites" (a grid or [grid, dir, class]).
+    for k in ("grid", "startGrid", "sites"):
+        v = d.get(k)
+        if k == "sites" and isinstance(v, list) and v: v = v[0]
+        if isinstance(v, list) and v: v = v[0]
+        if isinstance(v, str) and v: return v
+    return None
+
+def check_harness_import(f):
+    # What tools/test-run.ps1 -Mode import needs on top of the normal import checks.
+    try:
+        top = pairs(parse_simple(read(f)))
+    except ParseError:
+        return
+    if top is None: return
+    hdr = pairs(top.get("header", [])) or {}
+    cid = hdr.get("campaignId")
+    if not isinstance(cid, str) or not cid or '"' in cid or "\n" in cid:
+        out("FAIL", "harness", f"{rel(f)}: header campaignId must be a non-empty string without quotes or newlines")
+    if hdr.get("map") != "rtbf_tien_giang":
+        out("WARN", "harness", f"{rel(f)}: header map is {hdr.get('map')!r}; the harness mission is on rtbf_tien_giang")
+    if not isinstance(hdr.get("cycle"), (int, float)):
+        out("FAIL", "harness", f"{rel(f)}: header cycle is missing or not a number")
+    n = 0
+    for ii, ins in enumerate(top.get("instructions", [])):
+        d = pairs(ins) or {}
+        i = d.get("id")
+        if not isinstance(i, str) or not i or re.search(r"\s", i):
+            out("FAIL", "harness", f"{rel(f)}: instruction {ii+1} id {i!r} is empty or contains whitespace"); continue
+        g = harness_anchor(d)
+        if g is None or not re.fullmatch(r"\d{8}", g.replace(" ", "")):
+            out("WARN", "harness", f"{rel(f)}: {i} has no 8-digit grid, startGrid or sites; the run will SKIP it")
+        n += 1
+    out("INFO", "harness", f"{rel(f)}: {n} instructions to visit, about {3 + round(n * 25 / 60, 1)} min in game")
+
+def check_imports(types, files=None):
+    if files is None:
+        files = glob.glob(os.path.join(ROOT, "examples", "*.txt")) + [os.path.join(ROOT, "missions", "RW_Test.rtbf_tien_giang", "rw_import.txt")]
     for f in files:
         try:
             v = parse_simple(read(f))
@@ -473,6 +525,17 @@ def check_imports(types):
         if not bad: out("PASS", "imports", f"{rel(f)}: parses, {len(ids)} instructions, all types handled")
 
 # ---------------------------------------------------------------- run
+if IMPORT_FILE:
+    if not os.path.isfile(IMPORT_FILE):
+        sys.exit(f"Import file not found: {IMPORT_FILE}")
+    check_imports(registered_types(), [IMPORT_FILE])
+    check_harness_import(IMPORT_FILE)
+    order = {"FAIL": 0, "WARN": 1, "INFO": 2, "PASS": 3}
+    for lvl, chk, msg in sorted(results, key=lambda r: order[r[0]]):
+        print(f"{lvl:4} [{chk}] {msg}")
+    print(f"\nTOTAL: {sum(1 for r in results if r[0]=='FAIL')} FAIL, {sum(1 for r in results if r[0]=='WARN')} WARN")
+    sys.exit(1 if any(r[0] == "FAIL" for r in results) else 0)
+
 names = check_functions()
 check_calls(names)
 check_syntax()
