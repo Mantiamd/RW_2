@@ -4,7 +4,7 @@
     Returns [pos, heightDiff, slope] for the spot with the lowest height difference (ties go to the one nearest
     the centre), or [] when no candidate passes RW_fnc_faCheck. Server only; run scheduled.
 */
-params [["_center", [], [[]]], ["_searchRadius", 300, [0]], ["_radius", 20, [0]], ["_maxHeightDiff", 0.5, [0]], ["_maxSlope", 0, [0]], ["_step", 10, [0]]];
+params [["_center", [], [[]]], ["_searchRadius", 300, [0]], ["_radius", 10, [0]], ["_maxHeightDiff", 1, [0]], ["_maxSlope", 0, [0]], ["_step", 10, [0]]];
 
 _center params ["_cx", "_cy"];
 _center = [_cx, _cy, 0];

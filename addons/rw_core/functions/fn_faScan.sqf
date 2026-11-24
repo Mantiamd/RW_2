@@ -4,7 +4,7 @@
     smallest first, so the planning app can apply stricter limits per radius without rescanning.
     Returns [text, siteCount, candidateCount]. Run scheduled on the server.
 */
-params [["_radii", [], [[]]], ["_maxHeightDiff", 0.5, [0]], ["_maxSlope", 0, [0]], ["_step", 50, [0]], ["_draw", false, [false]]];
+params [["_radii", [], [[]]], ["_maxHeightDiff", 1, [0]], ["_maxSlope", 0, [0]], ["_step", 20, [0]], ["_draw", false, [false]]];
 
 _radii = +_radii;
 _radii sort true;

@@ -135,7 +135,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.2";
+        rwVersion = "0.9.3";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -3138,17 +3138,17 @@ class RW_sb_Harness: ThingX {
             RW_A_BOOL(DrawMarkers,Draw on map,"Draw the tested circles on the map. Green passed. Red failed on height or slope. Blue failed on water. Orange failed on a road. Slow for a map scan.",false)
 
             RW_HEADING(HeadingCriteria,Flatness)
-            RW_A_NUM(MaxHeightDiff,Maximum height difference,"Meters between the highest and lowest ground inside the circle.",0.5)
+            RW_A_NUM(MaxHeightDiff,Maximum height difference,"Meters between the highest and lowest ground inside the circle. Composition objects each sit on the ground so a gentle rise is fine and the slope test limits steep ground.",1)
             RW_A_NUM(MaxSlope,Maximum slope,"Degrees. 0 skips the slope test.",8)
 
             RW_HEADING(HeadingSearch,Check and Search)
-            RW_A_NUM(Radius,Radius,"Meters. Size of the flat circle to look for.",20)
+            RW_A_NUM(Radius,Radius,"Meters. Radius of the flat circle to look for which is half the composition width.",10)
             RW_A_NUM(SearchRadius,Search radius,"Meters from the module to look for a flat spot.",300)
             RW_A_NUM(SearchStep,Search step,"Meters between tested spots.",10)
 
             RW_HEADING(HeadingScan,Map Scan)
-            RW_A_STR(ScanRadii,Scan radii,"Circle sizes in meters to test at each spot. Each site records the largest that passed. Separate with commas or spaces.","""15 25 40""")
-            RW_A_NUM(ScanStep,Scan step,"Meters between tested spots. Smaller is much slower.",50)
+            RW_A_STR(ScanRadii,Scan radii,"Circle radii in meters to test at each spot. A radius is half the composition width so 5 8 12.5 covers compositions 10 to 25 m wide. Each site records every radius that passed. Separate with commas or spaces.","""5 8 12.5""")
+            RW_A_NUM(ScanStep,Scan step,"Meters between tested spots. Keep it below the widest composition or small flat patches are skipped. Smaller is much slower.",20)
             class ModuleDescription: ModuleDescription {};
         };
 
@@ -3358,10 +3358,10 @@ class RW_sb_Harness: ThingX {
 
             RW_HEADING(HeadingFlat,Flat Areas)
             RW_A_BOOL(IncludeFlatAreas,Include flat areas,"Scan the map for ground flat enough for a composition.",true)
-            RW_A_NUM(FlatMaxHeightDiff,Maximum height difference,"Meters between the highest and lowest ground inside the circle.",0.5)
+            RW_A_NUM(FlatMaxHeightDiff,Maximum height difference,"Meters between the highest and lowest ground inside the circle. Composition objects each sit on the ground so a gentle rise is fine and the slope test limits steep ground.",1)
             RW_A_NUM(FlatMaxSlope,Maximum slope,"Degrees. 0 skips the slope test.",8)
-            RW_A_STR(FlatScanRadii,Scan radii,"Circle sizes in meters to test at each spot. Each site records the largest that passed. Separate with commas or spaces.","""15 25 40""")
-            RW_A_NUM(FlatScanStep,Scan step,"Meters between tested spots. Smaller is much slower.",50)
+            RW_A_STR(FlatScanRadii,Scan radii,"Circle radii in meters to test at each spot. A radius is half the composition width so 5 8 12.5 covers compositions 10 to 25 m wide. Each site records every radius that passed. Separate with commas or spaces.","""5 8 12.5""")
+            RW_A_NUM(FlatScanStep,Scan step,"Meters between tested spots. Keep it below the widest composition or small flat patches are skipped. Smaller is much slower.",20)
             class ModuleDescription: ModuleDescription {};
         };
 

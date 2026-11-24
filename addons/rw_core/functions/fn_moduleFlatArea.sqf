@@ -18,13 +18,13 @@ private _modulePos = getPosATL _logic;
 private _settings = [
     _mode,
     [_modulePos select 0, _modulePos select 1, 0],
-    (_logic getVariable ["Radius", 20]) max 1,
-    (_logic getVariable ["MaxHeightDiff", 0.5]) max 0,
+    (_logic getVariable ["Radius", 10]) max 1,
+    (_logic getVariable ["MaxHeightDiff", 1]) max 0,
     _logic getVariable ["MaxSlope", 8],
     (_logic getVariable ["SearchRadius", 300]) max 0,
     (_logic getVariable ["SearchStep", 10]) max 1,
-    _logic getVariable ["ScanRadii", "15 25 40"],
-    (_logic getVariable ["ScanStep", 50]) max 5,
+    _logic getVariable ["ScanRadii", "5 8 12.5"],
+    (_logic getVariable ["ScanStep", 20]) max 5,
     _logic getVariable ["DrawMarkers", false]
 ];
 
@@ -59,8 +59,8 @@ _settings spawn {
         case "scan": {
             private _radii = ([_radiiText] call RW_fnc_parseList) apply { parseNumber _x } select { _x > 0 };
             if (_radii isEqualTo []) then {
-                ["Flat Area Tool has no valid scan radii, so it uses 15 25 40."] call RW_fnc_warn;
-                _radii = [15, 25, 40];
+                ["Flat Area Tool has no valid scan radii, so it uses 5 8 12.5."] call RW_fnc_warn;
+                _radii = [5, 8, 12.5];
             };
             private _start = diag_tickTime;
             ([_radii, _maxHeightDiff, _maxSlope, _scanStep, _draw] call RW_fnc_faScan) params ["_text", "_siteCount", "_candidateCount"];

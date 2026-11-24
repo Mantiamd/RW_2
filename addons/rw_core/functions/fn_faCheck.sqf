@@ -2,11 +2,12 @@
     Tests whether the ground in a circle is flat enough for a composition.
     Returns [pass, heightDiff, slope, reason]: heightDiff in meters, slope in degrees, and reason "" when it passed,
     otherwise "road", "water", "height" or "slope". A maxSlope of 0 or less skips the slope test.
-    Road and water failures return before measuring, so their heightDiff and slope are 0.
+    A water failure returns before measuring, so its heightDiff and slope are 0. Roads are checked last and only on
+    ground that is otherwise flat enough, because finding them is the slowest part.
     With quickReject, a 5-point height test runs first; a spot it rejects reports only the 5-point height difference,
     which is a lower bound. Searches use it because most candidates fail there cheaply.
 */
-params [["_pos", [], [[]]], ["_radius", 20, [0]], ["_maxHeightDiff", 0.5, [0]], ["_maxSlope", 0, [0]], ["_quickReject", false, [false]]];
+params [["_pos", [], [[]]], ["_radius", 10, [0]], ["_maxHeightDiff", 1, [0]], ["_maxSlope", 0, [0]], ["_quickReject", false, [false]]];
 
 _pos params ["_cx", "_cy"];
 private _center = [_cx, _cy, 0];
@@ -18,20 +19,6 @@ if (_quickReject) then {
 };
 if (_quickDiff > _maxHeightDiff) exitWith { [false, _quickDiff, 0, "height"] };
 if (_quickReject && {surfaceIsWater _center}) exitWith { [false, 0, 0, "water"] };
-
-// nearRoads finds segments by their centre point, so the margin catches long segments that reach into the circle from outside.
-private _onRoad = (_center nearRoads (_radius + 50)) findIf {
-    ([_x] call RW_fnc_rnInfo) params ["", "", "_width", "", "", "", "_beg", "_end"];
-    private _dx = (_end select 0) - (_beg select 0);
-    private _dy = (_end select 1) - (_beg select 1);
-    private _lengthSq = _dx * _dx + _dy * _dy;
-    private _t = 0;
-    if (_lengthSq > 0) then {
-        _t = ((((_cx - (_beg select 0)) * _dx + (_cy - (_beg select 1)) * _dy) / _lengthSq) max 0) min 1;
-    };
-    (_center distance2D [(_beg select 0) + _t * _dx, (_beg select 1) + _t * _dy, 0]) - _width / 2 < _radius
-} != -1;
-if (_onRoad) exitWith { [false, 0, 0, "road"] };
 
 // The terrain is flat inside each heightmap triangle, so its highest and lowest points inside the circle are
 // heightmap vertices or points on the circle's edge. Sampling both finds the true height difference.
@@ -68,6 +55,22 @@ private _reason = switch (true) do {
     case (_heightDiff > _maxHeightDiff): { "height" };
     case (_checkSlope && {_slope > _maxSlope}): { "slope" };
     default { "" };
+};
+
+if (_reason isEqualTo "") then {
+    // nearRoads finds segments by their centre point, so the margin catches long segments that reach into the circle from outside.
+    private _onRoad = (_center nearRoads (_radius + 50)) findIf {
+        ([_x] call RW_fnc_rnInfo) params ["", "", "_width", "", "", "", "_beg", "_end"];
+        private _dx = (_end select 0) - (_beg select 0);
+        private _dy = (_end select 1) - (_beg select 1);
+        private _lengthSq = _dx * _dx + _dy * _dy;
+        private _t = 0;
+        if (_lengthSq > 0) then {
+            _t = ((((_cx - (_beg select 0)) * _dx + (_cy - (_beg select 1)) * _dy) / _lengthSq) max 0) min 1;
+        };
+        (_center distance2D [(_beg select 0) + _t * _dx, (_beg select 1) + _t * _dy, 0]) - _width / 2 < _radius
+    } != -1;
+    if (_onRoad) then { _reason = "road" };
 };
 
 [_reason isEqualTo "", _heightDiff, _slope, _reason]

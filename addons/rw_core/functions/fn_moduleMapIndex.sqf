@@ -79,16 +79,16 @@ if (_doFields) then {
 };
 
 if (_doFlat) then {
-    private _radii = ([_logic getVariable ["FlatScanRadii", "15 25 40"]] call RW_fnc_parseList) apply { parseNumber _x } select { _x > 0 };
+    private _radii = ([_logic getVariable ["FlatScanRadii", "5 8 12.5"]] call RW_fnc_parseList) apply { parseNumber _x } select { _x > 0 };
     if (_radii isEqualTo []) then {
-        ["Map Index has no valid flat area scan radii, so it uses 15 25 40."] call RW_fnc_warn;
-        _radii = [15, 25, 40];
+        ["Map Index has no valid flat area scan radii, so it uses 5 8 12.5."] call RW_fnc_warn;
+        _radii = [5, 8, 12.5];
     };
     _jobs pushBack ["flatAreas", RW_fnc_faScan, [
         _radii,
-        (_logic getVariable ["FlatMaxHeightDiff", 0.5]) max 0,
+        (_logic getVariable ["FlatMaxHeightDiff", 1]) max 0,
         _logic getVariable ["FlatMaxSlope", 8],
-        (_logic getVariable ["FlatScanStep", 50]) max 5,
+        (_logic getVariable ["FlatScanStep", 20]) max 5,
         _draw
     ], "%1 sites from %2 tested spots"];
 };
