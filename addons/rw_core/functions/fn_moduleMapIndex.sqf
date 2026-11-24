@@ -44,7 +44,10 @@ if (_doWater) then {
         (_logic getVariable ["WaterScanStep", 0]) max 0,
         (_logic getVariable ["WaterMinDepth", 0.3]) max 0,
         (_logic getVariable ["WaterSimplify", 5]) max 0,
-        _draw
+        _draw,
+        (_logic getVariable ["WaterMinChannelWidth", 10]) max 0,
+        (_logic getVariable ["WaterMinChannelDepth", 0.8]) max 0,
+        (_logic getVariable ["WaterMinNetworkLength", 200]) max 0
     ], "%1 water bodies, %2 nodes and %3 lines"];
 };
 

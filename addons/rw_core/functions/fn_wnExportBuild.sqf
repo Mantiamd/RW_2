@@ -3,9 +3,15 @@
     thinned to centerlines; the centerlines become lines that break at junctions, dead ends and the map edge, and
     those break points are the nodes. Every line point carries the channel width and depth there, so the planning
     app can choose waterways per boat type without rescanning.
+    Only navigable water is exported: centerline cells narrower than minChannelWidth or shallower than
+    minChannelDepth are dropped, so lines end where a boat can no longer pass, and connected networks shorter
+    than minNetworkLength (and no wider than it) are dropped with them. Bodies left without centerline go too.
     Returns [text, bodyCount, nodeCount, lineCount, waterCellCount, cellSize]. Run scheduled on the server.
 */
-params [["_step", 0, [0]], ["_minDepth", 0.3, [0]], ["_tolerance", 5, [0]], ["_draw", false, [false]]];
+params [
+    ["_step", 0, [0]], ["_minDepth", 0.3, [0]], ["_tolerance", 5, [0]], ["_draw", false, [false]],
+    ["_minChannelWidth", 10, [0]], ["_minChannelDepth", 0.8, [0]], ["_minNetworkLength", 200, [0]]
+];
 
 private _ws = worldSize;
 private _fnc_progress = {
@@ -74,6 +80,70 @@ private _bodies = [];
 } forEach _rowCells;
 
 private _adjacency = [_depths, _clearance, _rowCells, _cols] call RW_fnc_wnSkeleton;
+
+// The centerline is thinned from all water so it follows the real banks; navigability is applied to it afterwards.
+// Cutting cells out of the centerline breaks lines at narrow or shallow spots, and the remaining cell on each side
+// becomes a dead end.
+"RW Water Export: dropping channels too narrow or shallow for boats..." call _fnc_progress;
+private _navigable = createHashMap;
+{
+    if ((_x call _fnc_width) >= _minChannelWidth && {(_x call _fnc_depth) >= _minChannelDepth}) then {
+        _navigable set [_x, true];
+    };
+} forEach (keys _adjacency);
+private _filtered = createHashMap;
+{
+    if (_x in _navigable) then { _filtered set [_x, _y select { _x in _navigable }] };
+} forEach _adjacency;
+_adjacency = _filtered;
+
+// Connected pieces of centerline that are both short and narrow are stray ditches and pools, not waterways.
+// A wide lake can thin to a single point, so its width counts as well as its length.
+"RW Water Export: dropping short isolated channels..." call _fnc_progress;
+private _diagonal = sqrt 2;
+private _seen = createHashMap;
+private _drop = [];
+{
+    if !(_x in _seen) then {
+        private _members = [_x];
+        _seen set [_x, true];
+        private _stack = [_x];
+        private _length = 0;
+        private _widest = 0;
+        while { _stack isNotEqualTo [] } do {
+            // isNil runs each chunk unscheduled at full speed; see RW_fnc_wnSample.
+            isNil {
+                for "_i" from 1 to 5000 do {
+                    if (_stack isEqualTo []) exitWith {};
+                    private _cell = _stack deleteAt (count _stack - 1);
+                    _widest = _widest max (_cell call _fnc_width);
+                    {
+                        // Each edge is seen from both ends, so each end adds half of it.
+                        private _jump = abs (_x - _cell);
+                        _length = _length + 0.5 * _cellSize * ([_diagonal, 1] select (_jump == 1 || {_jump == _cols}));
+                        if !(_x in _seen) then {
+                            _seen set [_x, true];
+                            _members pushBack _x;
+                            _stack pushBack _x;
+                        };
+                    } forEach (_adjacency get _cell);
+                };
+            };
+        };
+        if (_length < _minNetworkLength && {_widest < _minNetworkLength}) then { _drop append _members };
+    };
+} forEach (keys _adjacency);
+{ _adjacency deleteAt _x } forEach _drop;
+
+// Bodies keep their scan ids until here; the export numbers only the bodies that still have centerline.
+private _bodyIds = createHashMap;
+{
+    private _body = _bodyOf get _x;
+    if !(_body in _bodyIds) then { _bodyIds set [_body, -1] };
+} forEach (keys _adjacency);
+private _keptBodies = keys _bodyIds;
+_keptBodies sort true;
+{ _bodyIds set [_x, _forEachIndex] } forEach _keptBodies;
 
 "RW Water Export: building lines..." call _fnc_progress;
 private _isNode = createHashMap;
@@ -182,7 +252,7 @@ private _lines = [];
 
     _lines pushBack [
         ["id", _lineId],
-        ["body", _bodyOf get (_chain select 0)],
+        ["body", _bodyIds get (_bodyOf get (_chain select 0))],
         ["length", round _length],
         ["minWidth", selectMin _widths],
         ["avgWidth", _widths call _fnc_mean],
@@ -232,7 +302,7 @@ private _nodes = [];
             ["kind", _kind],
             ["width", _cell call _fnc_width],
             ["depth", _cell call _fnc_depth],
-            ["body", _bodyOf get _cell],
+            ["body", _bodyIds get (_bodyOf get _cell)],
             ["lines", _clusterLines select _cluster]
         ];
     };
@@ -279,7 +349,7 @@ private _bridges = (nearestTerrainObjects [[_ws / 2, _ws / 2], ["MAIN ROAD", "RO
 
 private _bodyExport = [];
 {
-    _x params ["_cellCount", "_maxDepth", "_deepCell", "_touchesEdge"];
+    (_bodies select _x) params ["_cellCount", "_maxDepth", "_deepCell", "_touchesEdge"];
     private _pos = _deepCell call _fnc_pos;
     _bodyExport pushBack [
         ["id", _forEachIndex],
@@ -291,7 +361,7 @@ private _bodyExport = [];
         ["pos", [round (_pos select 0), round (_pos select 1)]],
         ["grid", [_pos] call RW_fnc_posToGrid]
     ];
-} forEach _bodies;
+} forEach _keptBodies;
 
 private _export = [
     ["header", [
@@ -301,7 +371,10 @@ private _export = [
         ["cellSize", (round (_cellSize * 100)) / 100],
         ["minWaterDepth", _minDepth],
         ["simplifyTolerance", _tolerance],
-        ["formatVersion", 1]
+        ["minChannelWidth", _minChannelWidth],
+        ["minChannelDepth", _minChannelDepth],
+        ["minNetworkLength", _minNetworkLength],
+        ["formatVersion", 2]
     ]],
     ["bodies", _bodyExport],
     ["nodes", _nodes],

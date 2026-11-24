@@ -135,7 +135,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.1";
+        rwVersion = "0.9.2";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -3214,11 +3214,16 @@ class RW_sb_Harness: ThingX {
             RW_A_NUM(MinWaterDepth,Minimum water depth,"Meters below sea level for ground to count as water. Keeps flooded paddies and mudflats out of the network.",0.3)
             RW_A_NUM(ScanStep,Scan step,"Meters between sampled spots. 0 uses the terrain heightmap resolution. Larger is faster but misses narrow channels.",0)
             RW_A_NUM(SimplifyTolerance,Simplify tolerance,"Meters a line may bend before a point is kept. Narrow channels keep tighter points automatically.",5)
+
+            RW_HEADING(HeadingBoats,Navigable Water)
+            RW_A_NUM(MinChannelWidth,Minimum channel width,"Meters a channel must be wide all along for a boat to pass. Narrower stretches such as field ditches are cut out of the network. Widths are measured in scan steps so set it a little above the widest boat.",10)
+            RW_A_NUM(MinChannelDepth,Minimum channel depth,"Meters a channel centerline must be below sea level for a boat to pass. Shallower stretches are cut out of the network. Separate from the minimum water depth which only decides where the banks are.",0.8)
+            RW_A_NUM(MinNetworkLength,Minimum network length,"Meters. A connected piece of waterway shorter than this and no wider than it is dropped as a stray ditch or pool.",200)
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "Developer tool. Probes how the terrain represents water at the module or scans every sea-level waterway on the map and copies the centerline network with width and depth to the clipboard for the mission planning app. Remove it from real missions.";
+            description = "Developer tool. Probes how the terrain represents water at the module or scans every sea-level waterway wide and deep enough for boats and copies the centerline network with width and depth to the clipboard for the mission planning app. Remove it from real missions.";
         };
     };
 #undef RW_MODULE
@@ -3333,6 +3338,9 @@ class RW_sb_Harness: ThingX {
             RW_A_NUM(WaterMinDepth,Minimum water depth,"Meters below sea level for ground to count as water. Keeps flooded paddies and mudflats out of the network.",0.3)
             RW_A_NUM(WaterScanStep,Scan step,"Meters between sampled spots. 0 uses the terrain heightmap resolution. Larger is faster but misses narrow channels.",0)
             RW_A_NUM(WaterSimplify,Simplify tolerance,"Meters a water line may bend before a point is kept. Narrow channels keep tighter points automatically.",5)
+            RW_A_NUM(WaterMinChannelWidth,Minimum channel width,"Meters a channel must be wide all along for a boat to pass. Narrower stretches such as field ditches are cut out of the network. Widths are measured in scan steps so set it a little above the widest boat.",10)
+            RW_A_NUM(WaterMinChannelDepth,Minimum channel depth,"Meters a channel centerline must be below sea level for a boat to pass. Shallower stretches are cut out of the network. Separate from the minimum water depth which only decides where the banks are.",0.8)
+            RW_A_NUM(WaterMinNetworkLength,Minimum network length,"Meters. A connected piece of waterway shorter than this and no wider than it is dropped as a stray ditch or pool.",200)
 
             RW_HEADING(HeadingBuildings,Buildings)
             RW_A_BOOL(IncludeBuildings,Include buildings,"Scan every building and the villages they form.",true)
