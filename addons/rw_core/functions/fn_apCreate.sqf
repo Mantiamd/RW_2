@@ -29,9 +29,11 @@ private _radius = _settings get "triggerRadius";
 
 // Local to the server: only the server spawns patrols, so clients don't need to evaluate it.
 private _trigger = createTrigger ["EmptyDetector", _pos, false];
-_trigger setTriggerArea [_radius, _radius, 0, false, _settings get "triggerHeight"];
+// triggerHeight is height above the ground, checked in the condition (see RW_fnc_spawnScheduler).
+_trigger setVariable ["RW_triggerHeight", _settings get "triggerHeight"];
+_trigger setTriggerArea [_radius, _radius, 0, false, -1];
 _trigger setTriggerActivation [_triggerSide, "PRESENT", false];
-_trigger setTriggerStatements ["this || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
+_trigger setTriggerStatements ["(thisList findIf { ((getPosATL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
 _trigger setVariable ["RW_areaPatrol", [_patrol, _settings]];
 
 // Presence alone does not fire it outside the window, so a side already in the radius spawns as the light changes.

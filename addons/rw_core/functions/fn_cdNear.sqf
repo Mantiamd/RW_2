@@ -11,7 +11,8 @@ if (isNil "RW_cd_settings" || {isNull _trigger}) exitWith { false };
 private _index = ["EAST", "WEST", "GUER", "CIV"] find ((triggerActivation _trigger) select 0);
 if (_index == -1) exitWith { false };
 private _side = [east, west, independent, civilian] select _index;
-private _height = (triggerArea _trigger) select 4;
+// Spawn triggers keep their height above the ground in RW_triggerHeight, with no height on the area itself.
+private _height = _trigger getVariable ["RW_triggerHeight", (triggerArea _trigger) select 4];
 
 allPlayers findIf {
     alive _x

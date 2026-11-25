@@ -77,9 +77,11 @@ if ((_settings get "mode") == "route") then {
             private _activation = ["EAST", "WEST", "GUER", "CIV"] select ([east, west, independent, civilian] find _side);
             // Local to the server: only the server spawns, so clients don't need to evaluate it.
             _trigger = createTrigger ["EmptyDetector", _pos, false];
-            _trigger setTriggerArea [_radius, _radius, 0, false, _settings get "triggerHeight"];
+            // triggerHeight is height above the ground, checked in the condition (see RW_fnc_spawnScheduler).
+            _trigger setVariable ["RW_triggerHeight", _settings get "triggerHeight"];
+            _trigger setTriggerArea [_radius, _radius, 0, false, -1];
             _trigger setTriggerActivation [_activation, "PRESENT", true];
-            _trigger setTriggerStatements ["this || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
+            _trigger setTriggerStatements ["(thisList findIf { ((getPosATL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
         } else {
             sleep (_settings get "spawnDelay");
         };
