@@ -12,6 +12,13 @@ private _id = _objective get "id";
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "crewSide"));
 private _group = createGroup [_side, true];
 
+// Bamboo groves and thick brush can box the pathfinder in, so a crew spawned among them never walks to a firing
+// position (Tien Giang 05000162: no soldier got 6 m out until these were hidden within 40 m). Same classes an
+// objective site hides; buildings stay.
+{
+    _x hideObjectGlobal true;
+} forEach (nearestTerrainObjects [_pos, ["TREE", "SMALL TREE", "BUSH", "ROCK", "ROCKS", "HIDE", "FENCE", "WALL"], 40, false]);
+
 private _crew = [];
 {
     private _unit = _group createUnit [_x, _pos getPos [_forEachIndex * 2, 90], [], 0, "CAN_COLLIDE"];

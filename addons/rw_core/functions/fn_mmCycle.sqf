@@ -215,16 +215,21 @@ private _fnc_canWalk = {
     params ["_from", "_to"];
     private _fromAsl = ATLToASL [_from select 0, _from select 1, 0];
     private _toAsl = ATLToASL [_to select 0, _to select 1, 0];
+    // The engine can delete the agent soon after it answers, so the path is kept in missionNamespace, not on it.
+    RW_mm_pathSeq = (missionNamespace getVariable ["RW_mm_pathSeq", 0]) + 1;
+    private _key = format ["RW_mm_path_%1", RW_mm_pathSeq];
     private _holder = [objNull];
     isNil {
         private _agent = calculatePath ["man", "CARELESS", _fromAsl, _toAsl];
         _holder set [0, _agent];
         if (isNull _agent) exitWith {};
+        _agent setVariable ["RW_mm_key", _key];
         _agent addEventHandler ["PathCalculated", {
             params ["_agent", "_path"];
-            if (!isNil {_agent getVariable "RW_mm_path"}) exitWith {};
+            private _key = _agent getVariable ["RW_mm_key", ""];
+            if (_key == "" || {!isNil {missionNamespace getVariable _key}}) exitWith {};
             if !(_path isEqualType []) then { _path = [] };
-            _agent setVariable ["RW_mm_path", +_path];
+            missionNamespace setVariable [_key, +_path];
             _agent removeEventHandler ["PathCalculated", _thisEventHandler];
         }];
     };
@@ -233,10 +238,11 @@ private _fnc_canWalk = {
     private _until = time + 8;
     waitUntil {
         sleep 0.1;
-        !isNil {_agent getVariable "RW_mm_path"} || {time > _until}
+        !isNil {missionNamespace getVariable _key} || {time > _until}
     };
-    private _path = _agent getVariable ["RW_mm_path", []];
-    deleteVehicle _agent;
+    private _path = missionNamespace getVariable [_key, []];
+    missionNamespace setVariable [_key, nil];
+    if (!isNull _agent) then { deleteVehicle _agent };
     if (_path isEqualTo []) exitWith { false };
     private _end = _path select (count _path - 1);
     (_end distance2D _to) < 50
