@@ -144,6 +144,26 @@ if (count _route < 2) exitWith {
 };
 _settings set ["route", _route];
 
+// Boats steer straight from point to point, so a leg that crosses land runs them aground and the collision
+// wrecks them. Each point is on water, but the line between two of them may not be: waypoints have to follow
+// the bends. Warned once per leg with the longest dry stretch; the lane still runs as written.
+private _legs = [];
+for "_i" from 1 to (count _route - 1) do { _legs pushBack [_i, _route select (_i - 1), _route select _i] };
+if ((_settings get "routeMode") == "loop" && {count _route > 2}) then { _legs pushBack [0, _route select (count _route - 1), _route select 0] };
+{
+    _x params ["_to", "_a", "_b"];
+    private _length = _a distance2D _b;
+    private _dir = _a getDir _b;
+    private _run = 0;
+    private _longest = 0;
+    for "_s" from 5 to _length step 5 do {
+        if (surfaceIsWater (_a getPos [_s, _dir])) then { _run = 0 } else { _run = _run + 5; _longest = _longest max _run };
+    };
+    if (_longest >= 15) then {
+        [format ["Waterway lane '%1' leg to grid %2 crosses %3 m of land in a straight line, so its boats will run aground there. Add waypoints along the bends.", _id, [_b] call RW_fnc_posToGrid, _longest]] call RW_fnc_warn;
+    };
+} forEach _legs;
+
 private _haltEntries = if (_fromImport) then { _source getOrDefault ["haltWaypoints", []] } else { _source getVariable ["HaltWaypoints", ""] };
 if (_haltEntries isEqualType "") then {
     _haltEntries = (_haltEntries splitString (", " + toString [9, 10, 13])) apply { parseNumber _x };

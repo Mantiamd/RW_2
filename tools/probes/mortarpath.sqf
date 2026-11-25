@@ -7,9 +7,41 @@
     - every PathCalculated event (the event can fire more than once): path length in points, end distance to the
       target, and the time it took;
     - whether the straight line to the point crosses water.
+    First, a tide check: sites from the 0.9.5 flat-area index that RW_2 later called "placed on water". At each, the
+    terrain height and surfaceIsWater at 06:00 on 1966-02-04 (the perf run's date) and 3, 6 and 9 hours later, with
+    the sea surface height at a sea point, to see whether the water line moves with the hour.
     Logs "RWT PROBE ..." lines. Runs scheduled on the server; the mission ends when it returns.
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
+
+// ---- tide check
+private _tidePoints = [
+    ["perf mortar", "03180312"], ["perf destroy", "04410323"], ["perf areaPatrol_1_3", "08150320"],
+    ["SEAL c4 pond", "04270360"], ["verify_pond", "04060354"], ["river-fork mortar", "05000162"]
+];
+// A point well out at sea, to read the sea surface height (AGL 0 over water is the water surface).
+private _sea = [];
+{ if (surfaceIsWater _x && {getTerrainHeightASL _x < -5}) exitWith { _sea = _x } } forEach [[200, 200, 0], [500, 500, 0], [100, 5000, 0], [5000, 100, 0], [10000, 200, 0], [200, 10000, 0]];
+setDate [1966, 2, 4, 6, 0];
+sleep 2;
+for "_h" from 0 to 9 step 3 do {
+    if (_h > 0) then { skipTime 3; sleep 2 };
+    private _seaZ = if (_sea isEqualTo []) then { "no sea point" } else { ((AGLToASL _sea) select 2) toFixed 2 };
+    format ["tide %1 (+%2 h): sea surface ASL %3", date, _h, _seaZ] call _log;
+    {
+        _x params ["_label", "_grid"];
+        private _p = [_grid] call RW_fnc_gridToPos;
+        if (_p isEqualTo []) then { format ["tide %1 grid %2 invalid", _label, _grid] call _log; continue };
+        private _wet = 0;
+        for "_dx" from -10 to 10 step 5 do { for "_dy" from -10 to 10 step 5 do {
+            if (surfaceIsWater [(_p select 0) + _dx, (_p select 1) + _dy, 0]) then { _wet = _wet + 1 };
+        } };
+        format ["tide +%1 h %2 %3: terrain ASL %4, water at centre %5, wet %6 of 25 points within 10 m", _h, _label, _grid,
+            (getTerrainHeightASL _p) toFixed 2, surfaceIsWater _p, _wet] call _log;
+    } forEach _tidePoints;
+};
+setDate [1966, 2, 4, 6, 0];
+sleep 2;
 
 private _fnc_paths = {
     params ["_from", "_to"];
