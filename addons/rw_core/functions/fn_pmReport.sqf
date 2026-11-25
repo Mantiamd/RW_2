@@ -37,23 +37,61 @@ if (_settings get "includeHeadless") then {
     };
 };
 
-// Each system tags the units and vehicles it spawns, so active ones are counted without a registry of their own.
+// Each system tags the units (or the groups) it spawns, so active ones are counted without a registry of their own.
+// [label, variable, true when the variable is on the group]. A unit may carry two tags, for example a captive
+// that is also an objective's, so it can count under both. AI with none of them are listed as Other AI, so a
+// system that spawns untagged AI still shows up.
 private _systems = [];
 if (_settings get "includeSystems") then {
+    private _ai = _units select { !isPlayer _x };
+    private _counted = [];
     _systems = [
-        ["Area patrols", "RW_areaPatrol"],
-        ["Foot patrols", "RW_footPatrol"],
-        ["Convoys", "RW_convoy"],
-        ["Waterway boats", "RW_waterway_lane"],
-        ["Civilian traffic", "RW_civilianTraffic"],
-        ["Objective defenders", "RW_objective"]
+        ["Area patrols", "RW_areaPatrol", false],
+        ["Foot patrols", "RW_footPatrol", false],
+        ["Convoys", "RW_convoy", false],
+        ["Mounted QRF", "RW_mq_response", true],
+        ["Reinforcements", "RW_rd_point", true],
+        ["Trackers", "RW_tracker", false],
+        ["Waterway boats", "RW_waterway_lane", false],
+        ["Boat routes", "RW_boatRoute", false],
+        ["Logistics routes", "RW_lr_role", false],
+        ["Near ambushes", "RW_na_site", false],
+        ["Waterway ambushes", "RW_wy_site", false],
+        ["Objective defenders", "RW_objective", false],
+        ["Camps", "RW_camp", false],
+        ["Static defenses", "RW_staticDefense", false],
+        ["Captives", "RW_captive", false],
+        ["Brightlight pilots", "RW_bl_pilot", false],
+        ["Bad civis", "RW_bc_ready", false],
+        ["Kit Carson", "RW_kitCarson", false],
+        ["Civilian activity", "RW_civilianActivity", false],
+        ["Civilian traffic", "RW_civilianTraffic", false],
+        // The invisible aim points Tracker signal shots and Near Ambush suppression fire at.
+        ["Signal targets", "RW_signalTarget", false]
     ] apply {
-        _x params ["_label", "_var"];
-        private _tagged = _units select { !isNil { _x getVariable _var } };
+        _x params ["_label", "_var", "_onGroup"];
+        private _tagged = if (_onGroup) then {
+            _ai select { !isNil { (group _x) getVariable _var } }
+        } else {
+            _ai select { !isNil { _x getVariable _var } }
+        };
         private _taggedGroups = [];
-        { _taggedGroups pushBackUnique group _x } forEach _tagged;
-        [_label, count _taggedGroups, count _tagged, { alive _x && {!isNil { _x getVariable _var }} } count vehicles]
+        private _taggedVehicles = vehicles select { alive _x && {_x isKindOf "AllVehicles"} && {!isNil { _x getVariable _var }} };
+        {
+            _taggedGroups pushBackUnique group _x;
+            if (!isNull objectParent _x) then { _taggedVehicles pushBackUnique objectParent _x };
+        } forEach _tagged;
+        _counted append _tagged;
+        [_label, count _taggedGroups, count _tagged, count _taggedVehicles]
     };
+    private _other = _ai - _counted;
+    private _otherGroups = [];
+    private _otherVehicles = [];
+    {
+        _otherGroups pushBackUnique group _x;
+        if (!isNull objectParent _x) then { _otherVehicles pushBackUnique objectParent _x };
+    } forEach _other;
+    _systems pushBack ["Other AI", count _otherGroups, count _other, count _otherVehicles];
 };
 
 private _report = createHashMapFromArray [

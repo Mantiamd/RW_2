@@ -46,10 +46,13 @@ if ("missionObjects" in _report) then {
 private _systems = _report get "systems";
 if (_systems isNotEqualTo []) then {
     _text = _text + "<br/><t color='#87CEEB'>RW systems (groups / units / vehicles)</t><br/>";
+    // Only the active ones, so the hint stays short. The RPT line keeps every system.
+    private _active = _systems select { ((_x select 1) + (_x select 2) + (_x select 3)) > 0 };
+    if (_active isEqualTo []) then { _text = _text + "None active<br/>" };
     {
         _x params ["_label", "_groups", "_units", "_vehicles"];
         _text = _text + format ["%1: %2 / %3 / %4<br/>", _label, _groups, _units, _vehicles];
-    } forEach _systems;
+    } forEach _active;
 };
 
 hintSilent parseText format ["<t align='left' size='0.9'>%1</t>", _text];

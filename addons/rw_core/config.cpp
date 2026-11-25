@@ -3796,7 +3796,7 @@ class RW_sb_Harness: ThingX {
             RW_HEADING(HeadingLive,Live View)
             RW_A_NUM(UpdateInterval,Update interval,"Seconds between updates for admins watching the live view. Minimum 1.",5)
             RW_A_BOOL(IncludeHeadless,Include headless clients,"Ask each headless client for its frame rate and AI counts.",true)
-            RW_A_BOOL(IncludeSystems,Include RW systems,"Count the groups and units and vehicles of active RW patrols and convoys and waterway boats and civilian traffic.",true)
+            RW_A_BOOL(IncludeSystems,Include RW systems,"Count the groups and units and vehicles of each active RW system that spawns AI. AI no system tagged are counted as Other AI.",true)
 
             RW_HEADING(HeadingLog,RPT Log)
             RW_A_BOOL(LogToRpt,Log to RPT,"Write a summary to the server RPT from mission start even when no admin is watching.",true)
