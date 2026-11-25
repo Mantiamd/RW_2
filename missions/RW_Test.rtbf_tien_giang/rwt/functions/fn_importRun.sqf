@@ -310,8 +310,16 @@ if (_noPlayer) then {
         format ["RWT IMPORT BEGIN %1 %2 (%3 of %4) at grid %5", _id, _type, _forEachIndex + 1, count _instructions, _grid] call _log;
         private _first = count (call _warnings);
 
-        // Next to the anchor, not on it: a civilian traffic route refuses to spawn under the player.
-        private _target = _pos getPos [30, random 360];
+        // Next to the anchor, not on it: a civilian traffic route refuses to spawn under the player. Waterway Ambience
+        // skips its spawn while a player is within its minSpawnDistance of the start (the grid), so the player stands
+        // just beyond that, well inside its 1500 m trigger.
+        private _standOff = 30;
+        if (_type == "waterwayAmbience") then {
+            private _min = _ins getOrDefault ["minSpawnDistance", _settings getOrDefault ["minSpawnDistance", 300]];
+            if !(_min isEqualType 0) then { _min = 300 };
+            _standOff = (_min max 0) + 180;
+        };
+        private _target = _pos getPos [_standOff, random 360];
         private _safe = [_target, 0, 150, 2, 0, 0.5, 0, [], [_target, _target]] call BIS_fnc_findSafePos;
         if (_perfOn) then { ["before", _id, _type, true] call _fnc_perf };
         [[_safe select 0, _safe select 1, 0]] call _fnc_moveTo;

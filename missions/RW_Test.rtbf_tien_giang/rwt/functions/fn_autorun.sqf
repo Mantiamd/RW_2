@@ -38,6 +38,14 @@ private _warnedKeys = [];
     private _before = count (missionNamespace getVariable ["RW_core_warnings", []]);
     diag_log format ["RWT AUTO TOUR begin %1 (%2 of %3) at grid %4", _key, _forEachIndex + 1, count _keys, [_site] call RW_fnc_posToGrid];
     [_key, "site"] call RWT_fnc_teleport;
+    // Waterway Ambience skips its spawn while a player is within its minSpawnDistance (300 m) of the start, so the
+    // player stands beyond that, inside its 1500 m trigger.
+    private _ins = [_entry getOrDefault ["instruction", []]] call RW_fnc_pairsToHashMap;
+    if (!isNil "_ins" && {(_ins getOrDefault ["type", ""]) == "waterwayAmbience"}) then {
+        private _target = _site getPos [(_ins getOrDefault ["minSpawnDistance", 300]) + 180, random 360];
+        private _safe = [_target, 0, 150, 2, 0, 0.5, 0, [], [_target, _target]] call BIS_fnc_findSafePos;
+        player setPosATL [_safe select 0, _safe select 1, 0];
+    };
     sleep _visit;
 
     private _new = ((missionNamespace getVariable ["RW_core_warnings", []]) select [_before]) apply { _x select 1 };
