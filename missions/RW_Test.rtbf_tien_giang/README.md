@@ -77,7 +77,8 @@ exercised.
 `-Mode mapindex` runs a Map Index scan of the whole map instead: `RWT_fnc_mapIndexRun` creates a Map Index module with
 its default settings, waits for the scan, and logs the index to the RPT in chunks, which the runner joins into
 `map_index.txt` in the run folder. The module also copies the index to the clipboard. The scan can take an hour or
-more, so the timeout defaults to 240 minutes.
+more, so the timeout defaults to 240 minutes. `-World <name>` scans another map, for example `-World rtbf_november_seven`:
+the runner names its copy `RW_Test.<name>`, which is how Arma picks the map. The map's mod must be in the preset.
 
 `-Mode probe -ProbeFile <script.sqf>` runs a one-off investigation script (kept in `tools\probes`) in the mission:
 `RWT_fnc_probeRun` runs the copy at `rwt\probe.sqf`, and the runner gathers every `RWT PROBE ...` line it logs into

@@ -10,10 +10,11 @@
 #                 map_index.txt in the run folder. The scan also lands on the clipboard. Can take an hour or more.
 #   -Mode probe: runs -ProbeFile (an SQF script, see tools\probes) in the mission and writes the lines it logs as
 #                "RWT PROBE ..." to probe.txt in the run folder.
+#   -World <name>: map for a mapindex or probe run (default rtbf_tien_giang), e.g. rtbf_november_seven.
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tools\test-run.ps1 [-Mode catalog|import|mapindex|probe]
-#        [-ImportFile <path>] [-DirectivesFile <path>] [-ProbeFile <path>] [-RunId <id>] [-NoBuild] [-Preset <name>]
-#        [-StartTimeoutMin <n>] [-TimeoutMin <n>]
+#        [-ImportFile <path>] [-DirectivesFile <path>] [-ProbeFile <path>] [-World <name>] [-RunId <id>] [-NoBuild]
+#        [-Preset <name>] [-StartTimeoutMin <n>] [-TimeoutMin <n>]
 # Output: %TEMP%\RW_test_run\<RunId>\ with results.json, arma.rpt, the mission copy, and rw_export.txt (import mode),
 #         map_index.txt (mapindex mode) or probe.txt (probe mode).
 # Exit codes: 0 clean, 1 finished with problems, 2 did not start, 3 Arma exited early or timed out, 4 setup error.
@@ -24,6 +25,9 @@ param(
     [string]$ImportFile = "",
     [string]$DirectivesFile = "",
     [string]$ProbeFile = "",
+    # Map to run on, as its CfgWorlds name. Only mapindex and probe runs can use another map: the catalog and import
+    # tours visit Tien Giang grids. The map's mod must be in the preset or -ExtraMods.
+    [string]$World = "rtbf_tien_giang",
     [string]$RunId = "",
     [switch]$NoBuild,
     # Build the run folder and the mission copy, print the run folder, and stop: no Arma, no preset, no build. For a
@@ -46,7 +50,7 @@ $toolsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $template = Join-Path (Split-Path $toolsDir -Parent) "missions\RW_Test.rtbf_tien_giang"
 $runFolder = $null
 $result = [ordered]@{
-    runId = $RunId; mode = $Mode; exitCode = 4; outcome = "setup error"; campaignId = ""; cycle = -1; loaded = $false
+    runId = $RunId; mode = $Mode; world = ""; exitCode = 4; outcome = "setup error"; campaignId = ""; cycle = -1; loaded = $false
     instructions = @(); globalWarnings = @(); directives = @(); scriptErrors = 0
     exportChars = 0; exportOk = $false; mapIndexChars = 0; mapIndexOk = $false; rptPath = ""; startedAt = (Get-Date).ToString("o"); durationSec = 0; setupError = ""
 }
@@ -80,6 +84,9 @@ try {
         if (-not $ProbeFile) { throw "-Mode probe needs -ProbeFile." }
         if (-not (Test-Path -LiteralPath $ProbeFile)) { throw "Probe file not found: $ProbeFile" }
     } elseif ($ProbeFile) { throw "-ProbeFile needs -Mode probe." }
+    if ($World -notmatch '^[A-Za-z0-9_]{1,64}$') { throw "-World must be a CfgWorlds name such as rtbf_tien_giang." }
+    if ($World -ne "rtbf_tien_giang" -and $Mode -notin @("mapindex", "probe")) { throw "-World only works with -Mode mapindex or probe." }
+    $result.world = $World
     if (-not $PrepareOnly) {
         if (Get-Process arma3_x64 -ErrorAction SilentlyContinue) { throw "Arma 3 is already running. Close it first." }
         if (Get-Process arma3launcher -ErrorAction SilentlyContinue) {
@@ -91,7 +98,8 @@ try {
     }
 
     # ---- Run copy of RW_Test. The flag file tells the mission which mode to run.
-    $mission = Join-Path $runFolder (Split-Path $template -Leaf)
+    # Arma takes the map from the mission folder's suffix, so the copy's name picks the world.
+    $mission = Join-Path $runFolder "RW_Test.$World"
     Copy-Item -LiteralPath $template -Destination $mission -Recurse
     Remove-Item -LiteralPath (Join-Path $mission "rwt\autorun.txt") -ErrorAction SilentlyContinue
     $count = 0
