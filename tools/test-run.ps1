@@ -11,9 +11,10 @@
 #   -Mode probe: runs -ProbeFile (an SQF script, see tools\probes) in the mission and writes the lines it logs as
 #                "RWT PROBE ..." to probe.txt in the run folder.
 #   -World <name>: map for a mapindex or probe run (default rtbf_tien_giang), e.g. rtbf_november_seven.
+#   -PerfFile <path>: import mode only. Longer visits and RWT PERF load lines (tools\TEST_HARNESS.md section 10).
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tools\test-run.ps1 [-Mode catalog|import|mapindex|probe]
-#        [-ImportFile <path>] [-DirectivesFile <path>] [-ProbeFile <path>] [-World <name>] [-RunId <id>] [-NoBuild]
+#        [-ImportFile <path>] [-DirectivesFile <path>] [-PerfFile <path>] [-ProbeFile <path>] [-World <name>] [-RunId <id>] [-NoBuild]
 #        [-Preset <name>] [-StartTimeoutMin <n>] [-TimeoutMin <n>]
 # Output: %TEMP%\RW_test_run\<RunId>\ with results.json, arma.rpt, the mission copy, and rw_export.txt (import mode),
 #         map_index.txt (mapindex mode) or probe.txt (probe mode).
@@ -24,6 +25,7 @@ param(
     [ValidateSet("catalog", "import", "mapindex", "probe")][string]$Mode = "catalog",
     [string]$ImportFile = "",
     [string]$DirectivesFile = "",
+    [string]$PerfFile = "",
     [string]$ProbeFile = "",
     # Map to run on, as its CfgWorlds name. Only mapindex and probe runs can use another map: the catalog and import
     # tours visit Tien Giang grids. The map's mod must be in the preset or -ExtraMods.
@@ -79,7 +81,8 @@ try {
         if (-not $ImportFile) { throw "-Mode import needs -ImportFile." }
         if (-not (Test-Path -LiteralPath $ImportFile)) { throw "Import file not found: $ImportFile" }
         if ($DirectivesFile -and -not (Test-Path -LiteralPath $DirectivesFile)) { throw "Directives file not found: $DirectivesFile" }
-    } elseif ($ImportFile -or $DirectivesFile) { throw "-ImportFile and -DirectivesFile need -Mode import." }
+        if ($PerfFile -and -not (Test-Path -LiteralPath $PerfFile)) { throw "Perf file not found: $PerfFile" }
+    } elseif ($ImportFile -or $DirectivesFile -or $PerfFile) { throw "-ImportFile, -DirectivesFile and -PerfFile need -Mode import." }
     if ($Mode -eq "probe") {
         if (-not $ProbeFile) { throw "-Mode probe needs -ProbeFile." }
         if (-not (Test-Path -LiteralPath $ProbeFile)) { throw "Probe file not found: $ProbeFile" }
@@ -112,6 +115,18 @@ try {
         if ($c.Success) { $result.cycle = [int]$c.Groups[1].Value }
         [IO.File]::WriteAllText((Join-Path $mission "rw_import.txt"), $importText, $utf8)
         if ($DirectivesFile) { Copy-Item -LiteralPath $DirectivesFile -Destination (Join-Path $mission "rwt\directives.txt") }
+        # Perf sampling lengthens the run: the baseline and settle, plus the longer visits and contact waits.
+        $perfExtraSec = 0
+        if ($PerfFile) {
+            Copy-Item -LiteralPath $PerfFile -Destination (Join-Path $mission "rwt\perf.txt")
+            $perfText = [IO.File]::ReadAllText($PerfFile)
+            $perfValue = { param($key, $default) $m = [regex]::Match($perfText, '\[\s*"' + $key + '"\s*,\s*(\d+(?:\.\d+)?)\s*\]'); if ($m.Success) { [double]$m.Groups[1].Value } else { $default } }
+            $contacts = 0
+            if ($DirectivesFile) { $contacts = ([regex]::Matches([IO.File]::ReadAllText($DirectivesFile), '\[\s*"contact"\s*,')).Count }
+            $importCount = ([regex]::Matches($importText, '\[\s*"id"\s*,')).Count
+            $perfExtraSec = (& $perfValue "baseline" 0) + (& $perfValue "settle" 0) +
+                $importCount * [math]::Max(0, (& $perfValue "dwell" 25) - 25) + $contacts * [math]::Max(0, (& $perfValue "contactDwell" 25) - 25)
+        }
         # Campaign Core must expect the import's campaign ID, so the copy's Core module gets it.
         $sqmPath = Join-Path $mission "mission.sqm"
         $sqm = [IO.File]::ReadAllText($sqmPath, $utf8)
@@ -131,7 +146,7 @@ try {
         Finish 0 "prepared"
     }
     if ($TimeoutMin -le 0) {
-        $TimeoutMin = switch ($Mode) { "import" { 10 + [math]::Ceiling(0.5 * $count) } "mapindex" { 240 } "probe" { 60 } default { 45 } }
+        $TimeoutMin = switch ($Mode) { "import" { 10 + [math]::Ceiling(0.5 * $count) + [math]::Ceiling($perfExtraSec / 60) } "mapindex" { 240 } "probe" { 60 } default { 45 } }
     }
 
     if ($ProfilesDir -eq "") {
@@ -287,6 +302,9 @@ if ($Mode -eq "import") {
         $directives += [ordered]@{ verb = $mm.Groups[2].Value; id = $mm.Groups[3].Value; ok = ($mm.Groups[1].Value -eq "OK"); detail = $mm.Groups[4].Value }
     }
     $result.directives = $directives
+    # Perf samples stay in arma.rpt (TEST_HARNESS.md section 10); only their count and any errors are kept here.
+    $result.perfLines = ([regex]::Matches($text, '(?m)RWT PERF (baseline|before|sample|after|settle) ')).Count
+    $result.perfErrors = @([regex]::Matches($text, '(?m)RWT PERF ERROR - - : ([^\r\n]*)') | ForEach-Object { $_.Groups[1].Value })
 
     # Rejoin the export parts and check the character count (UTF-16 units, the same as JS String.length).
     $b = [regex]::Match($text, '(?m)RWT EXPORT begin 1 (\d+)')
@@ -340,7 +358,7 @@ if ($code -eq 0) {
     if ($Mode -eq "import") {
         $problems = $problems -or -not $result.loaded -or -not $result.exportOk -or ($text -match "RWT IMPORT ERROR") -or
             @($result.instructions | Where-Object { $_.status -in @("WARN", "ERROR") }).Count -gt 0 -or
-            @($result.directives | Where-Object { -not $_.ok }).Count -gt 0
+            @($result.directives | Where-Object { -not $_.ok }).Count -gt 0 -or $result.perfErrors.Count -gt 0
     }
     if ($Mode -eq "mapindex") { $problems = $problems -or -not $result.mapIndexOk }
     if ($problems) { $code = 1 }

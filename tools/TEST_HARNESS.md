@@ -9,15 +9,16 @@ stable. Anything marked **not yet** is planned but not built.
 
 ```
 powershell -ExecutionPolicy Bypass -File "<RW_2>\tools\test-run.ps1" -Mode import -ImportFile <path>
-    [-DirectivesFile <path>] [-RunId <id>] [-NoBuild] [-Preset RW2_testing]
+    [-DirectivesFile <path>] [-PerfFile <path>] [-RunId <id>] [-NoBuild] [-Preset RW2_testing]
     [-StartTimeoutMin 6] [-TimeoutMin <n>]
 ```
 
 - `-ImportFile`: an `rw_import.txt` anywhere. It is copied, never edited in place.
 - `-DirectivesFile`: optional, see section 6.
+- `-PerfFile`: optional, see section 10. Also works with `-PrepareOnly`.
 - `-RunId`: `[A-Za-z0-9_-]{1,64}`. Default `yyyyMMdd_HHmmss`. A run folder that already exists is refused (exit 4).
 - `-NoBuild`: skip `tools\build.ps1`. Use it only when `Finished\RW_2` matches the RW_2 code you mean to test.
-- `-TimeoutMin`: default `10 + ceil(0.5 * instructions)`.
+- `-TimeoutMin`: default `10 + ceil(0.5 * instructions)`, plus the extra time a `-PerfFile` asks for (section 10).
 - `-Mode catalog` (the default) is the RW Test catalog tour. It writes `results.json` and `arma.rpt` too, but no
   IMPORT/EXPORT lines.
 
@@ -38,7 +39,7 @@ ids, grids on the map), it fails ids that are empty or contain whitespace and a 
 
 1. Creates `%TEMP%\RW_test_run\<RunId>\` (the run folder).
 2. Copies `missions\RW_Test.rtbf_tien_giang` into it. Puts the import in the copy as `rw_import.txt`, and the
-   directives (if any) as `rwt\directives.txt`.
+   directives (if any) as `rwt\directives.txt`, and the perf settings (if any) as `rwt\perf.txt`.
 3. Sets the copy's RW Core module Campaign ID to the import header's `campaignId`, so Campaign Core accepts the import.
 4. Writes the flag `rwt\autorun.txt` (content `import`) in the copy, builds unless `-NoBuild`, and starts Arma single
    player with `-autotest` on the copy.
@@ -138,7 +139,9 @@ of stdout is always `RWT RUN FOLDER <absolute path>`, for every exit code, once 
 ```
 
 `campaignId` and `cycle` are read from the import header by the runner. `warnings` holds the `<source>: <warning>`
-items of a WARN line, and `detail` is everything after ` : `.
+items of a WARN line, and `detail` is everything after ` : `. With `-PerfFile` it also holds `perfLines` (how many
+`RWT PERF` sample lines the RPT has; the lines themselves stay in `arma.rpt`) and `perfErrors` (the messages of any
+`RWT PERF ERROR` lines, which also make the run exit 1).
 
 ## 6. Directives
 
@@ -153,7 +156,7 @@ items of a WARN line, and `detail` is everything after ` : `.
 | destroy | instruction id | Sets damage 1 on every living non-man object tagged with that id's objective (Destroy and Destroy Comms targets, the POO Site gun, Mobile Mortar weapons). The objective's own Killed handler completes it. | `status` `destroyed` (or `eliminated`) |
 | kill | instruction id | Sets damage 1 on every living AI unit tagged with that id (patrols, tracker, ambushes, camp, convoy, boat route, QRF, reinforcements, Static Defense crews, objective defenders, captives). Each system's own Killed handler counts the losses. | `kia` >= units killed, or `status` `wiped`/`failed`/`eliminated` |
 | complete | instruction id | Finds the objective and calls RW's shared completion (`RW_fnc_objectiveComplete`). It first sets the fields the player's own steps would set: `photoTaken`/`photoTakenBy`/`photoTakenAt` (Photograph), `boxFound` (SR-71), pole state `retrieved` (Wiretap). It does not hand out or turn in items. | `status` equal to the type's completed state (for example `photographed`, `retrieved`, `captured`, `rescued`) |
-| contact | 8- or 10-digit grid | Moves the player next to the grid and reveals them to every OPFOR group within 800 m, then waits 25 s. Use it to trigger Mounted QRF and Reinforcements. | at least one OPFOR group was within 800 m |
+| contact | 8- or 10-digit grid | Moves the player next to the grid and reveals them to every OPFOR group within 800 m, then waits 25 s (or `contactDwell`, section 10). Use it to trigger Mounted QRF and Reinforcements. | at least one OPFOR group was within 800 m |
 
 When they run:
 
@@ -223,6 +226,67 @@ the server's RW_2 has to match the code under test.
 Timing is the same as in single player, plus the time the server takes to load the mission and the wait for the test
 player.
 
+## 10. Performance samples
+
+`-PerfFile <path>` adds load figures to an import run, to see which systems load the server when they spawn and while
+they run. Without it nothing changes. The file is copied into the mission copy as `rwt\perf.txt` (with `-PrepareOnly`
+too). It is `parseSimpleArray` text of `[key, number]` pairs, keys not case-sensitive, any of them left out:
+
+```
+[["dwell",60],["sample",5],["baseline",60],["contactDwell",120],["settle",120]]
+```
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `dwell` | 25 | Seconds at each instruction's visit. |
+| `sample` | 5 | Seconds between `sample` lines (at least 1). |
+| `baseline` | 0 | Seconds of `baseline` lines after `RWT IMPORT LOADED`, before the first visit, with the player at the start. |
+| `contactDwell` | 25 | Seconds each `contact` directive waits, so the waves have time to arrive. |
+| `settle` | 0 | Seconds of `settle` lines after the last contact, with the player where the tour ended. |
+
+The runner adds the extra time to its default `-TimeoutMin`: baseline, settle, and the longer visits and contact waits.
+A driver that passes `-TimeoutMin` itself has to allow for it.
+
+### Lines
+
+```
+RWT PERF <phase> <id> <type> : key=value key=value ...
+RWT PERF ERROR - - : <message>
+```
+
+- Phases: `baseline`, `before` (just before the player is moved to a visit or contact), `sample` (every `sample` seconds
+  while there), `after` (at the end of the visit or contact wait, before that visit's directives), `settle`. There is no
+  `end` line.
+- `<id> <type>`: the instruction's id and type for a visit; the directive's grid and `contact` for a contact; `- -` for
+  baseline and settle.
+- `ERROR`: `rwt\perf.txt` is not valid array text (the defaults are used), or an entry is not `[key, number]` (it is
+  skipped).
+
+| Key | Value |
+| --- | --- |
+| `t` | Mission time, seconds. |
+| `fps` | `diag_fps` on the machine running the mission: the server's own on a dedicated server. |
+| `fpsMin` | Lowest FPS since the previous `RWT PERF` line (polled every 0.5 s). |
+| `ai` | Living units that are not players. |
+| `groups` | All groups. |
+| `vehicles` | Vehicles of every kind, statics included, wrecks included. |
+| `dead` | Dead bodies (`allDeadMen`). |
+| `scripts` | Active scheduled scripts, all kinds added up (`diag_activeScripts`). |
+| `objects` | Mission objects. Only on `before` and `after`, since it walks every object. |
+| `players` | Connected players, headless clients left out. |
+| `own` | `units/groups/vehicles` carrying this instruction id's tag, found as the `kill` directive finds them. Visits only: not on contact, baseline or settle lines, since a contact's waves carry their zone's id, not the grid. |
+
+Numbers are whole. Keys may be added later; ignore keys you don't know.
+
+### What stays spawned after the player moves on
+
+Several systems take their units out once no player is near, so the `settle` figures cover only what is still in the
+world near the end of the tour, not everything the import placed. Camps take their residents out
+once no trigger-side player is near; Near and Waterway Ambushes that never sprang despawn and re-arm about a minute after
+players leave; Logistics Route carriers go back to data once no player is near; convoys, boat routes, civilian traffic
+and civilian residents are deleted at their end or once no player is near (each module's delete distance); Trackers
+that gave up, and Reinforcements groups that went cold, are deleted. Foot and Area Patrols, Static Defense crews,
+Mounted QRF and objective defenders stay until killed.
 ## 8. What a run shows without directives
 
 - Mounted QRF and Reinforcements need contact, so without a `contact` directive they only show that they loaded.

@@ -21,6 +21,31 @@ if (fileExists "rwt\runid.txt") then {
 };
 format ["RWT AUTO start at %1 s", round time] call _log;
 
+// ---- Performance sampling (rwt\perf.txt, TEST_HARNESS.md section 10): longer visits and RWT PERF lines. Without
+// the file nothing here runs and the visits stay 25 s.
+private _perfOn = fileExists "rwt\perf.txt";
+private _perf = createHashMap;
+if (_perfOn) then {
+    private _parsedPerf = parseSimpleArray loadFile "rwt\perf.txt";
+    if (isNil "_parsedPerf" || {!(_parsedPerf isEqualType [])}) then {
+        "RWT PERF ERROR - - : rwt\perf.txt is not valid array text, so the defaults are used" call _log;
+    } else {
+        {
+            if (_x isEqualType [] && {count _x >= 2} && {(_x select 0) isEqualType ""} && {(_x select 1) isEqualType 0}) then {
+                _perf set [toLower (_x select 0), (_x select 1) max 0];
+            } else {
+                format ["RWT PERF ERROR - - : entry %1 is not [key, number]", _forEachIndex + 1] call _log;
+            };
+        } forEach _parsedPerf;
+    };
+    _visit = _perf getOrDefault ["dwell", _visit];
+};
+private _contactVisit = _perf getOrDefault ["contactdwell", 25];
+private _sampleEvery = (_perf getOrDefault ["sample", 5]) max 1;
+// Lowest FPS since the last RWT PERF line. diag_fpsMin covers only the last few frames, so it is polled.
+RWT_perfMin = 1000;
+if (_perfOn) then { [] spawn { while { true } do { RWT_perfMin = RWT_perfMin min diag_fpsMin; sleep 0.5 } } };
+
 private _tp = objNull;
 if (hasInterface && {!isMultiplayer}) then {
     _tp = player;
@@ -124,6 +149,44 @@ private _fnc_findRecord = {
     } forEach (allMissionObjects "");
     _found
 };
+// One "RWT PERF <phase> <id> <type> : key=value ..." line of the server's own figures. _full adds the object count,
+// which walks every object. "own" is what carries this instruction id's tag, found as the kill directive finds it.
+private _fnc_perf = {
+    params ["_phase", "_id", "_type", ["_full", false]];
+    private _scripts = 0;
+    { _scripts = _scripts + _x } forEach diag_activeScripts;
+    private _vals = [
+        ["t", round time], ["fps", round diag_fps], ["fpsMin", round (RWT_perfMin min diag_fps)],
+        ["ai", count (allUnits select { !isPlayer _x })], ["groups", count allGroups],
+        ["vehicles", count (vehicles select { _x isKindOf "AllVehicles" })], ["dead", count allDeadMen], ["scripts", _scripts]
+    ];
+    if (_full) then { _vals pushBack ["objects", count (allMissionObjects "")] };
+    _vals pushBack ["players", count (allPlayers select { !(_x isKindOf "HeadlessClient_F") })];
+    if (_id != "-" && {_type != "contact"}) then {
+        private _own = allUnits select { ([_x, _unitTags, _id] call _fnc_record) isEqualType createHashMap };
+        private _ownGroups = [];
+        { _ownGroups pushBackUnique group _x } forEach _own;
+        private _ownVehicles = vehicles select {
+            _x isKindOf "AllVehicles" && {((crew _x) findIf { _x in _own } > -1) || {([_x, _unitTags + _objectTags, _id] call _fnc_record) isEqualType createHashMap}}
+        };
+        _vals pushBack ["own", format ["%1/%2/%3", count _own, count _ownGroups, count _ownVehicles]];
+    };
+    private _line = format ["RWT PERF %1 %2 %3 :", _phase, _id, _type];
+    // toFixed keeps large counts out of scientific notation.
+    { _line = _line + format [" %1=%2", _x select 0, if ((_x select 1) isEqualType 0) then { (_x select 1) toFixed 0 } else { _x select 1 }] } forEach _vals;
+    _line call _log;
+    RWT_perfMin = 1000;
+};
+// Waits _secs. With perf sampling on, writes a line of _phase every _sampleEvery seconds meanwhile.
+private _fnc_dwell = {
+    params ["_secs", "_id", "_type", ["_phase", "sample"]];
+    if (!_perfOn) exitWith { sleep _secs };
+    private _end = time + _secs;
+    while { time < _end - 0.5 } do {
+        sleep (_sampleEvery min (_end - time));
+        [_phase, _id, _type] call _fnc_perf;
+    };
+};
 private _fnc_result = {
     private _r = [(missionNamespace getVariable ["RW_core_results", createHashMap]) getOrDefault [_this, []]] call RW_fnc_pairsToHashMap;
     if (isNil "_r") then { createHashMap } else { _r }
@@ -186,10 +249,12 @@ private _fnc_applyDirective = {
             if (count _grid == 10) then { _grid = (_grid select [0, 4]) + (_grid select [5, 4]) };
             private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
             if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
+            if (_perfOn) then { ["before", _target, "contact", true] call _fnc_perf };
             [_pos getPos [30, random 360]] call _fnc_moveTo;
             private _groups = allGroups select { side _x == east && {!isNull leader _x} && {(leader _x) distance2D _pos < 800} };
             { _x reveal [_tp, 4] } forEach _groups;
-            sleep _visit;
+            [_contactVisit, _target, "contact"] call _fnc_dwell;
+            if (_perfOn) then { ["after", _target, "contact", true] call _fnc_perf };
             _ok = _groups isNotEqualTo [];
             _detail = format ["revealed the player to %1 OPFOR group(s) within 800 m", count _groups];
         };
@@ -208,6 +273,9 @@ if (_noPlayer) then {
 
     // Warnings raised while the import was being loaded are attributed by id later, or go to _global.
     _windows pushBack ["_load", 0, count (call _warnings)];
+
+    // The load before the tour, with the player still at the start.
+    if (_perfOn && {(_perf getOrDefault ["baseline", 0]) > 0}) then { [_perf get "baseline", "-", "-", "baseline"] call _fnc_dwell };
 
     {
         private _ins = [_x] call RW_fnc_pairsToHashMap;
@@ -245,8 +313,10 @@ if (_noPlayer) then {
         // Next to the anchor, not on it: a civilian traffic route refuses to spawn under the player.
         private _target = _pos getPos [30, random 360];
         private _safe = [_target, 0, 150, 2, 0, 0.5, 0, [], [_target, _target]] call BIS_fnc_findSafePos;
+        if (_perfOn) then { ["before", _id, _type, true] call _fnc_perf };
         [[_safe select 0, _safe select 1, 0]] call _fnc_moveTo;
-        sleep _visit;
+        [_visit, _id, _type] call _fnc_dwell;
+        if (_perfOn) then { ["after", _id, _type, true] call _fnc_perf };
 
         _windows pushBack [_id, _first, count (call _warnings)];
         _status pushBack [_id, _type, "", [], format ["%1 AI within 1500 m, fps %2", count (allUnits select { !isPlayer _x && {_x distance2D _tp < 1500} }), round diag_fps]];
@@ -261,6 +331,9 @@ if (_noPlayer) then {
     } forEach _instructions;
 
     { if ((_x select 0) == "contact") then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
+
+    // The load with everything spawned, the player staying where the tour ended.
+    if (_perfOn && {(_perf getOrDefault ["settle", 0]) > 0}) then { [_perf get "settle", "-", "-", "settle"] call _fnc_dwell };
 }; };
 {
     if !(_x select 2) then {
