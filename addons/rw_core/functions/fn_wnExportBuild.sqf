@@ -4,13 +4,15 @@
     those break points are the nodes. Every line point carries the channel width and depth there, so the planning
     app can choose waterways per boat type without rescanning.
     Only navigable water is exported: centerline cells narrower than minChannelWidth or shallower than
-    minChannelDepth are dropped, so lines end where a boat can no longer pass, and connected networks shorter
-    than minNetworkLength (and no wider than it) are dropped with them. Bodies left without centerline go too.
+    minChannelDepth are dropped, so lines end where a boat can no longer pass. Dead-end spurs shorter than
+    minSpurLength (and no wider than it) are cut back to their junction, and connected networks shorter than
+    minNetworkLength (and no wider than it) are dropped. Bodies left without centerline go too.
     Returns [text, bodyCount, nodeCount, lineCount, waterCellCount, cellSize]. Run scheduled on the server.
 */
 params [
     ["_step", 0, [0]], ["_minDepth", 0.3, [0]], ["_tolerance", 5, [0]], ["_draw", false, [false]],
-    ["_minChannelWidth", 10, [0]], ["_minChannelDepth", 0.8, [0]], ["_minNetworkLength", 200, [0]]
+    ["_minChannelWidth", 10, [0]], ["_minChannelDepth", 0.8, [0]], ["_minNetworkLength", 600, [0]],
+    ["_minSpurLength", 600, [0]]
 ];
 
 private _ws = worldSize;
@@ -97,10 +99,61 @@ private _filtered = createHashMap;
 } forEach _adjacency;
 _adjacency = _filtered;
 
+private _diagonal = sqrt 2;
+private _fnc_stepLength = {
+    private _jump = abs ((_this select 0) - (_this select 1));
+    _cellSize * ([_diagonal, 1] select (_jump == 1 || {_jump == _cols}))
+};
+
+// Short dead-end spurs are bank notches and inlets no boat route needs. Each round walks from every dead end to
+// the first junction and cuts the spur when it is both short and narrow; once a spur goes, its junction becomes
+// part of a longer line, so rounds repeat until nothing changes. A tree of short branches is cut from its tips in,
+// while a long creek loses only its stubs. Lines leaving the map stay, and a spur with no junction is a whole
+// network, which the network test below handles.
+"RW Water Export: cutting short dead-end spurs..." call _fnc_progress;
+private _cutting = _minSpurLength > 0;
+while { _cutting } do {
+    _cutting = false;
+    {
+        private _end = _x;
+        if (_end in _adjacency && {count (_adjacency get _end) == 1 && {!(_end call _fnc_onEdge)}}) then {
+            private _path = [];
+            private _previous = -1;
+            private _current = _end;
+            private _length = 0;
+            private _widest = 0;
+            private _junction = -1;
+            while { true } do {
+                private _neighbours = _adjacency get _current;
+                if (_current != _end && {count _neighbours >= 3}) exitWith { _junction = _current };
+                _path pushBack _current;
+                _widest = _widest max (_current call _fnc_width);
+                private _next = _neighbours select { _x != _previous };
+                if (_next isEqualTo [] || {count _path > 100000}) exitWith {};
+                _length = _length + ([_current, _next select 0] call _fnc_stepLength);
+                _previous = _current;
+                _current = _next select 0;
+            };
+            if (_junction >= 0 && {_length < _minSpurLength && {_widest < _minSpurLength}}) then {
+                private _gone = createHashMapFromArray (_path apply { [_x, true] });
+                {
+                    private _cell = _x;
+                    {
+                        if (_x in _adjacency && {!(_x in _gone)}) then {
+                            _adjacency set [_x, (_adjacency get _x) select { _x != _cell }];
+                        };
+                    } forEach (_adjacency get _cell);
+                } forEach _path;
+                { _adjacency deleteAt _x } forEach _path;
+                _cutting = true;
+            };
+        };
+    } forEach ((keys _adjacency) select { count (_adjacency get _x) == 1 });
+};
+
 // Connected pieces of centerline that are both short and narrow are stray ditches and pools, not waterways.
 // A wide lake can thin to a single point, so its width counts as well as its length.
 "RW Water Export: dropping short isolated channels..." call _fnc_progress;
-private _diagonal = sqrt 2;
 private _seen = createHashMap;
 private _drop = [];
 {
@@ -374,7 +427,8 @@ private _export = [
         ["minChannelWidth", _minChannelWidth],
         ["minChannelDepth", _minChannelDepth],
         ["minNetworkLength", _minNetworkLength],
-        ["formatVersion", 2]
+        ["minSpurLength", _minSpurLength],
+        ["formatVersion", 3]
     ]],
     ["bodies", _bodyExport],
     ["nodes", _nodes],

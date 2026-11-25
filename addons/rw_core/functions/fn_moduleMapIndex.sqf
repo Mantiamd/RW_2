@@ -47,7 +47,8 @@ if (_doWater) then {
         _draw,
         (_logic getVariable ["WaterMinChannelWidth", 10]) max 0,
         (_logic getVariable ["WaterMinChannelDepth", 0.8]) max 0,
-        (_logic getVariable ["WaterMinNetworkLength", 200]) max 0
+        (_logic getVariable ["WaterMinNetworkLength", 600]) max 0,
+        (_logic getVariable ["WaterMinSpurLength", 600]) max 0
     ], "%1 water bodies, %2 nodes and %3 lines"];
 };
 
