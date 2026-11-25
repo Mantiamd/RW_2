@@ -89,8 +89,9 @@ if (_doFlat) then {
         (_logic getVariable ["FlatMaxHeightDiff", 1]) max 0,
         _logic getVariable ["FlatMaxSlope", 8],
         (_logic getVariable ["FlatScanStep", 20]) max 5,
-        _draw
-    ], "%1 sites from %2 tested spots"];
+        _draw,
+        _logic getVariable ["FlatSiteSpacing", 50]
+    ], "%1 sites kept from %3 passing spots of %2 tested"];
 };
 
 [_jobs] spawn {
@@ -119,6 +120,8 @@ if (_doFlat) then {
 
     private _text = [_sections] call RW_fnc_miBundle;
     copyToClipboard _text;
+    // The RW Test unattended runner (-Mode mapindex) reads the text from here and logs it, so it needs no clipboard.
+    missionNamespace setVariable ["RW_mapIndex_text", _text];
     (format ["copied %1 to the clipboard (%2 characters, %3 s). Paste them into a .txt file.",
         (_sections apply { _x select 0 }) joinString ", ", count _text, round (diag_tickTime - _start)]) call _fnc_report;
 };

@@ -318,11 +318,12 @@ private _export = [
 private _codes = toArray (str _export);
 private _chars = count _codes;
 private _parts = (ceil (_chars / 900)) max 1;
-format ["RWT EXPORT begin 1 %1", _chars] call _log;
+// toFixed keeps large counts out of scientific notation, which the runner could not read.
+format ["RWT EXPORT begin 1 %1", _chars toFixed 0] call _log;
 for "_p" from 0 to (_parts - 1) do {
     ("RWT EXPORT line 1 " + str (_p + 1) + " " + toString (_codes select [_p * 900, 900])) call _log;
 };
-format ["RWT EXPORT end %1", _chars] call _log;
+format ["RWT EXPORT end %1", _chars toFixed 0] call _log;
 
 format ["RWT AUTO done at %1 s", round time] call _log;
 sleep 2;

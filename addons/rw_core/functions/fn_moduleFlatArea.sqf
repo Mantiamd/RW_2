@@ -25,11 +25,12 @@ private _settings = [
     (_logic getVariable ["SearchStep", 10]) max 1,
     _logic getVariable ["ScanRadii", "5 8 12.5"],
     (_logic getVariable ["ScanStep", 20]) max 5,
-    _logic getVariable ["DrawMarkers", false]
+    _logic getVariable ["DrawMarkers", false],
+    _logic getVariable ["SiteSpacing", 50]
 ];
 
 _settings spawn {
-    params ["_mode", "_pos", "_radius", "_maxHeightDiff", "_maxSlope", "_searchRadius", "_searchStep", "_radiiText", "_scanStep", "_draw"];
+    params ["_mode", "_pos", "_radius", "_maxHeightDiff", "_maxSlope", "_searchRadius", "_searchStep", "_radiiText", "_scanStep", "_draw", "_spacing"];
 
     private _fnc_report = {
         private _message = "RW Flat Area: " + _this;
@@ -63,10 +64,10 @@ _settings spawn {
                 _radii = [5, 8, 12.5];
             };
             private _start = diag_tickTime;
-            ([_radii, _maxHeightDiff, _maxSlope, _scanStep, _draw] call RW_fnc_faScan) params ["_text", "_siteCount", "_candidateCount"];
+            ([_radii, _maxHeightDiff, _maxSlope, _scanStep, _draw, _spacing] call RW_fnc_faScan) params ["_text", "_siteCount", "_candidateCount", "_passedCount"];
             copyToClipboard _text;
-            (format ["scan copied %1 sites from %2 tested spots to the clipboard (%3 characters, %4 s). Paste them into a .txt file.",
-                _siteCount, _candidateCount, count _text, round (diag_tickTime - _start)]) call _fnc_report;
+            (format ["scan copied %1 sites to the clipboard, kept from %2 passing spots of %3 tested (%4 characters, %5 s). Paste them into a .txt file.",
+                _siteCount, _passedCount, _candidateCount, count _text, round (diag_tickTime - _start)]) call _fnc_report;
         };
         default {
             ([_pos, _radius, _maxHeightDiff, _maxSlope] call RW_fnc_faCheck) params ["_pass", "_heightDiff", "_slope", "_reason"];

@@ -74,6 +74,15 @@ campaign ID `RW_Campaign1` explicitly (it was the module's default), so this mis
 correctly: systems that need combat or player actions, such as Mounted QRF, Reinforcements and Soil Sample, are not
 exercised.
 
+`-Mode mapindex` runs a Map Index scan of the whole map instead: `RWT_fnc_mapIndexRun` creates a Map Index module with
+its default settings, waits for the scan, and logs the index to the RPT in chunks, which the runner joins into
+`map_index.txt` in the run folder. The module also copies the index to the clipboard. The scan can take an hour or
+more, so the timeout defaults to 240 minutes.
+
+`-Mode probe -ProbeFile <script.sqf>` runs a one-off investigation script (kept in `tools\probes`) in the mission:
+`RWT_fnc_probeRun` runs the copy at `rwt\probe.sqf`, and the runner gathers every `RWT PROBE ...` line it logs into
+`probe.txt` in the run folder.
+
 `python tools\static_check.py` runs the checks that need no game in a few seconds. `--import <file>` checks only
 that import file, including what import mode needs.
 

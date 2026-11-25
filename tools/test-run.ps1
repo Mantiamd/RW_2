@@ -6,17 +6,24 @@
 #   -Mode catalog (default): smoke test of rwt\catalog.txt, then a tour of every catalog site. About 25 minutes.
 #   -Mode import: plays -ImportFile (an rw_import.txt) and tours each instruction's grid. About 3 min + 25 s per
 #                 instruction. Used by the E2E harness; tools\TEST_HARNESS.md is the contract for this mode.
+#   -Mode mapindex: runs a Map Index scan of Tien Giang with the module's default settings and writes the index to
+#                 map_index.txt in the run folder. The scan also lands on the clipboard. Can take an hour or more.
+#   -Mode probe: runs -ProbeFile (an SQF script, see tools\probes) in the mission and writes the lines it logs as
+#                "RWT PROBE ..." to probe.txt in the run folder.
 #
-# Usage: powershell -ExecutionPolicy Bypass -File tools\test-run.ps1 [-Mode catalog|import] [-ImportFile <path>]
-#        [-DirectivesFile <path>] [-RunId <id>] [-NoBuild] [-Preset <name>] [-StartTimeoutMin <n>] [-TimeoutMin <n>]
-# Output: %TEMP%\RW_test_run\<RunId>\ with results.json, arma.rpt, the mission copy, and rw_export.txt (import mode).
+# Usage: powershell -ExecutionPolicy Bypass -File tools\test-run.ps1 [-Mode catalog|import|mapindex|probe]
+#        [-ImportFile <path>] [-DirectivesFile <path>] [-ProbeFile <path>] [-RunId <id>] [-NoBuild] [-Preset <name>]
+#        [-StartTimeoutMin <n>] [-TimeoutMin <n>]
+# Output: %TEMP%\RW_test_run\<RunId>\ with results.json, arma.rpt, the mission copy, and rw_export.txt (import mode),
+#         map_index.txt (mapindex mode) or probe.txt (probe mode).
 # Exit codes: 0 clean, 1 finished with problems, 2 did not start, 3 Arma exited early or timed out, 4 setup error.
 # The last line of stdout is always "RWT RUN FOLDER <path>" once the run folder exists.
 
 param(
-    [ValidateSet("catalog", "import")][string]$Mode = "catalog",
+    [ValidateSet("catalog", "import", "mapindex", "probe")][string]$Mode = "catalog",
     [string]$ImportFile = "",
     [string]$DirectivesFile = "",
+    [string]$ProbeFile = "",
     [string]$RunId = "",
     [switch]$NoBuild,
     # Build the run folder and the mission copy, print the run folder, and stop: no Arma, no preset, no build. For a
@@ -41,7 +48,7 @@ $runFolder = $null
 $result = [ordered]@{
     runId = $RunId; mode = $Mode; exitCode = 4; outcome = "setup error"; campaignId = ""; cycle = -1; loaded = $false
     instructions = @(); globalWarnings = @(); directives = @(); scriptErrors = 0
-    exportChars = 0; exportOk = $false; rptPath = ""; startedAt = (Get-Date).ToString("o"); durationSec = 0; setupError = ""
+    exportChars = 0; exportOk = $false; mapIndexChars = 0; mapIndexOk = $false; rptPath = ""; startedAt = (Get-Date).ToString("o"); durationSec = 0; setupError = ""
 }
 
 function Finish([int]$code, [string]$outcome) {
@@ -69,6 +76,10 @@ try {
         if (-not (Test-Path -LiteralPath $ImportFile)) { throw "Import file not found: $ImportFile" }
         if ($DirectivesFile -and -not (Test-Path -LiteralPath $DirectivesFile)) { throw "Directives file not found: $DirectivesFile" }
     } elseif ($ImportFile -or $DirectivesFile) { throw "-ImportFile and -DirectivesFile need -Mode import." }
+    if ($Mode -eq "probe") {
+        if (-not $ProbeFile) { throw "-Mode probe needs -ProbeFile." }
+        if (-not (Test-Path -LiteralPath $ProbeFile)) { throw "Probe file not found: $ProbeFile" }
+    } elseif ($ProbeFile) { throw "-ProbeFile needs -Mode probe." }
     if (-not $PrepareOnly) {
         if (Get-Process arma3_x64 -ErrorAction SilentlyContinue) { throw "Arma 3 is already running. Close it first." }
         if (Get-Process arma3launcher -ErrorAction SilentlyContinue) {
@@ -103,6 +114,7 @@ try {
         [IO.File]::WriteAllText($sqmPath, $sqm, $utf8)
         $count = ([regex]::Matches($importText, '\[\s*"id"\s*,')).Count
     }
+    if ($Mode -eq "probe") { Copy-Item -LiteralPath $ProbeFile -Destination (Join-Path $mission "rwt\probe.sqf") }
     [IO.File]::WriteAllText((Join-Path $mission "rwt\autorun.txt"), $Mode, $utf8)
     # Logged as "RWT RUN ID <id>" before "RWT AUTO start", so one run can be cut out of a shared server RPT.
     [IO.File]::WriteAllText((Join-Path $mission "rwt\runid.txt"), $RunId, $utf8)
@@ -110,7 +122,9 @@ try {
         Write-Host "Prepared $mission"
         Finish 0 "prepared"
     }
-    if ($TimeoutMin -le 0) { $TimeoutMin = if ($Mode -eq "import") { 10 + [math]::Ceiling(0.5 * $count) } else { 45 } }
+    if ($TimeoutMin -le 0) {
+        $TimeoutMin = switch ($Mode) { "import" { 10 + [math]::Ceiling(0.5 * $count) } "mapindex" { 240 } "probe" { 60 } default { 45 } }
+    }
 
     if ($ProfilesDir -eq "") {
         $other = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Arma 3 - Other Profiles"
@@ -184,13 +198,25 @@ $argList = @("-skipIntro", "-noSplash", "-noPause", "-world=empty")
 if ($ProfilesDir) { $argList += "`"-profiles=$ProfilesDir`"" }
 if ($ProfileName) { $argList += "-name=$ProfileName" }
 $argList += "`"-mod=$modArg`"", "`"-autotest=$cfg`""
-$progressPattern = if ($Mode -eq "import") { "RWT IMPORT BEGIN " } else { "RWT AUTO TOUR begin " }
+$progressPattern = switch ($Mode) {
+    "import" { "RWT IMPORT BEGIN " } "mapindex" { "RW Map Index: " } "probe" { "RWT PROBE progress " } default { "RWT AUTO TOUR begin " }
+}
 
 $proc = $null; $rpt = $null; $code = 3; $outcome = "timed out"; $text = ""
+# Arma keeps the RPT open for writing, and File.ReadAllText refuses a file someone else is writing to, so it is
+# opened with FileShare.ReadWrite. Returns $null when the read fails.
+function Read-Rpt([string]$path) {
+    try {
+        $stream = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
+        try { return (New-Object IO.StreamReader($stream, $utf8)).ReadToEnd() } finally { $stream.Dispose() }
+    } catch { return $null }
+}
+# A map scan keeps the game busy from the first seconds, so its start line can reach the RPT late.
+if ($Mode -eq "mapindex" -and -not $PSBoundParameters.ContainsKey("StartTimeoutMin")) { $StartTimeoutMin = 20 }
 try {
     Write-Host "Starting Arma in $Mode mode with $($mods.Count) mods from preset '$Preset' (timeout $TimeoutMin min)..."
     $proc = Start-Process -FilePath (Join-Path $arma "arma3_x64.exe") -ArgumentList ($argList -join " ") -WorkingDirectory $arma -PassThru
-    $start = Get-Date; $started = $false; $lastProgress = ""
+    $start = Get-Date; $started = $false; $printedProgress = 0
     while ($true) {
         Start-Sleep -Seconds 15
         $elapsed = ((Get-Date) - $start).TotalMinutes
@@ -199,15 +225,29 @@ try {
                 Where-Object { $before -notcontains $_.FullName } |
                 Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
         }
-        if ($rpt) { try { $text = [IO.File]::ReadAllText($rpt, $utf8) } catch { } }
+        if ($rpt) { $read = Read-Rpt $rpt; if ($null -ne $read) { $text = $read } }
         if (-not $started -and $text -match "RWT (CHECK start|AUTO start)") { $started = $true; Write-Host "Mission running." }
         if ($text -match "RWT AUTO done") { $code = 0; $outcome = "finished"; break }
         $proc.Refresh()
-        if ($proc.HasExited) { $code = 3; $outcome = "arma exited early"; break }
-        if (-not $started -and $elapsed -gt $StartTimeoutMin) { $code = 2; $outcome = "did not start"; break }
+        if ($proc.HasExited) {
+            # Arma can write its last lines as it closes, after this pass read the RPT.
+            if ($rpt) { $read = Read-Rpt $rpt; if ($null -ne $read) { $text = $read } }
+            if ($text -match "RWT AUTO done") { $code = 0; $outcome = "finished" } else { $code = 3; $outcome = "arma exited early" }
+            break
+        }
+        if (-not $started -and $elapsed -gt $StartTimeoutMin) {
+            Write-Host "No mission start line after $StartTimeoutMin min (RPT $(if ($rpt) { "$rpt, $($text.Length) characters read" } else { 'not found' }))."
+            $code = 2; $outcome = "did not start"; break
+        }
         if ($elapsed -gt $TimeoutMin) { $code = 3; $outcome = "timed out"; break }
-        $progress = ([regex]::Matches($text, "$progressPattern[^\r\n]*") | Select-Object -Last 1).Value
-        if ($progress -and $progress -ne $lastProgress) { Write-Host "  visiting $($progress.Substring($progressPattern.Length))"; $lastProgress = $progress }
+        # Several progress lines can land between two checks, so every line not printed yet is printed.
+        $progressLines = @([regex]::Matches($text, "$progressPattern[^\r\n]*") | ForEach-Object { $_.Value })
+        $verb = switch ($Mode) { "mapindex" { "scan" } "probe" { "probe" } default { "visiting" } }
+        for ($i = $printedProgress; $i -lt $progressLines.Count; $i++) {
+            # The module's progress lines are logged as quoted strings, so the closing quote is trimmed.
+            Write-Host "  $verb $($progressLines[$i].Substring($progressPattern.Length).TrimEnd('"'))"
+        }
+        $printedProgress = [math]::Max($printedProgress, $progressLines.Count)
     }
     Start-Sleep -Seconds 5
 } finally {
@@ -258,6 +298,32 @@ if ($Mode -eq "import") {
     }
 }
 
+# ---------------------------------------------------------------- mapindex mode: rejoin the index
+if ($Mode -eq "mapindex") {
+    $b = [regex]::Match($text, '(?m)RWT MAPINDEX begin (\d+)')
+    $e = [regex]::Match($text, '(?m)RWT MAPINDEX end (\d+)')
+    if ($b.Success -and $e.Success) {
+        $chars = [int]$b.Groups[1].Value
+        $result.mapIndexChars = $chars
+        $sb = New-Object Text.StringBuilder
+        foreach ($p in [regex]::Matches($text, '(?m)RWT MAPINDEX line (\d+) ([^\r\n]*)')) { [void]$sb.Append($p.Groups[2].Value) }
+        $index = $sb.ToString()
+        if ($index.Length -eq $chars) {
+            [IO.File]::WriteAllText((Join-Path $runFolder "map_index.txt"), $index, $utf8)
+            $result.mapIndexOk = $true
+        } else {
+            Write-Host "Map index length $($index.Length) does not match $chars; map_index.txt not written."
+        }
+    }
+}
+
+# ---------------------------------------------------------------- probe mode: gather the probe lines
+if ($Mode -eq "probe") {
+    $probeLines = @([regex]::Matches($text, '(?m)RWT PROBE ([^\r\n]*)') | ForEach-Object { $_.Groups[1].Value })
+    [IO.File]::WriteAllText((Join-Path $runFolder "probe.txt"), ($probeLines -join "`r`n"), $utf8)
+    Write-Host "Probe wrote $($probeLines.Count) lines to probe.txt."
+}
+
 # ---------------------------------------------------------------- summary and verdict
 Write-Host ""
 & powershell -ExecutionPolicy Bypass -File (Join-Path $toolsDir "rpt.ps1") -Path $copy
@@ -268,9 +334,14 @@ if ($code -eq 0) {
             @($result.instructions | Where-Object { $_.status -in @("WARN", "ERROR") }).Count -gt 0 -or
             @($result.directives | Where-Object { -not $_.ok }).Count -gt 0
     }
+    if ($Mode -eq "mapindex") { $problems = $problems -or -not $result.mapIndexOk }
     if ($problems) { $code = 1 }
 }
 if ($Mode -eq "import") {
     Write-Host ("Import run {0}: {1} instructions, {2} script errors, export {3}." -f $outcome, @($result.instructions).Count, $result.scriptErrors, $(if ($result.exportOk) { "ok" } else { "missing" }))
+}
+if ($Mode -eq "mapindex") {
+    $state = if ($result.mapIndexOk) { "written ($($result.mapIndexChars) characters)" } else { "missing" }
+    Write-Host ("Map index run {0}: {1} script errors, map_index.txt {2}." -f $outcome, $result.scriptErrors, $state)
 }
 Finish $code $outcome

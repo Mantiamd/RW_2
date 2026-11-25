@@ -68,6 +68,8 @@ for ($i = 0; $i -lt $lines.Count; $i++) {
     elseif ($line -like 'RW Core:*') { Add-Count $rwWarnings $line $null }
     elseif ($line -like 'RWT *') {
         # Written by the RW Test mission (missions\RW_Test.rtbf_tien_giang): spawns, health checks, marks, reports.
+        # Export and map index chunks are data for the runner, not findings, so they are left out.
+        if ($line -like 'RWT EXPORT line *' -or $line -like 'RWT MAPINDEX line *') { continue }
         if ($line -like 'RWT PASS*' -or $line -like 'RWT CHECK PASS*') {
             $passCount++
             if ($ShowPass) { $testLines.Add($line) }

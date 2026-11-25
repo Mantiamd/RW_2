@@ -53,6 +53,8 @@ def main():
     scale = IMAGE_SIZE / world
     size = round(world * scale)
     cell = step * scale
+    # Format 3 scans keep only spaced-out sites; older scans list every passing grid spot.
+    thinned = header.get("spacing", 0) > 0
 
     if len(radii) == 1:
         colors = {radii[0]: RAMP[-1]}
@@ -76,8 +78,12 @@ def main():
         radius = max(fitting)
         counts[radius] += 1
         x, y = point(site["pos"])
-        out.append(f'<rect x="{x - cell / 2:.1f}" y="{y - cell / 2:.1f}" width="{cell:.1f}" height="{cell:.1f}" '
-                   f'fill="{colors[radius]}"/>')
+        if thinned:
+            # Thinned sites are spread out, so each is drawn as the circle that fits there (at least 2 px).
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{max(radius * scale, 2):.1f}" fill="{colors[radius]}"/>')
+        else:
+            out.append(f'<rect x="{x - cell / 2:.1f}" y="{y - cell / 2:.1f}" width="{cell:.1f}" height="{cell:.1f}" '
+                       f'fill="{colors[radius]}"/>')
     out.append("</g>")
 
     if "roads" in options:
