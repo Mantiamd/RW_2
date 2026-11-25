@@ -38,7 +38,9 @@ ids, grids on the map), it fails ids that are empty or contain whitespace and a 
 ## 2. What the runner does
 
 1. Creates `%TEMP%\RW_test_run\<RunId>\` (the run folder).
-2. Copies `missions\RW_Test.rtbf_tien_giang` into it. Puts the import in the copy as `rw_import.txt`, and the
+2. Copies `missions\RW_Test.rtbf_tien_giang` into it as `RW_Test.<map>`, where `<map>` is the import header's `map`
+   (or `-World` when given), so the import plays on its own map; that map's mod must be in the preset. Puts the
+   import in the copy as `rw_import.txt`, and the
    directives (if any) as `rwt\directives.txt`, and the perf settings (if any) as `rwt\perf.txt`.
 3. Sets the copy's RW Core module Campaign ID to the import header's `campaignId`, so Campaign Core accepts the import.
 4. Writes the flag `rwt\autorun.txt` (content `import`) in the copy, builds unless `-NoBuild`, and starts Arma single
@@ -109,7 +111,8 @@ of stdout is always `RWT RUN FOLDER <absolute path>`, for every exit code, once 
 - `results.json`: always written, even after a failure, with whatever was known by then.
 - `rw_export.txt`: written only when `RWT EXPORT end` was seen and the length matched. UTF-8 without BOM, one line.
 - `arma.rpt`: a copy of the RPT.
-- `RW_Test.rtbf_tien_giang\`: the run copy of the mission, kept for inspection.
+- `RW_Test.<map>\`: the run copy of the mission, kept for inspection. The RW Test hub and its Eden Home Base stay at
+  their Tien Giang coordinates on other maps.
 - `autotest.cfg`: the Arma autotest file used to start the mission.
 
 `results.json`:

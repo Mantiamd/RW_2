@@ -68,7 +68,8 @@ closes Arma when the run finishes or stalls, prints the `tools\rpt.ps1` summary,
 when the run finished with no script errors.
 
 `-Mode import -ImportFile <rw_import.txt>` plays an import instead of the catalog: the copy's RW Core module gets the
-import's campaign ID, and `RWT_fnc_importRun` visits each instruction's grid and logs the export. This is the E2E
+import's campaign ID, and `RWT_fnc_importRun` visits each instruction's grid and logs the export. The run plays on the
+map named in the import header (or `-World`); on other maps the hub stays at its Tien Giang coordinates. This is the E2E
 harness mode; [tools/TEST_HARNESS.md](../../tools/TEST_HARNESS.md) is its contract. The RW Core module here carries the
 campaign ID `RW_Campaign1` explicitly (it was the module's default), so this mission's own `rw_import.txt` still loads. A tour PASS means no warning was raised. It does not mean the system behaved
 correctly: systems that need combat or player actions, such as Mounted QRF, Reinforcements and Soil Sample, are not
