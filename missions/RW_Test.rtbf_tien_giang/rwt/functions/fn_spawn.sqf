@@ -72,7 +72,11 @@ RWT_lastIds set [_key, _id];
 sleep 3;
 
 private _new = (missionNamespace getVariable ["RW_core_warnings", []]) select [_warningsBefore];
-private _messages = _new apply { _x select 1 };
+// RW warnings name their instance in quotes ("Mobile Mortar 'mobileMortar_1_1' ..."). One that names another
+// instance came from a system already running, so it isn't this spawn's.
+private _messages = (_new apply { _x select 1 }) select {
+    (_x find ("'" + _id + "'")) != -1 || {(_x regexFind ["'[A-Za-z0-9_]+'"]) isEqualTo []}
+};
 
 if (isNil "RWT_runs") then { RWT_runs = [] };
 RWT_runs pushBack [_key, _id, _messages];
