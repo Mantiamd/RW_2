@@ -10,7 +10,8 @@
 #                 map_index.txt in the run folder. The scan also lands on the clipboard. Can take an hour or more.
 #   -Mode probe: runs -ProbeFile (an SQF script, see tools\probes) in the mission and writes the lines it logs as
 #                "RWT PROBE ..." to probe.txt in the run folder.
-#   -World <name>: map for a mapindex or probe run (default rtbf_tien_giang), e.g. rtbf_november_seven.
+#   -World <name>: map for an import, mapindex or probe run (default rtbf_tien_giang), e.g. rtbf_november_seven. An
+#                 import run without -World takes the map from the import header's "map".
 #   -PerfFile <path>: import mode only. Longer visits and RWT PERF load lines (tools\TEST_HARNESS.md section 10).
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tools\test-run.ps1 [-Mode catalog|import|mapindex|probe]
@@ -27,8 +28,9 @@ param(
     [string]$DirectivesFile = "",
     [string]$PerfFile = "",
     [string]$ProbeFile = "",
-    # Map to run on, as its CfgWorlds name. Only mapindex and probe runs can use another map: the catalog and import
-    # tours visit Tien Giang grids. The map's mod must be in the preset or -ExtraMods.
+    # Map to run on, as its CfgWorlds name. Import, mapindex and probe runs can use another map; the catalog tour
+    # visits Tien Giang grids. An import run takes the import header's map unless -World is given. The map's mod must
+    # be in the preset or -ExtraMods.
     [string]$World = "rtbf_tien_giang",
     [string]$RunId = "",
     [switch]$NoBuild,
@@ -82,13 +84,18 @@ try {
         if (-not (Test-Path -LiteralPath $ImportFile)) { throw "Import file not found: $ImportFile" }
         if ($DirectivesFile -and -not (Test-Path -LiteralPath $DirectivesFile)) { throw "Directives file not found: $DirectivesFile" }
         if ($PerfFile -and -not (Test-Path -LiteralPath $PerfFile)) { throw "Perf file not found: $PerfFile" }
+        # The import is for one map, so the run follows its header unless -World says otherwise.
+        if (-not $PSBoundParameters.ContainsKey("World")) {
+            $hdrMap = [regex]::Match([IO.File]::ReadAllText((Resolve-Path -LiteralPath $ImportFile).Path), '\[\s*"map"\s*,\s*"([A-Za-z0-9_]+)"\s*\]')
+            if ($hdrMap.Success) { $World = $hdrMap.Groups[1].Value }
+        }
     } elseif ($ImportFile -or $DirectivesFile -or $PerfFile) { throw "-ImportFile, -DirectivesFile and -PerfFile need -Mode import." }
     if ($Mode -eq "probe") {
         if (-not $ProbeFile) { throw "-Mode probe needs -ProbeFile." }
         if (-not (Test-Path -LiteralPath $ProbeFile)) { throw "Probe file not found: $ProbeFile" }
     } elseif ($ProbeFile) { throw "-ProbeFile needs -Mode probe." }
     if ($World -notmatch '^[A-Za-z0-9_]{1,64}$') { throw "-World must be a CfgWorlds name such as rtbf_tien_giang." }
-    if ($World -ne "rtbf_tien_giang" -and $Mode -notin @("mapindex", "probe")) { throw "-World only works with -Mode mapindex or probe." }
+    if ($World -ne "rtbf_tien_giang" -and $Mode -eq "catalog") { throw "-World does not work with -Mode catalog: the catalog sites are on Tien Giang." }
     $result.world = $World
     if (-not $PrepareOnly) {
         if (Get-Process arma3_x64 -ErrorAction SilentlyContinue) { throw "Arma 3 is already running. Close it first." }

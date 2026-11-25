@@ -28,7 +28,9 @@ private _fnc_note = {
 
 diag_log format ["RWT CHECK start on %1 at %2 s", worldName, round time];
 
-[worldName == "rtbf_tien_giang", format ["map is %1 (expected rtbf_tien_giang)", worldName]] call _fnc_result;
+// An unattended import, map index or probe run may be on another map: the runner picked it (the copy's folder suffix).
+private _runnerMap = fileExists "rwt\autorun.txt" && {(loadFile "rwt\autorun.txt") find "catalog" != 0};
+[worldName == "rtbf_tien_giang" || _runnerMap, format ["map is %1 (expected rtbf_tien_giang)", worldName]] call _fnc_result;
 
 // Spawn PASS/WARN reads RW_core_warnings. An rw_core built before RW_fnc_warn kept that log would make every spawn
 // look clean, so this fails until the PBO is rebuilt or the game is started with -filePatching.

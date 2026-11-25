@@ -18,16 +18,20 @@ if "--import" in _args:
     del _args[_i:_i + 2]
 ROOT = _args[0] if _args else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-def _world_size():
-    # Tien Giang's size comes from the map index header, so the grid check follows the index if the map changes.
-    for f in glob.glob(os.path.join(ROOT, "examples", "tiengiang_map_index", "*.txt")):
+def _world_sizes():
+    # Each map's size comes from its map index header in examples/, so the grid check follows the indexes.
+    sizes = {}
+    for f in glob.glob(os.path.join(ROOT, "examples", "*_map_index", "*.txt")):
         with open(f, encoding="utf-8", errors="replace") as fh:
-            m = re.search(r'\["worldSize",\s*(\d+)\]', fh.read(4096))
+            head = fh.read(4096)
+        m = re.search(r'\["map",\s*"([^"]+)"\],\s*\["worldSize",\s*(\d+)\]', head)
         if m:
-            return int(m.group(1))
-    return 10240
+            sizes.setdefault(m.group(1), int(m.group(2)))
+    return sizes
 
-WORLD = _world_size()
+WORLD_SIZES = _world_sizes()
+# The catalog and the mission's own import are on Tien Giang.
+WORLD = WORLD_SIZES.get("rtbf_tien_giang", 10240)
 results = []
 
 def out(level, check, msg):
@@ -165,9 +169,10 @@ def walk_grids(v, found, where):
     elif isinstance(v, list):
         for x in v: walk_grids(x, found, where)
 
-def grid_ok(g):
+def grid_ok(g, world=None):
+    world = world or WORLD
     g = g.replace(" ", "")
-    return int(g[:4]) * 10 + 5 <= WORLD and int(g[4:]) * 10 + 5 <= WORLD
+    return int(g[:4]) * 10 + 5 <= world and int(g[4:]) * 10 + 5 <= world
 
 # ---------------------------------------------------------------- 1. CfgFunctions vs files
 def cfgfunctions(cfg_path, base_dir_for_prefix):
@@ -495,8 +500,10 @@ def check_harness_import(f):
     cid = hdr.get("campaignId")
     if not isinstance(cid, str) or not cid or '"' in cid or "\n" in cid:
         out("FAIL", "harness", f"{rel(f)}: header campaignId must be a non-empty string without quotes or newlines")
-    if hdr.get("map") != "rtbf_tien_giang":
-        out("WARN", "harness", f"{rel(f)}: header map is {hdr.get('map')!r}; the harness mission is on rtbf_tien_giang")
+    if hdr.get("map") not in WORLD_SIZES:
+        out("WARN", "harness", f"{rel(f)}: header map {hdr.get('map')!r} has no map index in examples/, so its grids were checked against the {WORLD} m Tien Giang size")
+    elif hdr.get("map") != "rtbf_tien_giang":
+        out("INFO", "harness", f"{rel(f)}: header map is {hdr.get('map')}; test-run.ps1 runs it there (its mod must be in the preset)")
     if not isinstance(hdr.get("cycle"), (int, float)):
         out("FAIL", "harness", f"{rel(f)}: header cycle is missing or not a number")
     n = 0
@@ -534,8 +541,10 @@ def check_imports(types, files=None):
             if d.get("id") in ids: out("FAIL", "imports", f"{rel(f)}: duplicate id {d.get('id')}"); bad += 1
             ids.add(d.get("id"))
             walk_grids(ins, grids, d.get("id"))
+        # Grids are checked against the header map's size when examples/ has its index, else Tien Giang's.
+        world = WORLD_SIZES.get((hdr or {}).get("map"), WORLD)
         for g, w in grids:
-            if not grid_ok(g): out("FAIL", "imports", f"{rel(f)}: {w} grid {g} outside the map"); bad += 1
+            if not grid_ok(g, world): out("FAIL", "imports", f"{rel(f)}: {w} grid {g} outside the {world} m map"); bad += 1
         if not bad: out("PASS", "imports", f"{rel(f)}: parses, {len(ids)} instructions, all types handled")
 
 # ---------------------------------------------------------------- run
