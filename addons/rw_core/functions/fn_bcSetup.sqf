@@ -20,7 +20,9 @@ if (local _unit) then { _hold call RW_fnc_bcTry } else { _hold remoteExec ["RW_f
 
 private _distance = _settings get "detectionDistance";
 private _trigger = createTrigger ["EmptyDetector", getPosATL _unit];
-_trigger setTriggerArea [_distance, _distance, 0, false, 10];
+// The trigger rides on him, so its height is measured from him: 10 m covers floors above and below, and a long
+// detection distance on a slope needs at least that much so a man uphill or downhill is not missed.
+_trigger setTriggerArea [_distance, _distance, 0, false, 10 max _distance];
 
 private _activation = switch (_settings get "triggerSide") do {
     case "east": { "EAST" };
