@@ -14,7 +14,7 @@ private _spec = [
     // Import only: the previous cycle's outcome, in the same values the export writes.
     ["status", "Status", "pending", ["pending", "spawned", "engaged", "retrieved"]],
     ["tapped", "Tapped", false],
-    ["roadTypes", "RoadTypes", ["road", "track"]],
+    ["roadTypes", "RoadTypes", ["mainroad", "road", "track", "hidden"]],
     ["snapRadius", "SnapRadius", 100],
     ["poleCount", "PoleCount", 5],
     ["poleSpacing", "PoleSpacing", 100],
@@ -73,8 +73,8 @@ _settings set ["workDuration", (_settings get "workDuration") max 1];
 
 private _types = [_settings get "roadTypes", _label] call RW_fnc_rnParseTypes;
 if (_types isEqualTo []) then {
-    [format ["%1 has no valid road types, so it uses road and track.", _label]] call RW_fnc_warn;
-    _types = ["ROAD", "TRACK"];
+    [format ["%1 has no valid road types, so it uses main road, road, track and hidden.", _label]] call RW_fnc_warn;
+    _types = ["MAIN ROAD", "ROAD", "TRACK", "HIDE"];
 };
 _settings set ["roadTypes", _types];
 
