@@ -25,7 +25,7 @@ private _spec = [
         "vn_c_men_15", "vn_c_men_17", "vn_c_men_01", "vn_c_men_02", "vn_c_men_03", "vn_c_men_04"
     ]],
     ["speedLimit", "SpeedLimit", 50],
-    ["routeTypes", "RouteTypes", ["mainroad", "road"]],
+    ["routeTypes", "RouteTypes", ["mainroad", "road", "track", "hidden"]],
     ["snapRadius", "SnapRadius", 200],
     ["tripMin", "TripMin", 400],
     ["tripMax", "TripMax", 1200],
@@ -74,8 +74,8 @@ _settings set ["quietTime", (_settings get "quietTime") max 5];
 
 private _types = [_settings get "routeTypes", _label] call RW_fnc_rnParseTypes;
 if (_types isEqualTo []) then {
-    [format ["%1 has no valid road types, so it uses main roads and roads.", _label]] call RW_fnc_warn;
-    _types = ["MAIN ROAD", "ROAD"];
+    [format ["%1 has no valid road types, so it uses main road, road, track and hidden.", _label]] call RW_fnc_warn;
+    _types = ["MAIN ROAD", "ROAD", "TRACK", "HIDE"];
 };
 _settings set ["routeTypes", _types];
 
