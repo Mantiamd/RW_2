@@ -9,14 +9,15 @@
        to, then moves the player back to the hub and logs whether they are removed.
     4. Sets the clock to the next morning and logs whether a new group sets off.
     5. Moves the player next to that group, kills one civilian with the player as killer and logs the result row.
-    Logs "RWT PROBE ..." lines. Runs scheduled on the server; the mission ends when it returns.
+    Logs "RWT PROBE ..." lines. Runs scheduled on the server, single player or dedicated; the mission ends when it returns.
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
-player setCaptive true;
-player allowDamage false;
+// RWT_tp is the test player (fn_probeRun.sqf). On a dedicated server the runner makes them captive and unhurt
+// from their own machine; these two only take effect where the unit is local, as in single player.
+if (local RWT_tp) then { RWT_tp setCaptive true; RWT_tp allowDamage false };
 private _id = "L01_TP_Trail";
-private _hub = getPosATL player;
-format ["player side %1, daytime %2, sunOrMoon %3", side group player, dayTime, sunOrMoon] call _log;
+private _hub = getPosATL RWT_tp;
+format ["player side %1, daytime %2, sunOrMoon %3", side group RWT_tp, dayTime, sunOrMoon] call _log;
 
 private _entry = [_id] call RWT_fnc_entry;
 private _instruction = [+(_entry get "instruction")] call RW_fnc_pairsToHashMap;
@@ -42,7 +43,7 @@ format ["cache marker at %1 after %2 s, result %3", [_pos] call RW_fnc_posToGrid
 // 2. Onto the map.
 sleep 20;
 _pos = call _fnc_marker;
-player setPosATL (_pos getPos [300, random 360]);
+RWT_tp setPosATL (_pos getPos [300, random 360]);
 _t = time;
 waitUntil { sleep 2; (call _fnc_civs) isNotEqualTo [] || {time - _t > 60} };
 private _civs = call _fnc_civs;
@@ -64,11 +65,11 @@ private _end = if (_wps isEqualTo []) then { [] } else { waypointPosition (_wps 
 format ["after night: %1 waypoints, last at %2", count _wps, if (_end isEqualTo []) then { "none" } else { [_end] call RW_fnc_posToGrid }] call _log;
 for "_i" from 1 to 4 do {
     sleep 15;
-    if (isNull _group || {(units _group) isEqualTo []}) exitWith { "group gone while the player was near" call _log };
+    if (isNull _group || {(units _group) isEqualTo []}) exitWith { format ["group gone by %1 s, before the player went back to the hub", _i * 15] call _log };
     format ["leaving %1 s: leader %2 m from that end, %3 civilians", _i * 15, if (_end isEqualTo []) then { -1 } else { round ((leader _group) distance2D _end) }, count call _fnc_civs] call _log;
 };
-player setPosATL (_hub getPos [10, 0]);
-format ["player back at the hub, %1 m from the group", round (player distance2D leader _group)] call _log;
+RWT_tp setPosATL (_hub getPos [10, 0]);
+format ["player back at the hub, %1", if (isNull leader _group) then { "group already gone" } else { format ["%1 m from the group", round (RWT_tp distance2D leader _group)] }] call _log;
 sleep 20;
 format ["after 20 s at the hub: %1 civilians, cache marker %2", count call _fnc_civs, call _fnc_marker] call _log;
 
@@ -82,11 +83,11 @@ format ["new group marker %1 after %2 s, result %3", if (_pos isEqualTo []) then
 if (_pos isEqualTo []) exitWith {};
 
 // 5. A death.
-player setPosATL (_pos getPos [100, random 360]);
+RWT_tp setPosATL (_pos getPos [100, random 360]);
 _t = time;
 waitUntil { sleep 2; (call _fnc_civs) isNotEqualTo [] || {time - _t > 60} };
 _civs = call _fnc_civs;
 if (_civs isEqualTo []) exitWith { "the new group did not come onto the map" call _log };
-(_civs select 0) setDamage [1, true, player, player];
+(_civs select 0) setDamage [1, true, RWT_tp, RWT_tp];
 sleep 3;
 format ["after killing one: result %1", call _fnc_result] call _log;
