@@ -12,11 +12,17 @@
        in an arc facing him. Screenshot.
     6. Break-out: a captive BLUFOR rifleman 30 m away fires into the air. Every man has a FiredNear handler that ends
        his animation, detaches him and turns his AI back on; the probe logs who reacted, their animations after, and
-       whether the group walks 40 m when ordered.
+       whether the group walks 40 m when ordered. Screenshot.
     Screenshots go to the profile's Screenshots folder as rw_fpbreak_*.png.
+    Works in single player and on a dedicated server (test-run.ps1 -Dedicated, where the runner turns "player" into
+    the connected test player). The camera and screenshot run on the test player's machine, and that machine reports
+    back what it sees ("client ..." lines: time of day, each man's animation and height, props present), since the
+    server's view of an animation is not proof that clients see it.
     Logs "RWT PROBE ..." lines. Runs scheduled on the server; the mission ends when it returns.
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
+format ["multiplayer %1, dedicated %2, test player %3 local here %4", isMultiplayer, isDedicated, name player, local player] call _log;
+// On a dedicated server the runner already made the test player captive and unhurt from his own machine.
 player setCaptive true;
 player allowDamage false;
 private _hub = getPosATL player;
@@ -101,8 +107,17 @@ private _fnc_states = {
             animationState _x, attachedTo _x, ((getPosATL _x) select 2) toFixed 2] call _log;
     } forEach _men;
 };
-private _fnc_shot = {
-    params ["_name", "_target", "_from"];
+// Runs on the test player's machine: reports what that machine sees, then takes the screenshot. The server waits for
+// the "done" flag the client sends back (up to 20 s).
+private _clientShot = {
+    params ["_name", "_target", "_from", "_men", "_props"];
+    private _lines = [format ["client %1: daytime %2, sunOrMoon %3", _name, dayTime toFixed 2, sunOrMoon]];
+    {
+        _lines pushBack format ["client %1 man %2: animation %3, attached to %4, %5 m above ground", _name, _forEachIndex,
+            animationState _x, attachedTo _x, ((getPosATL _x) select 2) toFixed 2];
+    } forEach _men;
+    _lines pushBack format ["client %1: props present %2 of %3: %4", _name, count (_props select { !isNull _x }), count _props,
+        (_props select { !isNull _x }) apply { typeOf _x }];
     private _cam = "camera" camCreate [0, 0, 0];
     private _eye = _target getPos [7, _from];
     _cam camSetPos [_eye select 0, _eye select 1, 3.5];
@@ -114,7 +129,21 @@ private _fnc_shot = {
     sleep 1;
     _cam cameraEffect ["terminate", "back"];
     camDestroy _cam;
-    format ["screenshot rw_fpbreak_%1.png", _name] call _log;
+    _lines pushBack format ["client %1: screenshot rw_fpbreak_%1.png requested", _name];
+    [[_lines], {
+        { diag_log text ("RWT PROBE " + _x) } forEach (_this select 0);
+        missionNamespace setVariable ["RWP_shotDone", true];
+    }] remoteExec ["call", 2];
+};
+private _fnc_shot = {
+    params ["_name", "_target", "_from"];
+    missionNamespace setVariable ["RWP_shotDone", false];
+    [[_name, _target, _from, _men, _props], _clientShot] remoteExec ["spawn", player];
+    private _t = time;
+    waitUntil { sleep 0.5; (missionNamespace getVariable ["RWP_shotDone", false]) || {time - _t > 20} };
+    if !(missionNamespace getVariable ["RWP_shotDone", false]) then {
+        format ["%1: no answer from the test player's machine after 20 s", _name] call _log;
+    };
 };
 private _sitHows = ["SIT_LOW", "SIT_LOW_U", "SIT_SAD1", "switch:AmovPsitMstpSlowWrflDnon", "SIT_LOW", "SIT_SAD2"];
 private _ringRadius = 1.8;
@@ -203,6 +232,7 @@ sleep 3;
     format ["after shot man %1: reacted %2, animation %3, attached to %4, behaviour %5", _forEachIndex,
         if (_r < 0) then { "no" } else { format ["after %1 s", (_r - _shotAt) toFixed 1] }, animationState _x, attachedTo _x, behaviour _x] call _log;
 } forEach _men;
+["breakout", _center, 200] call _fnc_shot;
 private _goal = _center getPos [40, 0];
 _group move _goal;
 private _start = _men apply { getPosATL _x };
