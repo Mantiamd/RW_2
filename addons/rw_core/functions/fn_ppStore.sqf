@@ -20,10 +20,7 @@ if (_side isEqualTo "") exitWith { false };
 
 private _loadout = getUnitLoadout _unit;
 if (!(_loadout isEqualType []) || {count _loadout < 10}) exitWith { false };
-if (!isNil "acre_api_fnc_filterUnitLoadout") then {
-    private _filtered = [+_loadout] call acre_api_fnc_filterUnitLoadout;
-    if (_filtered isEqualType [] && {count _filtered >= 10}) then { _loadout = _filtered };
-};
+_loadout = [_loadout] call RW_fnc_rdFilterLoadout;
 
 RW_pp_players set [_uid, createHashMapFromArray [
     ["uid", _uid],

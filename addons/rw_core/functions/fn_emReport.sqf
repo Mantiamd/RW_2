@@ -16,11 +16,24 @@ private _markers = [];
         private _magazine = _record get "magazine";
         private _trigger = _record get "trigger";
 
-        // Pressure plates and tripwires are in nobody's clacker list. Their trigger is the one whose ammo they are.
+        if (_magazine isEqualTo "") then {
+            _magazine = [_ammo] call RW_fnc_emMagazine;
+            _record set ["magazine", _magazine];
+        };
+
+        // Pressure plates and tripwires are in nobody's clacker list. Their trigger is the one whose ammo they are:
+        // a trigger that names its own ammo, or else the only trigger with none when the magazine's ammo is theirs.
+        // A claymore off every clacker list (Command or MK16) stays unknown.
         if (_trigger isEqualTo "" && {_magazine isNotEqualTo ""}) then {
-            {
-                if (getText (_x >> "ammo") == _ammo) exitWith { _trigger = configName _x };
-            } forEach ("isClass _x" configClasses (configFile >> "CfgMagazines" >> _magazine >> "ACE_Triggers"));
+            private _magConfig = configFile >> "CfgMagazines" >> _magazine;
+            private _triggers = "isClass _x" configClasses (_magConfig >> "ACE_Triggers");
+            private _exact = _triggers select { getText (_x >> "ammo") == _ammo };
+            private _plain = _triggers select { getText (_x >> "ammo") isEqualTo "" };
+            if (_exact isNotEqualTo []) then {
+                _trigger = configName (_exact select 0);
+            } else {
+                if (count _plain == 1 && {getText (_magConfig >> "ammo") == _ammo}) then { _trigger = configName (_plain select 0) };
+            };
         };
 
         if (_trigger != "Timer") then {

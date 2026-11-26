@@ -16,8 +16,7 @@ private _result = [];
 {
     private _explosive = _x;
     if (_result isEqualTo [] && {_explosive getVariable ["RW_em", false]} && {!(_explosive in _linked)}) then {
-        private _triggers = configFile >> "CfgMagazines"
-            >> getText (configOf _explosive >> "ace_explosives_magazine") >> "ACE_Triggers";
+        private _triggers = configFile >> "CfgMagazines" >> ([typeOf _explosive] call RW_fnc_emMagazine) >> "ACE_Triggers";
         {
             private _type = getText (configFile >> "CfgWeapons" >> _x >> "ace_explosives_triggerType");
             // ACE links a cellphone through speed dial, not the clacker list, so a cellphone cannot connect here.

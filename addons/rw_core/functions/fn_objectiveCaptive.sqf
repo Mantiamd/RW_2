@@ -39,7 +39,7 @@ _unit setPosATL _spawnPos;
 private _loadout = _captive get "loadout";
 if (_loadout isNotEqualTo []) then {
     // Arsenal templates can carry a baked ACRE radio ID, and two units sharing one ID break each other's radios.
-    if (!isNil "acre_api_fnc_filterUnitLoadout") then { _loadout = [+_loadout] call acre_api_fnc_filterUnitLoadout };
+    _loadout = [_loadout] call RW_fnc_rdFilterLoadout;
     _unit setUnitLoadout _loadout;
 };
 

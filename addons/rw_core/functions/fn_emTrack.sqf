@@ -1,6 +1,6 @@
 /*
     Adds a placed or restored explosive to the tracked list. _owner and _detonator are the last known link, kept
-    until a clacker list says otherwise. The magazine falls back to the ammo's ace_explosives_magazine value.
+    until a clacker list says otherwise. The magazine falls back to RW_fnc_emMagazine.
     An object already tracked is left as it is. Server only.
 */
 params [
@@ -19,7 +19,7 @@ if (_explosive getVariable ["RW_em", false]) exitWith {};
 _explosive setVariable ["RW_em", true, true];
 
 if (_magazine isEqualTo "") then {
-    _magazine = getText (configOf _explosive >> "ace_explosives_magazine");
+    _magazine = [typeOf _explosive] call RW_fnc_emMagazine;
 };
 if (_side isEqualTo "") then { _side = "west" };
 

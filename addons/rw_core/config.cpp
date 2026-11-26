@@ -208,6 +208,7 @@ class CfgFunctions {
             class initEmplacedMunitions { postInit = 1; };
             class emParseSettings {};
             class emTrack {};
+            class emMagazine {};
             class emDetonator {};
             class emScan {};
             class emRestore {};
@@ -295,6 +296,7 @@ class CfgFunctions {
             class rdTrail {};
             class rdReport {};
             class rdScan {};
+            class rdFilterLoadout {};
         };
         class Contacts {
             file = "\rw_core\functions";
