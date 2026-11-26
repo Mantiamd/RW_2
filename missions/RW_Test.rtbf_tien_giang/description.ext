@@ -49,6 +49,9 @@ class CfgFunctions {
             class importRun {};
             class mapIndexRun {};
             class probeRun {};
+            class endRun {};
+            class emplace {};
+            class logServer {};
         };
     };
 };

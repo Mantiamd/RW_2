@@ -13,6 +13,10 @@
 #   -World <name>: map for an import, mapindex or probe run (default rtbf_tien_giang), e.g. rtbf_november_seven. An
 #                 import run without -World takes the map from the import header's "map".
 #   -PerfFile <path>: import mode only. Longer visits and RWT PERF load lines (tools\TEST_HARNESS.md section 10).
+#   -Dedicated: import or probe mode on a local dedicated server (arma3server_x64.exe, port -Port) with a local client
+#                 that joins in a BLUFOR slot as the test player. The client opens a game window. The mission copy goes
+#                 into Arma 3\MPMissions for the run and is removed afterwards. arma.rpt is the server's RPT, and
+#                 client.rpt and any screenshots are kept next to it (tools\TEST_HARNESS.md section 9).
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tools\test-run.ps1 [-Mode catalog|import|mapindex|probe]
 #        [-ImportFile <path>] [-DirectivesFile <path>] [-PerfFile <path>] [-ProbeFile <path>] [-World <name>] [-RunId <id>] [-NoBuild]
@@ -37,6 +41,9 @@ param(
     # Build the run folder and the mission copy, print the run folder, and stop: no Arma, no preset, no build. For a
     # dedicated server, which gets the copy by other means (see tools\TEST_HARNESS.md section 9).
     [switch]$PrepareOnly,
+    # Run on a local dedicated server with a local client (see the header). Other sessions on this PC use 2402 and 2412.
+    [switch]$Dedicated,
+    [int]$Port = 2422,
     [string]$Preset = "RW2_testing",
     [string]$ProfilesDir = "",
     [string]$ProfileName = "",
@@ -97,6 +104,9 @@ try {
     if ($World -notmatch '^[A-Za-z0-9_]{1,64}$') { throw "-World must be a CfgWorlds name such as rtbf_tien_giang." }
     if ($World -ne "rtbf_tien_giang" -and $Mode -eq "catalog") { throw "-World does not work with -Mode catalog: the catalog sites are on Tien Giang." }
     $result.world = $World
+    if ($Dedicated -and $PrepareOnly) { throw "-Dedicated and -PrepareOnly don't go together." }
+    if ($Dedicated -and $Mode -notin @("import", "probe")) { throw "-Dedicated works with -Mode import or probe." }
+    $result.dedicated = [bool]$Dedicated
     if (-not $PrepareOnly) {
         if (Get-Process arma3_x64 -ErrorAction SilentlyContinue) { throw "Arma 3 is already running. Close it first." }
         if (Get-Process arma3launcher -ErrorAction SilentlyContinue) {
@@ -105,6 +115,15 @@ try {
         $armaKey = Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Bohemia Interactive\arma 3' -ErrorAction SilentlyContinue
         if (-not $armaKey -or -not $armaKey.main) { throw "Arma 3 install not found in the registry. Start Arma 3 once from Steam." }
         $arma = $armaKey.main
+        if ($Dedicated) {
+            $serverExe = Join-Path $arma "arma3server_x64.exe"
+            if (-not (Test-Path -LiteralPath $serverExe)) { throw "Dedicated server not found at $serverExe" }
+            $mpMissions = Join-Path $arma "MPMissions"
+            if (-not (Test-Path -LiteralPath $mpMissions)) { throw "MPMissions folder not found at $mpMissions" }
+            $busy = Get-NetTCPConnection -LocalPort $Port -ErrorAction SilentlyContinue
+            $busyUdp = Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue
+            if ($busy -or $busyUdp) { throw "Port $Port is in use, probably by another test server. Pick another -Port." }
+        }
     }
 
     # ---- Run copy of RW_Test. The flag file tells the mission which mode to run.
@@ -144,7 +163,23 @@ try {
         [IO.File]::WriteAllText($sqmPath, $sqm, $utf8)
         $count = ([regex]::Matches($importText, '\[\s*"id"\s*,')).Count
     }
-    if ($Mode -eq "probe") { Copy-Item -LiteralPath $ProbeFile -Destination (Join-Path $mission "rwt\probe.sqf") }
+    if ($Mode -eq "probe") {
+        $probeText = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $ProbeFile).Path, $utf8)
+        if ($Dedicated) {
+            # The server has no player of its own, so the probe's "player" becomes the connected test player RWT_tp
+            # (fn_probeRun.sqf). Comments and strings are left alone.
+            $probeText = [regex]::Replace($probeText, '/\*[\s\S]*?\*/|//[^\r\n]*|"(?:[^"]|"")*"|\bplayer\b',
+                { param($m) if ($m.Value -eq "player") { "RWT_tp" } else { $m.Value } })
+        }
+        [IO.File]::WriteAllText((Join-Path $mission "rwt\probe.sqf"), $probeText, $utf8)
+    }
+    if ($Dedicated) {
+        # The client joins straight into the first slot, and the run shuts the server down at the end (fn_endRun.sqf).
+        [IO.File]::AppendAllText((Join-Path $mission "description.ext"), "`r`n// test-run.ps1 -Dedicated`r`nskipLobby = 1;`r`nbriefing = 0;`r`ndebriefing = 0;`r`n", $utf8)
+        $serverPassword = "rwt" + (Get-Random -Minimum 100000 -Maximum 999999)
+        $commandPassword = "rwtcmd" + (Get-Random -Minimum 100000 -Maximum 999999)
+        [IO.File]::WriteAllText((Join-Path $mission "rwt\servercmd.txt"), $commandPassword, $utf8)
+    }
     [IO.File]::WriteAllText((Join-Path $mission "rwt\autorun.txt"), $Mode, $utf8)
     # Logged as "RWT RUN ID <id>" before "RWT AUTO start", so one run can be cut out of a shared server RPT.
     [IO.File]::WriteAllText((Join-Path $mission "rwt\runid.txt"), $RunId, $utf8)
@@ -154,6 +189,8 @@ try {
     }
     if ($TimeoutMin -le 0) {
         $TimeoutMin = switch ($Mode) { "import" { 10 + [math]::Ceiling(0.5 * $count) + [math]::Ceiling($perfExtraSec / 60) } "mapindex" { 240 } "probe" { 60 } default { 45 } }
+        # The server and client start and the client joins.
+        if ($Dedicated) { $TimeoutMin += 5 }
     }
 
     if ($ProfilesDir -eq "") {
@@ -223,6 +260,39 @@ class TestMissions
 
 # ---------------------------------------------------------------- run
 $rptFolder = if ($ProfilesDir) { $ProfilesDir } else { Join-Path $env:LOCALAPPDATA "Arma 3" }
+$client = $null; $mpCopy = $null
+if ($Dedicated) {
+    # Fresh profile folders per run, so each RPT is unambiguous. The server writes its RPT into its -profiles folder.
+    $serverProfiles = (New-Item -ItemType Directory -Path (Join-Path $runFolder "server") -Force).FullName
+    $clientProfiles = (New-Item -ItemType Directory -Path (Join-Path $runFolder "client") -Force).FullName
+    $rptFolder = $serverProfiles
+    # The server only loads missions from MPMissions. The copy's suffix picks the world, as in single player.
+    $missionName = "RWT_$RunId.$World"
+    $mpCopy = Join-Path $mpMissions $missionName
+    $serverCfg = Join-Path $runFolder "server.cfg"
+    @"
+hostname = "RW Test $RunId";
+password = "$serverPassword";
+passwordAdmin = "$commandPassword";
+serverCommandPassword = "$commandPassword";
+maxPlayers = 4;
+persistent = 1;
+verifySignatures = 0;
+BattlEye = 0;
+kickDuplicate = 0;
+disableVoN = 1;
+class Missions
+{
+    class RWTest
+    {
+        template = "$missionName";
+        difficulty = "Custom";
+    };
+};
+"@ | Set-Content -Path $serverCfg -Encoding ascii
+    $clientArgs = @("-connect=127.0.0.1", "-port=$Port", "-password=$serverPassword", "-skipIntro", "-noSplash", "-window",
+        "-world=empty", "-noPause", "-noPauseAudio", "`"-profiles=$clientProfiles`"", "-name=rwtclient", "`"-mod=$modArg`"")
+}
 $before = @(Get-ChildItem -LiteralPath $rptFolder -Filter *.rpt -ErrorAction SilentlyContinue | ForEach-Object FullName)
 $argList = @("-skipIntro", "-noSplash", "-noPause", "-world=empty")
 if ($ProfilesDir) { $argList += "`"-profiles=$ProfilesDir`"" }
@@ -241,28 +311,110 @@ function Read-Rpt([string]$path) {
         try { return (New-Object IO.StreamReader($stream, $utf8)).ReadToEnd() } finally { $stream.Dispose() }
     } catch { return $null }
 }
+# Clicks CLOSE on the client's modal warning box: it sits at the same share of the client area at any window size.
+function Close-ClientWarning($process) {
+    if (-not ("RWTWin" -as [type])) {
+        Add-Type @"
+using System; using System.Runtime.InteropServices;
+public class RWTWin {
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, int f, int e);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+}
+"@
+    }
+    $process.Refresh()
+    $h = $process.MainWindowHandle
+    if ($h -eq [IntPtr]::Zero) { return $false }
+    # Windows lets a background process take the foreground only right after a key event, so an Alt tap goes first.
+    [RWTWin]::ShowWindow($h, 9) | Out-Null
+    [RWTWin]::keybd_event(0x12, 0, 0, 0); [RWTWin]::keybd_event(0x12, 0, 2, 0)
+    [RWTWin]::SetForegroundWindow($h) | Out-Null
+    Start-Sleep -Milliseconds 500
+    # Never click unless the client is the window in front, so nothing else on the desktop gets the click.
+    if ([RWTWin]::GetForegroundWindow() -ne $h) { return $false }
+    $r = New-Object RWTWin+RECT
+    [RWTWin]::GetClientRect($h, [ref]$r) | Out-Null
+    $pt = New-Object RWTWin+POINT
+    $pt.X = [int](($r.Right - $r.Left) * 0.33); $pt.Y = [int](($r.Bottom - $r.Top) * 0.455)
+    [RWTWin]::ClientToScreen($h, [ref]$pt) | Out-Null
+    [RWTWin]::SetCursorPos($pt.X, $pt.Y) | Out-Null
+    Start-Sleep -Milliseconds 150
+    [RWTWin]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80; [RWTWin]::mouse_event(4, 0, 0, 0, 0)
+    return $true
+}
 # A map scan keeps the game busy from the first seconds, so its start line can reach the RPT late.
 if ($Mode -eq "mapindex" -and -not $PSBoundParameters.ContainsKey("StartTimeoutMin")) { $StartTimeoutMin = 20 }
 try {
-    Write-Host "Starting Arma in $Mode mode with $($mods.Count) mods from preset '$Preset' (timeout $TimeoutMin min)..."
-    $proc = Start-Process -FilePath (Join-Path $arma "arma3_x64.exe") -ArgumentList ($argList -join " ") -WorkingDirectory $arma -PassThru
+    if ($Dedicated) {
+        Copy-Item -LiteralPath $mission -Destination $mpCopy -Recurse
+        Write-Host "Starting the dedicated server on port $Port in $Mode mode with $($mods.Count) mods from preset '$Preset' (timeout $TimeoutMin min)..."
+        $serverArgs = @("-port=$Port", "`"-config=$serverCfg`"", "`"-profiles=$serverProfiles`"", "-name=server", "-autoInit", "`"-mod=$modArg`"")
+        $proc = Start-Process -FilePath $serverExe -ArgumentList ($serverArgs -join " ") -WorkingDirectory $arma -PassThru -WindowStyle Minimized
+    } else {
+        Write-Host "Starting Arma in $Mode mode with $($mods.Count) mods from preset '$Preset' (timeout $TimeoutMin min)..."
+        $proc = Start-Process -FilePath (Join-Path $arma "arma3_x64.exe") -ArgumentList ($argList -join " ") -WorkingDirectory $arma -PassThru
+    }
     $start = Get-Date; $started = $false; $printedProgress = 0
     while ($true) {
         Start-Sleep -Seconds 15
         $elapsed = ((Get-Date) - $start).TotalMinutes
         if (-not $rpt) {
-            $rpt = Get-ChildItem -LiteralPath $rptFolder -Filter *.rpt -ErrorAction SilentlyContinue |
+            $rpt = Get-ChildItem -LiteralPath $rptFolder -Filter *.rpt -Recurse:$Dedicated -ErrorAction SilentlyContinue |
                 Where-Object { $before -notcontains $_.FullName } |
                 Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
         }
         if ($rpt) { $read = Read-Rpt $rpt; if ($null -ne $read) { $text = $read } }
         if (-not $started -and $text -match "RWT (CHECK start|AUTO start)") { $started = $true; Write-Host "Mission running." }
-        if ($text -match "RWT AUTO done") { $code = 0; $outcome = "finished"; break }
+        if ($text -match "RWT AUTO done") {
+            $code = 0; $outcome = "finished"
+            if ($Dedicated) {
+                # The mission shuts the server down (fn_endRun.sqf); give it a minute to write its last lines.
+                $proc.WaitForExit(60000) | Out-Null
+                $read = Read-Rpt $rpt; if ($null -ne $read) { $text = $read }
+            }
+            break
+        }
+        # The server's mission waits for a player; the client is started once it says so. A normal window: a
+        # minimized client fails to create its graphics device.
+        if ($Dedicated -and -not $client -and ($text -match "WAITING for a BLUFOR player" -or ($started -and $elapsed -gt 3))) {
+            Write-Host "Server mission is waiting for a player; starting the client."
+            $client = Start-Process -FilePath (Join-Path $arma "arma3_x64.exe") -ArgumentList ($clientArgs -join " ") -WorkingDirectory $arma -PassThru
+        }
+        if ($Dedicated -and $client) {
+            $client.Refresh()
+            # A mod config warning at client start ("No entry 'bin\config.bin/CfgWeapons/ItemInfo.scope'") opens a
+            # modal box that blocks the join until someone clicks CLOSE; single player's -autotest suppresses it.
+            # While the client has a warning in its RPT, hasn't joined, and its RPT has stopped growing (the box blocks
+            # it), CLOSE is clicked, at most once per check and only with the client's window in front.
+            if (-not $script:joined -and -not $client.HasExited) {
+                $cliRpt = Get-ChildItem -LiteralPath $clientProfiles -Filter *.rpt -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+                $cliSize = if ($cliRpt) { $cliRpt.Length } else { -1 }
+                $cliText = if ($cliRpt) { Read-Rpt $cliRpt.FullName } else { $null }
+                if ($cliText -and $cliText -match "Warning Message:" -and $cliSize -eq $script:cliSize) {
+                    if (Close-ClientWarning $client) { Write-Host "Clicked CLOSE on a client warning box." } else { Write-Host "Client warning box: couldn't bring the client window to the front, will retry." }
+                }
+                $script:cliSize = $cliSize
+            }
+            if (-not $script:joined -and $text -match "RWT (IMPORT|AUTO) TESTPLAYER ([^\r\n]*)") { $script:joined = $true; Write-Host "Client joined as $($Matches[2])." }
+            if ($client.HasExited) {
+                $read = Read-Rpt $rpt; if ($null -ne $read) { $text = $read }
+                if ($text -notmatch "RWT AUTO done") { $code = 3; $outcome = "client exited early"; break }
+            }
+        }
         $proc.Refresh()
         if ($proc.HasExited) {
             # Arma can write its last lines as it closes, after this pass read the RPT.
             if ($rpt) { $read = Read-Rpt $rpt; if ($null -ne $read) { $text = $read } }
-            if ($text -match "RWT AUTO done") { $code = 0; $outcome = "finished" } else { $code = 3; $outcome = "arma exited early" }
+            $exitWord = if ($Dedicated) { "server exited early" } else { "arma exited early" }
+            if ($text -match "RWT AUTO done") { $code = 0; $outcome = "finished" } else { $code = 3; $outcome = $exitWord }
             break
         }
         if (-not $started -and $elapsed -gt $StartTimeoutMin) {
@@ -281,7 +433,38 @@ try {
     }
     Start-Sleep -Seconds 5
 } finally {
+    # Only the processes this run started.
+    if ($client -and -not $client.HasExited) { Stop-Process -Id $client.Id -Force -ErrorAction SilentlyContinue }
     if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+    if ($mpCopy -and (Test-Path -LiteralPath $mpCopy)) {
+        Start-Sleep -Seconds 3
+        Remove-Item -LiteralPath $mpCopy -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $mpCopy) { Write-Host "Could not remove $mpCopy; delete it by hand." }
+    }
+}
+
+if ($Dedicated) {
+    $result.clientJoined = [bool]$script:joined
+    $clientRpt = Get-ChildItem -LiteralPath $clientProfiles -Filter *.rpt -Recurse -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
+    if ($clientRpt) {
+        $clientCopy = Join-Path $runFolder "client.rpt"
+        Copy-Item -LiteralPath $clientRpt $clientCopy
+        $result.clientRptPath = $clientCopy
+        $result.clientScriptErrors = ([regex]::Matches([IO.File]::ReadAllText($clientCopy, $utf8), "Error in expression")).Count
+    }
+    # Screenshots taken on the client land in its profile, or in Documents for some setups.
+    $shotFolders = @($clientProfiles) + @(Get-ChildItem -LiteralPath ([Environment]::GetFolderPath("MyDocuments")) -Directory -Filter "Arma 3*" -ErrorAction SilentlyContinue | ForEach-Object FullName)
+    # -Include is ignored with -LiteralPath on Windows PowerShell 5.1, so each extension is its own -Filter.
+    $shots = @($(foreach ($folder in $shotFolders) { foreach ($ext in @("*.png", "*.jpg")) {
+        Get-ChildItem -LiteralPath $folder -Filter $ext -File -Recurse -ErrorAction SilentlyContinue } }) |
+        Where-Object { $_.LastWriteTime -ge [datetime]$result.startedAt -and ($_.FullName.StartsWith($clientProfiles) -or $_.Name -like "rw_*") })
+    if ($shots.Count -gt 0) {
+        $shotDir = (New-Item -ItemType Directory -Path (Join-Path $runFolder "screenshots") -Force).FullName
+        foreach ($s in $shots) { Copy-Item -LiteralPath $s.FullName -Destination $shotDir -Force }
+    }
+    $result.screenshots = @($shots | ForEach-Object Name)
+    Write-Host "Client joined: $($result.clientJoined). Client RPT: $(if ($clientRpt) { 'kept as client.rpt' } else { 'not found' }). Screenshots: $($shots.Count)."
 }
 
 Write-Host "Run $outcome."
@@ -369,6 +552,7 @@ if ($code -eq 0) {
     }
     if ($Mode -eq "mapindex") { $problems = $problems -or -not $result.mapIndexOk }
     if ($problems) { $code = 1 }
+    if ($Mode -eq "probe" -and $text -match "RWT PROBE no player connected") { $code = 3; $outcome = "no player connected" }
 }
 if ($Mode -eq "import") {
     Write-Host ("Import run {0}: {1} instructions, {2} script errors, export {3}." -f $outcome, @($result.instructions).Count, $result.scriptErrors, $(if ($result.exportOk) { "ok" } else { "missing" }))

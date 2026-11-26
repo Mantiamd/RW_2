@@ -160,12 +160,15 @@ items of a WARN line, and `detail` is everything after ` : `. With `-PerfFile` i
 | kill | instruction id | Sets damage 1 on every living AI unit tagged with that id (patrols, tracker, ambushes, camp, convoy, boat route, QRF, reinforcements, Static Defense crews, objective defenders, captives). Each system's own Killed handler counts the losses. | `kia` >= units killed, or `status` `wiped`/`failed`/`eliminated` |
 | complete | instruction id | Finds the objective and calls RW's shared completion (`RW_fnc_objectiveComplete`). It first sets the fields the player's own steps would set: `photoTaken`/`photoTakenBy`/`photoTakenAt` (Photograph), `boxFound` (SR-71), pole state `retrieved` (Wiretap). It does not hand out or turn in items. | `status` equal to the type's completed state (for example `photographed`, `retrieved`, `captured`, `rescued`) |
 | contact | 8- or 10-digit grid | Moves the player next to the grid and reveals them to every OPFOR group within 800 m, then waits 25 s (or `contactDwell`, section 10). Use it to trigger Mounted QRF and Reinforcements. | at least one OPFOR group was within 800 m |
+| emplace | 8- or 10-digit grid | Moves the player near the grid. On the player's own machine, places a claymore on a Command trigger (linked to the player's clacker, which is added if missing) and an APERS pressure-plate mine through `ace_explosives_fnc_placeExplosive`, so RW Emplaced Munitions records them as player-placed. Each placement logs `RWT EMPLACE ...`. | two new tracked munitions, and the claymore has an owner. The export's `emplaced` row carries them to the next import. |
 
 When they run:
 
 - `destroy`, `kill` and `complete` run right after their instruction's 25-second visit, while the player is still there,
   so trigger-spawned systems exist. Several directives for one id run in file order.
-- `contact` directives run after the whole tour, in file order.
+- `contact` and `emplace` directives run after the whole tour, in file order.
+- On the next day's import, `RWT IMPORT EMPLACED <n> munition(s) in place at load: ...` lists what Emplaced Munitions
+  put back (class, trigger, grid, owner, armed), whether or not its debug is on.
 - A directive whose id was never visited (not in the import, SKIPped, or the import was rejected) logs
   `FAIL <verb> <target> : no visited instruction has this id`.
 - Something that only spawns on detection (for example Static Defense with spawn mode `detected`) has nothing to act on
@@ -228,6 +231,32 @@ the server's RW_2 has to match the code under test.
 
 Timing is the same as in single player, plus the time the server takes to load the mission and the wait for the test
 player.
+
+### A local dedicated server (`-Dedicated`)
+
+```
+powershell -ExecutionPolicy Bypass -File "<RW_2>\tools\test-run.ps1" -Mode import|probe -Dedicated [-Port 2422] ...
+```
+
+Plays an import or probe run on this PC's `arma3server_x64.exe`, with a local client as the test player:
+
+- The mission copy goes into `Arma 3\MPMissions\RWT_<RunId>.<world>` for the run and is removed afterwards. Its
+  `description.ext` gets `skipLobby = 1`, so the client goes straight into the first BLUFOR slot, and
+  `rwt\servercmd.txt` holds the server's command password, so the mission shuts the server down after
+  `RWT AUTO done` (`fn_endRun.sqf`).
+- `server.cfg` and fresh `server\` and `client\` profile folders are written into the run folder. The server uses the
+  same mods as single player (the preset, including RW_2 from `Finished\RW_2`), on port `-Port` (default 2422; other
+  sessions on this PC use 2402 and 2412). A port in use is a setup error.
+- Once the server's RPT says it is waiting for a BLUFOR player, the client starts (`-connect=127.0.0.1`) in a normal
+  window on the user's screen; a minimized client fails to create its graphics device. If the client exits before
+  the run ends, the outcome is `client exited early` (exit 3).
+- `arma.rpt` is the server's RPT. `client.rpt` is the client's, and `results.json` adds `dedicated`, `clientJoined`,
+  `clientRptPath`, `clientScriptErrors` and `screenshots`. Screenshots the client took are copied to `screenshots\`.
+- Probe mode: `fn_probeRun.sqf` waits for the client the same way and calls it `RWT_tp` (the local player in single
+  player). It makes the test player captive and unhurt on its own machine. The runner rewrites `player` in the probe
+  to `RWT_tp` (outside comments and strings), so a probe written for single player runs too; work that needs the
+  player's machine (a camera, screenshots, ACE actions) has to be sent there with `remoteExec`.
+- The runner adds 5 minutes to the default timeout for the server and client to start.
 
 ## 10. Performance samples
 

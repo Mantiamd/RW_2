@@ -258,6 +258,31 @@ private _fnc_applyDirective = {
             _ok = _groups isNotEqualTo [];
             _detail = format ["revealed the player to %1 OPFOR group(s) within 800 m", count _groups];
         };
+        case "emplace": {
+            // The test player places a claymore (clacker) and a mine through ACE next to the grid, on their own
+            // machine, so RW Emplaced Munitions records them as a player's (fn_emplace.sqf).
+            private _grid = _target;
+            if (count _grid == 10) then { _grid = (_grid select [0, 4]) + (_grid select [5, 4]) };
+            private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
+            if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
+            if (isNil "RW_em_tracked") exitWith { _detail = "Emplaced Munitions is not running in this mission" };
+            private _safe = [_pos getPos [20, random 360], 0, 60, 2, 0, 0.3, 0] call BIS_fnc_findSafePos;
+            _safe = [_safe select 0, _safe select 1, 0];
+            [_safe] call _fnc_moveTo;
+            sleep 3;
+            private _before = RW_em_tracked apply { _x select 0 };
+            private _place = (getPosATL _tp) getPos [2, getDir _tp];
+            if (isMultiplayer) then { [_place] remoteExec ["RWT_fnc_emplace", _tp] } else { [_place] spawn RWT_fnc_emplace };
+            sleep 12;
+            // Ownership is read from the clacker list a moment after the place event; the export reads it again.
+            [allPlayers select { !(_x isKindOf "HeadlessClient_F") }] call RW_fnc_emScan;
+            private _new = RW_em_tracked select { !((_x select 0) in _before) };
+            private _claymores = _new select { "claymore" in toLower typeOf (_x select 0) };
+            private _owned = _claymores select { ((_x select 1) getOrDefault ["owner", ""]) isNotEqualTo "" };
+            _ok = count _new >= 2 && {_owned isNotEqualTo []};
+            _detail = format ["%1 new tracked munition(s): %2; claymores with an owner %3 of %4", count _new,
+                _new apply { format ["%1 %2", typeOf (_x select 0), (_x select 1) getOrDefault ["trigger", "-"]] }, count _owned, count _claymores];
+        };
         default { _detail = "unknown verb" };
     };
     format ["RWT DIRECTIVE %1 %2 %3 : %4", ["FAIL", "OK"] select _ok, _verb, _target, _detail] call _log;
@@ -270,6 +295,13 @@ if (_noPlayer) then {
     format ["RWT IMPORT ERROR _import - : Campaign Core rejected the import. %1", _why] call _log;
 } else {
     format ["RWT IMPORT LOADED %1 %2 %3 instructions", _campaignId, _cycle, count _instructions] call _log;
+    // What Emplaced Munitions put back from the import's emplacedMunitions section, armed, whatever its debug says.
+    if (!isNil "RW_em_tracked") then {
+        format ["RWT IMPORT EMPLACED %1 munition(s) in place at load: %2", count RW_em_tracked, RW_em_tracked apply {
+            format ["%1 %2 at %3 owner '%4' armed %5", typeOf (_x select 0), (_x select 1) getOrDefault ["trigger", "-"],
+                [getPosATL (_x select 0)] call RW_fnc_posToGrid, (_x select 1) getOrDefault ["owner", ""], mineActive (_x select 0)]
+        }] call _log;
+    };
 
     // Warnings raised while the import was being loaded are attributed by id later, or go to _global.
     _windows pushBack ["_load", 0, count (call _warnings)];
@@ -331,14 +363,14 @@ if (_noPlayer) then {
 
         // This instruction's directives, while the player is still at its site and it has spawned.
         {
-            if ((_x select 1) isEqualTo _id && {(_x select 0) != "contact"}) then {
+            if ((_x select 1) isEqualTo _id && {!((_x select 0) in ["contact", "emplace"])}) then {
                 [_x select 0, _x select 1] call _fnc_applyDirective;
                 _x set [2, true];
             };
         } forEach _directives;
     } forEach _instructions;
 
-    { if ((_x select 0) == "contact") then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
+    { if ((_x select 0) in ["contact", "emplace"]) then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
 
     // The load with everything spawned, the player staying where the tour ended.
     if (_perfOn && {(_perf getOrDefault ["settle", 0]) > 0}) then { [_perf get "settle", "-", "-", "settle"] call _fnc_dwell };
@@ -408,5 +440,5 @@ format ["RWT EXPORT end %1", _chars toFixed 0] call _log;
 
 format ["RWT AUTO done at %1 s", round time] call _log;
 sleep 2;
-// On a server, everyone goes back to the mission list.
-if (isMultiplayer) then { "END1" call BIS_fnc_endMissionServer } else { endMission "END1" };
+// On a server, everyone goes back to the mission list. A local test server (test-run.ps1 -Dedicated) shuts down.
+call RWT_fnc_endRun;
