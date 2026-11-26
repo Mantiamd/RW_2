@@ -1,5 +1,6 @@
 /*
-    Sets up one Convoy: records its initial export result, plans the road route, then starts its spawn cycle.
+    Sets up one Convoy: records its initial export result, plans the road route, then starts its spawn cycle, or
+    with "cached" on the cache loop (RW_fnc_cvCache) that keeps the convoy driving as data while no player is near.
     _pos is the anchor: the trigger centre and the reference for picking the nearest map edge start. Server only.
 */
 params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
@@ -35,7 +36,7 @@ private _convoy = createHashMapFromArray [
         private _path = _route get "path";
         diag_log format ["RW Convoy '%1': route of %2 m with %3 waypoints from grid %4 to grid %5, spawn mode %6, active time %7.",
             _id, _route get "length", count (_route get "waypoints"), [_path select 0] call RW_fnc_posToGrid,
-            [_route get "endPos"] call RW_fnc_posToGrid, _settings get "spawnMode", _settings get "activeTime"];
+            [_route get "endPos"] call RW_fnc_posToGrid, ["cached", _settings get "spawnMode"] select !(_settings get "cached"), _settings get "activeTime"];
         [_id, [
             ["line", _path, "ColorBlue"],
             ["icon", _path select 0, "mil_start", "ColorBlue", format ["Convoy %1", _id]],
@@ -43,5 +44,6 @@ private _convoy = createHashMapFromArray [
         ]] call RW_fnc_dbDraw;
     };
 
+    if (_settings get "cached") exitWith { [_convoy, _settings] call RW_fnc_cvCache };
     [_settings, _pos, RW_fnc_cvSpawn, [_convoy, _settings]] call RW_fnc_spawnScheduler;
 };

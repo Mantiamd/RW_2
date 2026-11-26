@@ -49,6 +49,8 @@ private _spec = [
     ["waterSnapRadius", "WaterSnapRadius", 25],
     ["behaviour", "Behaviour", "SAFE", ["CARELESS", "SAFE", "AWARE", "COMBAT", "STEALTH"]],
     ["combatMode", "CombatMode", "YELLOW", ["BLUE", "GREEN", "WHITE", "YELLOW", "RED"]],
+    // A cached column moves as data while no player is near. It sets off at mission start and ignores spawnMode.
+    ["cached", "Cached", true],
     ["spawnMode", "SpawnMode", "trigger", ["trigger", "timer"]],
     ["activeTime", "ActiveTime", "both", ["both", "day", "night"]],
     ["triggerSide", "TriggerSide", "west", _sides],
@@ -84,6 +86,7 @@ _settings set ["repeatInterval", (_settings get "repeatInterval") max 0];
 _settings set ["maxActive", (round (_settings get "maxActive")) max 1];
 _settings set ["deleteSafeDistance", (_settings get "deleteSafeDistance") max 0];
 _settings set ["stuckTime", (_settings get "stuckTime") max 10];
+_settings set ["triggerRadius", (_settings get "triggerRadius") max 50];
 
 _settings set ["boatClassnames", (_settings get "boatClassnames") select {
     private _ok = isClass (configFile >> "CfgVehicles" >> _x) && {_x isKindOf "Ship"};

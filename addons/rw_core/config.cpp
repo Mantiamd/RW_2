@@ -135,7 +135,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.7";
+        rwVersion = "0.9.8";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -165,6 +165,7 @@ class CfgFunctions {
             class gridToPos {};
             class simplifyPath {};
             class spawnScheduler {};
+            class cacheNear {};
             class inArea {};
             class areaCorners {};
         };
@@ -577,6 +578,7 @@ class CfgFunctions {
             class fpRoute {};
             class fpCreate {};
             class fpSpawn {};
+            class fpCache {};
             class fpReport {};
         };
         class NearAmbush {
@@ -684,6 +686,7 @@ class CfgFunctions {
             class cvRoute {};
             class cvCreate {};
             class cvSpawn {};
+            class cvCache {};
             class cvMonitor {};
             class cvReport {};
         };
@@ -696,6 +699,7 @@ class CfgFunctions {
             class brEdge {};
             class brCreate {};
             class brSpawn {};
+            class brCache {};
             class brMove {};
             class brMonitor {};
             class brReport {};
@@ -2201,10 +2205,12 @@ class RW_sb_Harness: ThingX {
             };
 
             RW_HEADING(HeadingSpawn,Spawning)
+            RW_A_BOOL(Cached,Cached,"On keeps the patrol walking its route as data while no player is near. It sets off at mission start and comes onto the map when the trigger side is within the trigger radius of where it is. Spawn mode is not used.",true)
+            RW_A_NUM(CachedSpeed,Cached speed,"km/h the patrol walks while it is off the map.",4)
             class SpawnMode: Combo {
                 property = RW_PROP(SpawnMode);
                 displayName = "Spawn mode";
-                tooltip = "Trigger spawns when the trigger side comes near the module. Timer spawns after the spawn delay.";
+                tooltip = "Trigger spawns when the trigger side comes near the module. Timer spawns after the spawn delay. Not used when Cached is on.";
                 typeName = "STRING";
                 defaultValue = """trigger""";
                 class Values {
@@ -2225,9 +2231,9 @@ class RW_sb_Harness: ThingX {
                 };
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The patrol spawns when this side enters the trigger. This side is also the enemy that the patrol detects and whose kills it counts.","""west""")
-            RW_A_NUM(TriggerRadius,Trigger radius,"Meters.",500)
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the patrol and the patrol leaves the map again 200 m further out.",500)
             RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
-            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer patrol spawns.",0)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer or cached patrol sets off.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning new patrols. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",false)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",600)
             RW_A_NUM(MaxActive,Maximum alive,"Patrols from this module alive at the same time.",1)
@@ -2237,7 +2243,7 @@ class RW_sb_Harness: ThingX {
             RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)
 
             RW_HEADING(HeadingPerformance,Performance)
-            RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the patrol while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes.",true)
+            RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the patrol while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes. Not used when Cached is on.",true)
             RW_A_BOOL(LambsReinforce,LAMBS reinforce,"Lets LAMBS Danger send this group to help nearby friendly groups in contact.",true)
 
             RW_INTEL_DROPS
@@ -2677,10 +2683,12 @@ class RW_sb_Harness: ThingX {
             };
 
             RW_HEADING(HeadingSpawn,Spawning)
+            RW_A_BOOL(Cached,Cached,"On keeps the convoy driving its route as data while no player is near. It sets off at mission start and comes onto the map when the trigger side is within the trigger radius of its lead or tail. Spawn mode is not used.",true)
+            RW_A_NUM(CachedSpeed,Cached speed,"km/h the convoy drives while it is off the map.",25)
             class SpawnMode: Combo {
                 property = RW_PROP(SpawnMode);
                 displayName = "Spawn mode";
-                tooltip = "Trigger spawns when the trigger side comes near the module. Timer spawns after the spawn delay.";
+                tooltip = "Trigger spawns when the trigger side comes near the module. Timer spawns after the spawn delay. Not used when Cached is on.";
                 typeName = "STRING";
                 defaultValue = """trigger""";
                 class Values {
@@ -2701,9 +2709,9 @@ class RW_sb_Harness: ThingX {
                 };
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The convoy spawns when this side enters the trigger. The convoy is not deleted at its end while players of this side are near.","""west""")
-            RW_A_NUM(TriggerRadius,Trigger radius,"Meters.",1000)
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the convoy and the convoy leaves the map again 200 m further out.",1000)
             RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
-            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer convoy spawns.",0)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer or cached convoy sets off.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning new convoys. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",false)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",900)
             RW_A_NUM(MaxActive,Maximum alive,"Convoys from this module alive at the same time.",1)
@@ -2793,10 +2801,11 @@ class RW_sb_Harness: ThingX {
             };
 
             RW_HEADING(HeadingSpawn,Spawning)
+            RW_A_BOOL(Cached,Cached,"On keeps the column moving along its route as data at the boat speed while no player is near. It sets off at mission start and comes onto the map when the trigger side is within the trigger radius of its lead or tail. Spawn mode is not used.",true)
             class SpawnMode: Combo {
                 property = RW_PROP(SpawnMode);
                 displayName = "Spawn mode";
-                tooltip = "Trigger spawns when the trigger side comes near the module. Timer spawns after the spawn delay.";
+                tooltip = "Trigger spawns when the trigger side comes near the module. Timer spawns after the spawn delay. Not used when Cached is on.";
                 typeName = "STRING";
                 defaultValue = """trigger""";
                 class Values {
@@ -2817,9 +2826,9 @@ class RW_sb_Harness: ThingX {
                 };
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The boats spawn when this side enters the trigger. The boats are not deleted at their end while players of this side are near.","""west""")
-            RW_A_NUM(TriggerRadius,Trigger radius,"Meters.",1000)
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the column and the column leaves the map again 200 m further out.",1000)
             RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
-            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer column spawns.",0)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer or cached column sets off.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning new columns. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",false)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",900)
             RW_A_NUM(MaxActive,Maximum alive,"Columns from this module alive at the same time.",1)

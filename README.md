@@ -92,7 +92,7 @@ for every system.
 | Module | What it does |
 | --- | --- |
 | **Area Patrol** | A patrol that wanders an area once the trigger side comes near. |
-| **Foot Patrol** | A patrol that walks the nearest trail, out and back or as a loop. |
+| **Foot Patrol** | A patrol that walks the nearest trail, out and back or as a loop. Cached by default: it keeps walking off the map while no player is near. |
 | **Static Defense** | Crewed static weapons at listed grids. AA crews can engage aircraft at range. |
 | **Near Ambush** | A prone ambush line that appears across or alongside the path of players on foot. Springs with a whistle by day or a trip flare at night. |
 | **Waterway Ambush** | A riverbank ambush on boats, with a B40 gunner firing at the lead boat. |
@@ -131,8 +131,8 @@ Also in this category, with no completed state (they report what happened and th
 
 | Module | What it does |
 | --- | --- |
-| **Convoy** | A convoy driving a planned road route. Reports arrivals, losses and contacts. |
-| **Boat Route** | A column of boats following a river route. Reports arrivals, losses, stuck columns and contacts. |
+| **Convoy** | A convoy driving a planned road route. Cached by default: it keeps driving off the map while no player is near. Reports arrivals, losses and contacts. |
+| **Boat Route** | A column of boats following a river route. Cached by default: it keeps moving off the map while no player is near. Reports arrivals, losses, stuck columns and contacts. |
 | **Camp** | A small enemy camp whose sentries sit around a fire until alerted. |
 | **Generic Objective** | A guarded site with nothing to complete. |
 

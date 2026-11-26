@@ -34,6 +34,9 @@ private _spec = [
     ["behaviour", "Behaviour", "SAFE", ["CARELESS", "SAFE", "AWARE", "COMBAT", "STEALTH"]],
     ["speedMode", "SpeedMode", "LIMITED", ["LIMITED", "NORMAL", "FULL"]],
     ["combatMode", "CombatMode", "YELLOW", ["BLUE", "GREEN", "WHITE", "YELLOW", "RED"]],
+    // A cached convoy drives as data while no player is near. It sets off at mission start and ignores spawnMode.
+    ["cached", "Cached", true],
+    ["cachedSpeed", "CachedSpeed", 25],
     ["spawnMode", "SpawnMode", "trigger", ["trigger", "timer"]],
     // both spawns at any light. day and night wait until it is light or dark. A convoy already driving is not stopped.
     ["activeTime", "ActiveTime", "both", ["both", "day", "night"]],
@@ -59,6 +62,8 @@ _settings set ["spawnDelay", (_settings get "spawnDelay") max 0];
 _settings set ["repeatInterval", (_settings get "repeatInterval") max 0];
 _settings set ["maxActive", (round (_settings get "maxActive")) max 1];
 _settings set ["deleteSafeDistance", (_settings get "deleteSafeDistance") max 0];
+_settings set ["cachedSpeed", (_settings get "cachedSpeed") max 1];
+_settings set ["triggerRadius", (_settings get "triggerRadius") max 50];
 
 private _types = [_settings get "routeTypes", format ["Convoy '%1'", _id]] call RW_fnc_rnParseTypes;
 if (_types isEqualTo []) then {

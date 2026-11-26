@@ -318,7 +318,7 @@
         ],
         [
           "checks",
-          ["Debug markers draw the trail route and its start point.", "Within 600 m a group of 3 to 5 walks the route in a loop and respawns after 600 s once gone."]
+          ["Debug markers draw the trail route and its start point.", "A grey triangle walks the route from mission start. Within 600 m of it a group of 3 to 5 appears there and the triangle turns red.", "Beyond 800 m the group goes back to data with the same men and keeps walking. Once all are dead a new one sets off after 600 s."]
         ],
         [
           "instruction",
@@ -362,7 +362,7 @@
         ],
         [
           "checks",
-          ["Debug markers draw the road route from 07330740 to 06370637.", "Two Z157 trucks spawn 40 m apart with crew and passengers, drive the route and are deleted at the end."]
+          ["Debug markers draw the road route from 07330740 to 06370637.", "A grey triangle drives the route from mission start. Within 800 m of it two Z157 trucks appear 40 m apart with crew and passengers and the triangle turns blue.", "Beyond 1000 m with everyone mounted the convoy goes back to data and drives on. It counts reachedEnd at the end and is deleted there out of sight."]
         ],
         [
           "instruction",
@@ -458,7 +458,7 @@
         ],
         [
           "checks",
-          ["Two armed boats run the waypoints and halt at waypoint 4 for 60 s.", "On contact the column flees faster along the route, gunners keep firing."]
+          ["Two armed boats run the waypoints and halt at waypoint 4 for 60 s.", "On contact the column flees faster along the route, gunners keep firing.", "A grey triangle moves along the route from mission start. Within the trigger radius of it the boats appear there and it turns blue; 200 m further out they go back to data and keep moving, still fleeing if they were shot at."]
         ],
         [
           "instruction",

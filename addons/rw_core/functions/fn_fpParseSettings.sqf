@@ -31,6 +31,9 @@ private _spec = [
     ["speedMode", "SpeedMode", "LIMITED", ["LIMITED", "NORMAL", "FULL"]],
     ["combatMode", "CombatMode", "YELLOW", ["BLUE", "GREEN", "WHITE", "YELLOW", "RED"]],
     ["formation", "Formation", "FILE", ["COLUMN", "STAG COLUMN", "WEDGE", "ECH LEFT", "ECH RIGHT", "VEE", "LINE", "FILE", "DIAMOND"]],
+    // A cached patrol walks as data while no player is near. It sets off at mission start and ignores spawnMode.
+    ["cached", "Cached", true],
+    ["cachedSpeed", "CachedSpeed", 4],
     ["spawnMode", "SpawnMode", "trigger", ["trigger", "timer"]],
     // both spawns at any light. day and night wait until it is light or dark. A patrol already walking is not stopped.
     ["activeTime", "ActiveTime", "both", ["both", "day", "night"]],
@@ -63,6 +66,8 @@ _settings set ["endPauseMax", (_settings get "endPauseMax") max _pauseMin];
 _settings set ["spawnDelay", (_settings get "spawnDelay") max 0];
 _settings set ["repeatInterval", (_settings get "repeatInterval") max 0];
 _settings set ["maxActive", (round (_settings get "maxActive")) max 1];
+_settings set ["cachedSpeed", (_settings get "cachedSpeed") max 0.5];
+_settings set ["triggerRadius", (_settings get "triggerRadius") max 50];
 
 private _types = [_settings get "routeTypes", format ["Foot Patrol '%1'", _id]] call RW_fnc_rnParseTypes;
 if (_types isEqualTo []) then {

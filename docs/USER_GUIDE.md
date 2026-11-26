@@ -100,12 +100,14 @@ Start with an Eden-only mission to see how the modules behave.
    - **RW Admin Tools**: Debug and Performance Monitoring
    - **RW Indexing**: developer tools that scan the map (leave them out of real missions)
 4. Place a **Foot Patrol** module within 100 m of a trail or track, about 1 km from your group. Double-click it and
-   look at the attributes. Every attribute has a tooltip. The defaults work (a Quyet Thang PAVN squad that spawns
-   when BLUFOR comes within 500 m), so you can leave them as they are.
+   look at the attributes. Every attribute has a tooltip. The defaults work (a Quyet Thang PAVN squad that starts
+   walking its trail at mission start and appears when BLUFOR comes within 500 m of it), so you can leave them as
+   they are.
 5. Place a **Debug** module anywhere. It turns on debug for every RW system in the mission. In single player the debug
    markers show automatically.
-6. Press **Play in Singleplayer**. Open the map: the Debug markers show the patrol's trigger radius. Walk toward it
-   and the patrol spawns when you come within range.
+6. Press **Play in Singleplayer**. Open the map: the Debug markers show the patrol's route and a grey triangle
+   where the patrol is while it is off the map. Walk toward it and it appears when you come within range (the
+   triangle turns red). Walk away and it goes back off the map, still walking.
 
 That's the basic pattern for every system: place the module, set its attributes, and it does the rest. Most systems
 **spawn only when the trigger side comes near**, so they cost nothing until players get close.
@@ -114,6 +116,10 @@ That's the basic pattern for every system: place the module, set its attributes,
 
 - **Trigger side and radius.** The side that wakes the system up (usually `west`) and how close it has to get.
 - **Spawn mode.** Some systems can spawn at mission start, on a trigger, or only when detected.
+- **Cached.** Foot Patrol, Convoy and Boat Route are cached by default: from mission start they walk or drive their route as
+  data, cost almost nothing while nobody is near, and appear wherever they have got to when the trigger side comes
+  within the trigger radius. They go back to data 200 m further out and keep the men, loadouts, damage and cargo
+  they had. Turn **Cached** off for the old behaviour, where the trigger or timer spawns them.
 - **Active time.** Day, night or both.
 - **Intel drops.** Systems that spawn enemy AI can give some of them intel items. Players hand these in at an
   **Intel Turn-In**.

@@ -1,8 +1,16 @@
 /*
     Spawns one Convoy on its planned route, sends it along the route's waypoints and starts its end monitor.
-    Returns the group, or grpNull when the spawn failed. Server only; called by RW_fnc_spawnScheduler.
+    Returns the group, or grpNull when the spawn failed. Server only; called by RW_fnc_spawnScheduler, or by
+    RW_fnc_cvCache for a cached convoy.
+
+    A cached convoy passes its _entity (see RW_fnc_cvCache). The column is laid out back from the entity's
+    "progress" instead of from the start of the route, and gets only the waypoints still ahead of it. The first
+    time it comes onto the map ("vehicles" empty) it is built as an uncached convoy is. After that it is rebuilt
+    from the records it left the map with: each vehicle's damage, fuel and cargo, and each man's loadout and
+    seat, so nothing lost or looted comes back. A rebuilt convoy is not counted as a new spawn, its men are not
+    rolled for intel again, and RW_fnc_cvCache watches it instead of RW_fnc_cvMonitor.
 */
-params [["_convoy", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]]];
+params [["_convoy", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_entity", createHashMap, [createHashMap]]];
 
 if (!isServer) exitWith { grpNull };
 
@@ -12,73 +20,129 @@ private _path = _route get "path";
 private _classes = _settings get "vehicleClassnames";
 private _spacing = _settings get "vehicleSpacing";
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "targetSide"));
+private _cached = count _entity > 0;
+private _records = if (_cached) then { _entity get "vehicles" } else { [] };
+private _fresh = _records isEqualTo [];
+// The lead vehicle's distance along the path. Uncached, the column fills the start of the route.
+private _progress = if (_cached) then { _entity get "progress" } else { ((count _classes) - 1) * _spacing };
 
-// Returns [position, direction] _distance metres along the path, clamped to the path's end.
-private _fnc_alongPath = {
-    params ["_distance"];
-    private _walked = 0;
-    private _result = [];
-    private _i = 1;
-    while { _result isEqualTo [] && {_i < count _path} } do {
-        private _a = _path select (_i - 1);
-        private _b = _path select _i;
-        private _segment = _a distance2D _b;
-        if (_walked + _segment >= _distance) then {
-            private _t = if (_segment > 0) then { (_distance - _walked) / _segment } else { 0 };
-            _result = [[(_a select 0) + ((_b select 0) - (_a select 0)) * _t, (_a select 1) + ((_b select 1) - (_a select 1)) * _t, 0], _a getDir _b];
-        };
-        _walked = _walked + _segment;
-        _i = _i + 1;
-    };
-    if (_result isEqualTo []) then {
-        private _count = count _path;
-        _result = [_path select (_count - 1), (_path select (_count - 2)) getDir (_path select (_count - 1))];
-    };
-    _result
-};
-
-// The column is laid out along the start of the route with the lead vehicle farthest along, so every
-// vehicle starts on the road facing the way it will drive and none spawn off the map behind an edge start.
+// The column is laid out back along the path from the lead, so every vehicle sits on the road facing the way it
+// will drive and none spawn off the map behind an edge start.
 private _group = createGroup [_side, true];
 private _vehicles = [];
-    private _crewClasses = _settings get "crewClassname";
-{
-    private _class = _x;
-    ([((count _classes) - 1 - _forEachIndex) * _spacing] call _fnc_alongPath) params ["_vehiclePos", "_vehicleDir"];
-    private _vehicle = createVehicle [_class, _vehiclePos, [], 0, "CAN_COLLIDE"];
-    _vehicle setDir _vehicleDir;
-    if (_crewClasses isEqualTo []) then {
-        createVehicleCrew _vehicle;
-        private _crew = crew _vehicle;
-        if (_crew isNotEqualTo []) then {
-            // createVehicleCrew makes a group of the vehicle's own side; joining moves the crew to the convoy side.
-            private _crewGroup = group (_crew select 0);
-            _crew joinSilent _group;
-            deleteGroup _crewGroup;
+private _passengerGroups = [];
+private _crewClasses = _settings get "crewClassname";
+
+if (_fresh) then {
+    {
+        private _class = _x;
+        ([_path, _progress - _forEachIndex * _spacing] call RW_fnc_lrAlong) params ["_vehiclePos", "_vehicleDir"];
+        private _vehicle = createVehicle [_class, _vehiclePos, [], 0, "CAN_COLLIDE"];
+        _vehicle setDir _vehicleDir;
+        if (_crewClasses isEqualTo []) then {
+            createVehicleCrew _vehicle;
+            private _crew = crew _vehicle;
+            if (_crew isNotEqualTo []) then {
+                // createVehicleCrew makes a group of the vehicle's own side; joining moves the crew to the convoy side.
+                private _crewGroup = group (_crew select 0);
+                _crew joinSilent _group;
+                deleteGroup _crewGroup;
+            };
+        } else {
+            // allTurrets without person turrets: the gunner and commander seats, not the seats passengers fire from.
+            private _driver = _group createUnit [selectRandom _crewClasses, _vehiclePos, [], 0, "CAN_COLLIDE"];
+            _driver moveInDriver _vehicle;
+            {
+                private _gunner = _group createUnit [selectRandom _crewClasses, _vehiclePos, [], 0, "CAN_COLLIDE"];
+                _gunner moveInTurret [_vehicle, _x];
+            } forEach (allTurrets [_vehicle, false]);
+            { if (vehicle _x isEqualTo _x) then { deleteVehicle _x } } forEach (units _group);
         };
-    } else {
-        // allTurrets without person turrets: the gunner and commander seats, not the seats passengers fire from.
-        private _driver = _group createUnit [selectRandom _crewClasses, _vehiclePos, [], 0, "CAN_COLLIDE"];
-        _driver moveInDriver _vehicle;
+        if ((crew _vehicle) isEqualTo []) then {
+            [format ["Convoy '%1' vehicle class '%2' has no crew seats, so it was removed.", _id, _class]] call RW_fnc_warn;
+            deleteVehicle _vehicle;
+        } else {
+            _vehicles pushBack _vehicle;
+        };
+    } forEach _classes;
+
+    // Each vehicle's passengers are their own group, so once out of the vehicle they fight as a squad and the
+    // crew group isn't held up waiting for them.
+    private _passengerClasses = _settings get "passengerClassnames";
+    if (_passengerClasses isNotEqualTo []) then {
         {
-            private _gunner = _group createUnit [selectRandom _crewClasses, _vehiclePos, [], 0, "CAN_COLLIDE"];
-            _gunner moveInTurret [_vehicle, _x];
-        } forEach (allTurrets [_vehicle, false]);
-        { if (vehicle _x isEqualTo _x) then { deleteVehicle _x } } forEach (units _group);
+            private _vehicle = _x;
+            private _seats = (fullCrew [_vehicle, "cargo", true]) select { isNull (_x select 0) };
+            if (_seats isNotEqualTo []) then {
+                private _passengerGroup = createGroup [_side, true];
+                {
+                    private _unit = _passengerGroup createUnit [selectRandom _passengerClasses, getPosATL _vehicle, [], 0, "CAN_COLLIDE"];
+                    _unit moveInCargo [_vehicle, _x select 2];
+                    if (vehicle _unit isEqualTo _unit) then { deleteVehicle _unit };
+                } forEach _seats;
+                _passengerGroups pushBack _passengerGroup;
+            };
+        } forEach _vehicles;
     };
-    if ((crew _vehicle) isEqualTo []) then {
-        [format ["Convoy '%1' vehicle class '%2' has no crew seats, so it was removed.", _id, _class]] call RW_fnc_warn;
-        deleteVehicle _vehicle;
-    } else {
+
+    private _cargo = _settings get "cargoItems";
+    if (_cargo isNotEqualTo []) then {
+        // Every vehicle starts empty so the listed items are the only cargo anywhere in the convoy.
+        [_vehicles, _cargo] call RW_fnc_fillCargo;
+    };
+} else {
+    {
+        private _record = _x;
+        ([_path, _progress - _forEachIndex * _spacing] call RW_fnc_lrAlong) params ["_vehiclePos", "_vehicleDir"];
+        private _vehicle = createVehicle [_record get "class", _vehiclePos, [], 0, "CAN_COLLIDE"];
+        _vehicle setDir _vehicleDir;
+        _vehicle setFuel (_record get "fuel");
+        { _vehicle setHitIndex [_forEachIndex, _x] } forEach (_record get "hits");
+        clearWeaponCargoGlobal _vehicle;
+        clearMagazineCargoGlobal _vehicle;
+        clearItemCargoGlobal _vehicle;
+        clearBackpackCargoGlobal _vehicle;
+        (_record get "cargo") params ["_weapons", "_magazines", "_items", "_backpacks"];
+        { _vehicle addWeaponCargoGlobal [_x, (_weapons select 1) select _forEachIndex] } forEach (_weapons select 0);
+        { _vehicle addMagazineCargoGlobal [_x, (_magazines select 1) select _forEachIndex] } forEach (_magazines select 0);
+        { _vehicle addItemCargoGlobal [_x, (_items select 1) select _forEachIndex] } forEach (_items select 0);
+        { _vehicle addBackpackCargoGlobal [_x, (_backpacks select 1) select _forEachIndex] } forEach (_backpacks select 0);
+
+        // Passengers riding in this vehicle get back a group of their own, as they had.
+        private _passengerGroup = grpNull;
+        {
+            _x params ["_class", "_loadout", "_seat", "_isPassenger"];
+            if (_isPassenger && {isNull _passengerGroup}) then {
+                _passengerGroup = createGroup [_side, true];
+                _passengerGroups pushBack _passengerGroup;
+            };
+            private _unit = ([_group, _passengerGroup] select _isPassenger) createUnit [_class, _vehiclePos, [], 0, "CAN_COLLIDE"];
+            _unit setUnitLoadout _loadout;
+            switch (_seat select 0) do {
+                case "driver": { _unit moveInDriver _vehicle };
+                case "turret": { _unit moveInTurret [_vehicle, _seat select 1] };
+                default { _unit moveInCargo [_vehicle, _seat select 1] };
+            };
+            if (isNull objectParent _unit) then { _unit moveInAny _vehicle };
+            if (isNull objectParent _unit) then { deleteVehicle _unit };
+        } forEach (_record get "men");
         _vehicles pushBack _vehicle;
-    };
-} forEach _classes;
+    } forEach _records;
+};
 
 if (_vehicles isEqualTo []) exitWith {
+    { { deleteVehicle _x } forEach (units _x); deleteGroup _x } forEach _passengerGroups;
     deleteGroup _group;
     [format ["Convoy '%1' failed to spawn any vehicles.", _id]] call RW_fnc_warn;
     grpNull
 };
+
+private _passengers = [];
+{
+    _x setBehaviour (_settings get "behaviour");
+    _x setCombatMode (_settings get "combatMode");
+    _passengers append (units _x);
+} forEach _passengerGroups;
 
 _group selectLeader (effectiveCommander (_vehicles select 0));
 _group setBehaviour (_settings get "behaviour");
@@ -90,47 +154,37 @@ _group setFormation "COLUMN";
     _x setConvoySeparation _spacing;
 } forEach _vehicles;
 
-// Each vehicle's passengers are their own group, so once out of the vehicle they fight as a squad and the
-// crew group isn't held up waiting for them.
-private _passengerClasses = _settings get "passengerClassnames";
-private _passengerGroups = [];
-if (_passengerClasses isNotEqualTo []) then {
-    {
-        private _vehicle = _x;
-        private _seats = (fullCrew [_vehicle, "cargo", true]) select { isNull (_x select 0) };
-        if (_seats isNotEqualTo []) then {
-            private _passengerGroup = createGroup [_side, true];
-            {
-                private _unit = _passengerGroup createUnit [selectRandom _passengerClasses, getPosATL _vehicle, [], 0, "CAN_COLLIDE"];
-                _unit moveInCargo [_vehicle, _x select 2];
-                if (vehicle _unit isEqualTo _unit) then { deleteVehicle _unit };
-            } forEach _seats;
-            _passengerGroup setBehaviour (_settings get "behaviour");
-            _passengerGroup setCombatMode (_settings get "combatMode");
-            _passengerGroups pushBack _passengerGroup;
-        };
-    } forEach _vehicles;
+// A cached convoy gets only the waypoints still ahead of its lead. A point of interest it is halted at is kept,
+// so it finishes the halt there, and the end is always kept.
+private _waypoints = _route get "waypoints";
+private _ahead = [];
+if (_cached) then {
+    private _along = _route get "wpAlong";
+    { if ((_along select _forEachIndex) >= _progress - 1) then { _ahead pushBack _forEachIndex } } forEach _waypoints;
+    if (_ahead isEqualTo []) then { _ahead = [count _waypoints - 1] };
+} else {
+    { _ahead pushBack _forEachIndex } forEach _waypoints;
 };
-private _passengers = [];
-{ _passengers append (units _x) } forEach _passengerGroups;
-
-private _cargo = _settings get "cargoItems";
-if (_cargo isNotEqualTo []) then {
-    // Every vehicle starts empty so the listed items are the only cargo anywhere in the convoy.
-    [_vehicles, _cargo] call RW_fnc_fillCargo;
-};
-
 private _halt = _settings get "poiHalt";
+private _firstIndex = -1;
 {
-    _x params ["_wpPos", "_isPoi"];
+    (_waypoints select _x) params ["_wpPos", "_isPoi"];
     private _wp = _group addWaypoint [_wpPos, 0];
+    if (_firstIndex == -1) then { _firstIndex = _wp select 1 };
     _wp setWaypointType "MOVE";
     _wp setWaypointCompletionRadius 30;
     if (_isPoi) then { _wp setWaypointTimeout [_halt, _halt, _halt] };
-} forEach (_route get "waypoints");
+} forEach _ahead;
 
-_convoy set ["spawnCount", (_convoy get "spawnCount") + 1];
-[_convoy] call RW_fnc_cvReport;
+if (_cached) then {
+    _entity set ["liveWps", _ahead];
+    _entity set ["firstIndex", _firstIndex];
+    _entity set ["passengerGroups", _passengerGroups];
+    _entity set ["vehicleObjects", _vehicles];
+} else {
+    _convoy set ["spawnCount", (_convoy get "spawnCount") + 1];
+    [_convoy] call RW_fnc_cvReport;
+};
 
 // Killed fires where the unit or vehicle is local. Convoys stay on the server, so the counts are kept here.
 {
@@ -146,14 +200,20 @@ _convoy set ["spawnCount", (_convoy get "spawnCount") + 1];
     }];
 } forEach (_vehicles + units _group + _passengers);
 
-[units _group + _passengers, _settings, format ["Convoy '%1'", _id]] call RW_fnc_intelDrop;
+// Rebuilt men already carry whatever intel they were given the first time.
+if (_fresh) then { [units _group + _passengers, _settings, format ["Convoy '%1'", _id]] call RW_fnc_intelDrop };
 [_convoy, [_group] + _passengerGroups, _settings, RW_fnc_cvReport] call RW_fnc_trackContacts;
 
-[_convoy, _settings, _group, _vehicles, _passengerGroups] call RW_fnc_cvMonitor;
+if (!_cached) then { [_convoy, _settings, _group, _vehicles, _passengerGroups] call RW_fnc_cvMonitor };
 
 if (_settings get "debug") then {
-    diag_log format ["RW Convoy '%1': spawned %2 vehicles with %3 crew and %4 passengers (spawn %5).",
-        _id, count _vehicles, count units _group, count _passengers, _convoy get "spawnCount"];
+    if (_cached) then {
+        diag_log format ["RW Convoy '%1': convoy %2 came onto the map with %3 vehicles, %4 crew and %5 passengers at grid %6.",
+            _id, _entity get "number", count _vehicles, count units _group, count _passengers, [getPosATL (_vehicles select 0)] call RW_fnc_posToGrid];
+    } else {
+        diag_log format ["RW Convoy '%1': spawned %2 vehicles with %3 crew and %4 passengers (spawn %5).",
+            _id, count _vehicles, count units _group, count _passengers, _convoy get "spawnCount"];
+    };
 };
 
 _group

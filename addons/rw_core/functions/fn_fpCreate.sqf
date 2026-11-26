@@ -1,6 +1,7 @@
 /*
     Sets up one Foot Patrol: records its initial export result, builds the trail route, then starts its spawn
-    cycle. Server only.
+    cycle, or with "cached" on the cache loop (RW_fnc_fpCache) that keeps the patrol walking as data while no
+    player is near. Server only.
 */
 params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
 
@@ -36,12 +37,13 @@ private _patrol = createHashMapFromArray [
     if (_settings get "debug") then {
         diag_log format ["RW Foot Patrol '%1': %2 route of %3 m with %4 waypoints from %5 (grid %6), spawn mode %7, active time %8.",
             _id, _route get "mode", _route get "length", count (_route get "points"), _route get "spawnPos",
-            [_route get "spawnPos"] call RW_fnc_posToGrid, _settings get "spawnMode", _settings get "activeTime"];
+            [_route get "spawnPos"] call RW_fnc_posToGrid, ["cached", _settings get "spawnMode"] select !(_settings get "cached"), _settings get "activeTime"];
         [_id, [
             ["line", _route get "line", "ColorRed"],
             ["icon", _route get "spawnPos", "mil_start", "ColorRed", format ["Foot Patrol %1", _id]]
         ]] call RW_fnc_dbDraw;
     };
 
+    if (_settings get "cached") exitWith { [_patrol, _settings] call RW_fnc_fpCache };
     [_settings, _pos, RW_fnc_fpSpawn, [_patrol, _settings]] call RW_fnc_spawnScheduler;
 };
