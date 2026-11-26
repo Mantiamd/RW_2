@@ -19,11 +19,14 @@ private _segments = createHashMap;
 } forEach (nearestTerrainObjects [[_ws / 2, _ws / 2], _types, _ws * 0.75, false, true]);
 private _total = count _segments;
 
-// Neighbours outside the export set are dropped, so excluded types act as dead ends in the export.
+// Neighbours outside the export set are dropped, so excluded types act as dead ends in the export. A segment can
+// list the same neighbour twice (or itself), which would make it look like a through segment, so the list is deduped.
 private _adjacency = createHashMap;
 private _done = 0;
 {
-    _adjacency set [_x, (([_y] call RW_fnc_rnNeighbors) apply { str _x }) select { _x in _segments }];
+    private _key = _x;
+    private _neighbors = (([_y] call RW_fnc_rnNeighbors) apply { str _x }) select { _x in _segments && {_x != _key} };
+    _adjacency set [_x, _neighbors arrayIntersect _neighbors];
     _done = _done + 1;
     if (_done % 2000 == 0) then {
         (format ["RW Road Export: connecting segments %1 / %2", _done, _total]) call _fnc_progress;
@@ -63,6 +66,8 @@ private _fnc_trace = {
                 _usedEdges set [_current + "|" + _previous, true];
             };
             _chain pushBack _current;
+            // A chain that stops short of a node (no way on but back) ends there, so that segment becomes a node.
+            if !(_current in _isNode) then { _isNode set [_current, true] };
             { _inLine set [_x, true] } forEach _chain;
             _chains pushBack _chain;
         };
