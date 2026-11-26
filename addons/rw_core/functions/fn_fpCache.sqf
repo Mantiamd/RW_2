@@ -25,6 +25,12 @@
     twice. An unconscious man is carried along and comes back on his feet. A handcuffed man is left in the world
     and is no longer part of the patrol. A patrol whose men are all dead or handcuffed is finished; only a live
     patrol can be. A patrol that cannot be spawned (RW_fnc_fpSpawn has warned) is dropped rather than retried.
+
+    With "leaveAfterHours" on (Civilian Trail Patrol; absent means off) and activeTime day or night, a patrol leaves
+    once the light no longer matches. As data it is simply gone. On the map it walks to the nearest end of its route
+    (RW_fnc_fpLeave) and is deleted once no trigger-side player is within triggerRadius + 200 of it, or once it is at
+    that end with none within 300 m. Each patrol that left is replaced as soon as the light matches again, without
+    the repeat interval and even with repeat off.
 */
 params [
     ["_patrol", createHashMap, [createHashMap]],
@@ -124,8 +130,18 @@ private _fnc_despawn = {
     };
 };
 
+private _leaveAfter = (_settings getOrDefault ["leaveAfterHours", false]) && {_activeTime != "both"};
+private _fnc_leave = {
+    params ["_entity", "_why"];
+    _entity set ["done", true];
+    _owed = _owed + 1;
+    if (_debug) then { diag_log format ["RW %1: patrol %2 left after hours (%3).", _label, _entity get "number", _why] };
+};
+
 private _entities = [];
 private _departures = 0;
+// Patrols that left after hours, each replaced when the light matches again.
+private _owed = 0;
 private _slotFreeAt = -1;
 private _lastDraw = -1e10;
 
@@ -137,12 +153,13 @@ while { true } do {
     _last = time;
 
     // RW_fnc_spawnScheduler's repeat timing: the interval starts once a slot is free.
-    if (_departures == 0 || {_settings get "repeat"}) then {
+    if (_departures == 0 || {_settings get "repeat"} || {_owed > 0}) then {
         if (count _entities < (_settings get "maxActive")) then {
             if (_departures > 0 && {_slotFreeAt < 0}) then { _slotFreeAt = time };
-            if ((_departures == 0 || {time >= _slotFreeAt + (_settings get "repeatInterval")}) && {call _fnc_windowOpen}) then {
+            if ((_departures == 0 || {_owed > 0} || {time >= _slotFreeAt + (_settings get "repeatInterval")}) && {call _fnc_windowOpen}) then {
                 _departures = _departures + 1;
                 _slotFreeAt = -1;
+                _owed = (_owed - 1) max 0;
                 private _classes = _settings get "unitClassnames";
                 private _minSize = _settings get "minGroupSize";
                 private _size = _minSize + floor random ((_settings get "maxGroupSize") - _minSize + 1);
@@ -162,6 +179,7 @@ while { true } do {
         };
     };
 
+    private _afterHours = _leaveAfter && {!(call _fnc_windowOpen)};
     {
         private _entity = _x;
         if (_entity get "live") then {
@@ -173,8 +191,26 @@ while { true } do {
                 if (_debug) then { diag_log format ["RW %1: patrol %2 is finished.", _label, _entity get "number"] };
                 continue;
             };
-            if (_men findIf { [_x, _radius + 200, _side] call RW_fnc_cacheNear } == -1) then { [_entity, _men] call _fnc_despawn };
+            if (_afterHours && {!(_entity getOrDefault ["leaving", false])}) then {
+                _entity set ["leaving", true];
+                _entity set ["leaveEnd", [_group, _route, _settings] call RW_fnc_fpLeave];
+            };
+            private _unseen = _men findIf { [_x, _radius + 200, _side] call RW_fnc_cacheNear } == -1;
+            if (_entity getOrDefault ["leaving", false]) then {
+                if (_unseen || {((leader _group) distance2D (_entity get "leaveEnd")) < 15 && {_men findIf { [_x, 300, _side] call RW_fnc_cacheNear } == -1}}) then {
+                    { deleteVehicle _x } forEach _men;
+                    if ((units _group) isEqualTo []) then { deleteGroup _group };
+                    _entity set ["live", false];
+                    [_entity, "walked off"] call _fnc_leave;
+                };
+                continue;
+            };
+            if (_unseen) then { [_entity, _men] call _fnc_despawn };
         } else {
+            if (_afterHours) then {
+                [_entity, "as data"] call _fnc_leave;
+                continue;
+            };
             [_entity, _dt] call _fnc_advance;
             private _pos = [_entity] call _fnc_pos;
             _entity set ["pos", _pos];
@@ -200,7 +236,7 @@ while { true } do {
         }] call RW_fnc_dbDraw;
     };
 
-    if (_entities isEqualTo [] && {_departures > 0} && {!(_settings get "repeat")}) exitWith {
+    if (_entities isEqualTo [] && {_departures > 0} && {!(_settings get "repeat")} && {_owed == 0}) exitWith {
         if (_debug) then {
             [format ["%1 cache", _id], []] call RW_fnc_dbDraw;
             diag_log format ["RW %1: no patrol left and repeat is off, so the cache stops.", _label];

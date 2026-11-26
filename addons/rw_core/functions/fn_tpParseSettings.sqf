@@ -42,7 +42,9 @@ private _spec = [
     ["cached", "Cached", true],
     ["cachedSpeed", "CachedSpeed", 4],
     ["spawnMode", "SpawnMode", "trigger", ["trigger", "timer"]],
-    ["activeTime", "ActiveTime", "both", ["both", "day", "night"]],
+    ["activeTime", "ActiveTime", "day", ["both", "day", "night"]],
+    // With day or night, a group walks only in those hours and leaves the trail once they end.
+    ["leaveAfterHours", "LeaveAfterHours", true],
     ["triggerSide", "TriggerSide", "west", _sides],
     ["triggerRadius", "TriggerRadius", 500],
     ["triggerHeight", "TriggerHeight", 20],

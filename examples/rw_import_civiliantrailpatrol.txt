@@ -18,6 +18,8 @@
       ["routeTypes", ["trail", "track", "hidden"]],
       ["maxRouteLength", 1500],
       ["behaviour", "SAFE"],
+      ["activeTime", "day"],
+      ["leaveAfterHours", true],
       ["cached", true],
       ["triggerSide", "west"],
       ["triggerRadius", 500],
@@ -34,11 +36,12 @@
       ["minGroupSize", 2],
       ["maxGroupSize", 2],
       ["routeMode", "loop"],
-      ["activeTime", "day"],
+      ["activeTime", "night"],
       ["cached", false],
       ["spawnMode", "trigger"],
       ["triggerSide", "west"],
-      ["triggerRadius", 400]
+      ["triggerRadius", 400],
+      ["repeat", true]
     ]
   ]],
   ["settings", []]

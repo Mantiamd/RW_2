@@ -1982,7 +1982,7 @@
         ],
         [
           "checks",
-          ["Debug markers draw the trail route in purple and its start point.", "A grey triangle walks the route from mission start. Within 600 m of it 1 to 3 unarmed civilians appear there and the triangle turns red.", "They never fire and walk on when you pass. Beyond 800 m they go back to data and keep walking. Killing one counts civiliansKilled and killsBySide west."]
+          ["Debug markers draw the trail route in purple and its start point.", "A grey triangle walks the route from mission start. Within 600 m of it 1 to 3 unarmed civilians appear there and the triangle turns red.", "They never fire and walk on when you pass. Beyond 800 m they go back to data and keep walking. Killing one counts civiliansKilled and killsBySide west.", "Daytime only: skip to night and they walk to the nearest trail end and are removed once you are 800 m away. A new group sets off at dawn."]
         ],
         [
           "instruction",

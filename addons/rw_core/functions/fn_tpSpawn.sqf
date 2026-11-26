@@ -5,7 +5,8 @@
     RW_fnc_fpSpawn for civilians: the group is civilian side, never fires, has every weapon taken off a man the
     first time he comes onto the map, and gets no intel or LAMBS reinforce. A death is counted in civiliansKilled
     and killsBySide rather than as a loss contact. A cached patrol passes its _entity (see RW_fnc_fpCache) and
-    comes back with the same men and loadouts where the clock put it.
+    comes back with the same men and loadouts where the clock put it. An uncached group with leaveAfterHours on
+    leaves the trail once its active time ends (RW_fnc_fpLeave).
 */
 params [["_patrol", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_entity", createHashMap, [createHashMap]]];
 
@@ -105,6 +106,32 @@ if (_cached) then {
 } forEach units _group;
 
 [_patrol, [_group], _settings, RW_fnc_tpReport] call RW_fnc_trackContacts;
+
+// An uncached group leaves after hours the way RW_fnc_fpCache sends a cached one off. RW_fnc_spawnScheduler then
+// sees it gone; only with repeat on does it send a new group once the light matches again.
+if (!_cached && {_settings get "leaveAfterHours"} && {(_settings get "activeTime") != "both"}) then {
+    [_group, _route, _settings, _id] spawn {
+        params ["_group", "_route", "_settings", "_id"];
+        private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
+        private _radius = _settings get "triggerRadius";
+        private _day = (_settings get "activeTime") == "day";
+        private _fnc_men = { (units _group) select { alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} } };
+        waitUntil { sleep 10; (call _fnc_men) isEqualTo [] || {(sunOrMoon >= 0.5) isNotEqualTo _day} };
+        if ((call _fnc_men) isEqualTo []) exitWith {};
+        private _end = [_group, _route, _settings] call RW_fnc_fpLeave;
+        waitUntil {
+            sleep 5;
+            private _men = call _fnc_men;
+            _men isEqualTo []
+            || {_men findIf { [_x, _radius + 200, _side] call RW_fnc_cacheNear } == -1}
+            || {((leader _group) distance2D _end) < 15 && {_men findIf { [_x, 300, _side] call RW_fnc_cacheNear } == -1}}
+        };
+        private _men = call _fnc_men;
+        if (_men isEqualTo []) exitWith {};
+        { deleteVehicle _x } forEach _men;
+        if (_settings get "debug") then { diag_log format ["RW Civilian Trail Patrol '%1': a group left after hours (walked off).", _id] };
+    };
+};
 
 if (_settings get "debug") then {
     if (_cached) then {

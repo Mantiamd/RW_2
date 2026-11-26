@@ -135,7 +135,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.10";
+        rwVersion = "0.9.11";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -579,6 +579,7 @@ class CfgFunctions {
             class fpCreate {};
             class fpSpawn {};
             class fpCache {};
+            class fpLeave {};
             class fpReport {};
         };
         class CivilianTrailPatrol {
@@ -3686,15 +3687,16 @@ class RW_sb_Harness: ThingX {
             class ActiveTime: Combo {
                 property = RW_PROP(ActiveTime);
                 displayName = "Active time";
-                tooltip = "Day and night spawns in either light. Day waits until it is light. Night waits until it is dark. A group already walking keeps walking.";
+                tooltip = "Day and night walks in either light. Day walks only while it is light. Night walks only while it is dark. See Leave after hours.";
                 typeName = "STRING";
-                defaultValue = """both""";
+                defaultValue = """day""";
                 class Values {
                     class Both { name = "Day and night"; value = "both"; };
                     class Day { name = "Day"; value = "day"; };
                     class Night { name = "Night"; value = "night"; };
                 };
             };
+            RW_A_BOOL(LeaveAfterHours,Leave after hours,"With Active time set to Day or Night the group leaves once those hours end. Off the map it is simply gone. On the map it walks to the nearest end of its trail and is removed once no player is near. With Cached on a new group sets off when the hours start again. With Cached off that needs Repeat. Off keeps a group walking until it dies.",true)
             RW_A_SIDE(TriggerSide,Trigger side,"The civilians spawn when this side enters the trigger. This side is also the one whose sightings are reported. Civilian is not allowed.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the group and the group leaves the map again 200 m further out.",500)
             RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
