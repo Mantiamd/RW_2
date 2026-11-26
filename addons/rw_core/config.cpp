@@ -135,7 +135,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.11";
+        rwVersion = "0.9.12";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -2918,8 +2918,8 @@ class RW_sb_Harness: ThingX {
             RW_A_STR(GuardClassname,Stash man classnames,"Infantry classnames. Each stash man is one at random. Empty uses a mule class. Separate with commas or new lines.","""O_hssn_nlf68_scout_mat49_localforce O_hssn_nlf68_scout_mat49_localforce""")
             RW_A_NUM(RevealDistance,Reveal distance,"Meters. The mules reveal when a man of the trigger side comes this close.",15)
             RW_A_NUM(PistolChance,Pistol chance,"Percent chance from 0 to 100 that a revealed mule draws a pistol. The others drop their packs and run.",30)
-            RW_A_STR(PistolClassname,Pistol,"Pistol a revealed mule draws.","""hgun_Pistol_01_F""")
-            RW_A_STR(PistolMagazine,Pistol magazine,"","""10Rnd_9x21_Mag""")
+            RW_A_STR(PistolClassname,Pistol,"Pistol a revealed mule draws.","""vn_m1911""")
+            RW_A_STR(PistolMagazine,Pistol magazine,"","""vn_m1911_mag""")
 
             RW_HEADING(HeadingQuestioning,Questioning)
             RW_A_NUM(RefuseChance,Refuse chance,"Percent chance from 0 to 100 that a handcuffed mule or crewman refuses to talk.",40)
