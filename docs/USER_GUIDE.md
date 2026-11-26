@@ -116,7 +116,7 @@ That's the basic pattern for every system: place the module, set its attributes,
 
 - **Trigger side and radius.** The side that wakes the system up (usually `west`) and how close it has to get.
 - **Spawn mode.** Some systems can spawn at mission start, on a trigger, or only when detected.
-- **Cached.** Foot Patrol, Convoy and Boat Route are cached by default: from mission start they walk or drive their route as
+- **Cached.** Foot Patrol, Civilian Trail Patrol, Convoy and Boat Route are cached by default: from mission start they walk or drive their route as
   data, cost almost nothing while nobody is near, and appear wherever they have got to when the trigger side comes
   within the trigger radius. They go back to data 200 m further out and keep the men, loadouts, damage and cargo
   they had. Turn **Cached** off for the old behaviour, where the trigger or timer spawns them.
@@ -259,6 +259,7 @@ system in more detail.
 | `reinforcements` | Reinforcements | | `waterwayAmbience` | Waterway Ambience |
 | `mountedQrf` | Mounted QRF | | `ambientSound` | Ambient Sound |
 | `logisticsRoute` | Logistics Route | | `landAnimals` | Land Animals |
+| | | | `civilianTrailPatrol` | Civilian Trail Patrol |
 
 Home Base instructions always run first, so an HVT or POW instruction can appear anywhere in the list.
 

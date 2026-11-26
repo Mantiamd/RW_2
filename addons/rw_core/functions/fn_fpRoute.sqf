@@ -2,9 +2,10 @@
     Builds a Foot Patrol route along the trail nearest to _pos. Returns a hashmap with "mode" (the mode actually
     used), "spawnPos", "points" (waypoint positions in order), "pauses" (indices of the waypoints at the route
     ends), "line" (the trail drawn in debug) and "length" in metres; or nil, after warning, when no usable trail
-    is found. Run scheduled on the server.
+    is found. Run scheduled on the server. _system names the system in warnings; Civilian Trail Patrol shares
+    this route.
 */
-params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
+params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]], ["_system", "Foot Patrol", [""]]];
 
 private _types = _settings get "routeTypes";
 private _maxLength = _settings get "maxRouteLength";
@@ -13,7 +14,7 @@ private _snapRadius = _settings get "snapRadius";
 
 private _start = [_pos, _types, _snapRadius] call RW_fnc_rnSnap;
 if (isNull _start) exitWith {
-    [format ["Foot Patrol '%1' has no trail of types %2 within %3 m, so it was skipped.", _id, _types, _snapRadius]] call RW_fnc_warn;
+    [format ["%4 '%1' has no trail of types %2 within %3 m, so it was skipped.", _id, _types, _snapRadius, _system]] call RW_fnc_warn;
     nil
 };
 
@@ -138,7 +139,7 @@ private _route = createHashMap;
 if (_mode == "loop") then {
     private _roads = call _fnc_loop;
     if (_roads isEqualTo []) then {
-        [format ["Foot Patrol '%1' found no trail loop near its position, so it walks out and back instead.", _id]] call RW_fnc_warn;
+        [format ["%2 '%1' found no trail loop near its position, so it walks out and back instead.", _id, _system]] call RW_fnc_warn;
         _mode = "outAndBack";
     } else {
         private _line = [_roads, _spacing] call RW_fnc_rnPoints;
@@ -181,7 +182,7 @@ if (_mode == "outAndBack") then {
 };
 
 if !("points" in _route) exitWith {
-    [format ["Foot Patrol '%1' trail is too short to patrol, so it was skipped.", _id]] call RW_fnc_warn;
+    [format ["%2 '%1' trail is too short to patrol, so it was skipped.", _id, _system]] call RW_fnc_warn;
     nil
 };
 

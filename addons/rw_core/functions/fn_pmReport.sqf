@@ -66,6 +66,7 @@ if (_settings get "includeSystems") then {
         ["Kit Carson", "RW_kitCarson", false],
         ["Civilian activity", "RW_civilianActivity", false],
         ["Civilian traffic", "RW_civilianTraffic", false],
+        ["Civilian trail patrols", "RW_tp_patrol", false],
         // The invisible aim points Tracker signal shots and Near Ambush suppression fire at.
         ["Signal targets", "RW_signalTarget", false]
     ] apply {

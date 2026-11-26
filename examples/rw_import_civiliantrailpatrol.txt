@@ -1,0 +1,45 @@
+[
+  ["header", [
+    ["type", "import"],
+    ["campaignId", "RW_Campaign1"],
+    ["map", "rtbf_tien_giang"],
+    ["cycle", 1],
+    ["formatVersion", 1]
+  ]],
+  ["state", []],
+  ["instructions", [
+    [
+      ["type", "civilianTrailPatrol"],
+      ["id", "L01_TP_Trail"],
+      ["grid", "03070712"],
+      ["minGroupSize", 1],
+      ["maxGroupSize", 3],
+      ["routeMode", "outAndBack"],
+      ["routeTypes", ["trail", "track", "hidden"]],
+      ["maxRouteLength", 1500],
+      ["behaviour", "SAFE"],
+      ["cached", true],
+      ["triggerSide", "west"],
+      ["triggerRadius", 500],
+      ["repeat", true],
+      ["repeatInterval", 600],
+      ["maxActive", 1],
+      ["debug", true]
+    ],
+    [
+      ["type", "civilianTrailPatrol"],
+      ["id", "L02_TP_Elders"],
+      ["grid", "03070712"],
+      ["unitClassnames", ["C_hssn_vnciv_elder_01", "vn_c_men_03", "vn_c_men_03"]],
+      ["minGroupSize", 2],
+      ["maxGroupSize", 2],
+      ["routeMode", "loop"],
+      ["activeTime", "day"],
+      ["cached", false],
+      ["spawnMode", "trigger"],
+      ["triggerSide", "west"],
+      ["triggerRadius", 400]
+    ]
+  ]],
+  ["settings", []]
+]

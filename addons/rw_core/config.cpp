@@ -135,8 +135,8 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.9";
-        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
+        rwVersion = "0.9.10";
+        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
         requiredAddons[] = {"A3_Modules_F", "cba_main", "ace_main", "ace_captives", "ace_common", "ace_interact_menu", "ace_arsenal", "ace_spectator", "ace_field_rations", "ace_fastroping", "ace_medical", "ace_explosives", "loadorder_f_vietnam", "uns_main", "hssn_qtvn_nlf65", "hssn_qtvn_nlf68", "hssn_qtvn_pavn65", "hssn_qtvn_pavn68", "hssn_qtvn_civs"};
@@ -580,6 +580,16 @@ class CfgFunctions {
             class fpSpawn {};
             class fpCache {};
             class fpReport {};
+        };
+        class CivilianTrailPatrol {
+            file = "\rw_core\functions";
+            class moduleCivilianTrailPatrol {};
+            class initCivilianTrailPatrol { preInit = 1; };
+            class tpInstruction {};
+            class tpParseSettings {};
+            class tpCreate {};
+            class tpSpawn {};
+            class tpReport {};
         };
         class NearAmbush {
             file = "\rw_core\functions";
@@ -3571,6 +3581,140 @@ class RW_sb_Harness: ThingX {
 
         class ModuleDescription: ModuleDescription {
             description = "Spawns single civilian vehicles on the roads. Random keeps them driving inside the area while the trigger side is near. Route sends each one along a planned road route from a start to an end one way or back again. A vehicle that is shot or taken is left where it is. Reports spawns losses and who killed the drivers in the export. Traffic can also be created from rw_import.txt with civilianTraffic instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_CivilianTrailPatrol
+    class RW_Core_CivilianTrailPatrol: Module_F {
+        scope = 2;
+        displayName = "Civilian Trail Patrol";
+        category = "RW_Ambience";
+        function = "RW_fnc_moduleCivilianTrailPatrol";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(PatrolId,ID,"Names this patrol in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the route and spawns to the server RPT and draw the route as a debug map marker. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingUnits,Units)
+            RW_A_STR(UnitClassnames,Unit classnames,"Civilian classnames picked at random for each man. A name listed twice is picked twice as often. Any weapons they carry are taken away. Separate with spaces or new lines.","""C_hssn_vnciv_elder_01 C_hssn_vnciv_man_02 C_hssn_vnciv_man_03 C_hssn_vnciv_man_04 C_hssn_vnciv_man_05 C_hssn_vnciv_man_06 C_hssn_vnciv_man_07 C_hssn_vnciv_man_08 C_hssn_vnciv_man_09 C_hssn_vnciv_man_10 C_hssn_vnciv_man_11 C_hssn_vnciv_man_12 vn_c_men_22 vn_c_men_13 vn_c_men_23 vn_c_men_24 vn_c_men_26 vn_c_men_28 vn_c_men_14 vn_c_men_16 vn_c_men_20 vn_c_men_07 vn_c_men_08 vn_c_men_04 vn_c_men_03 vn_c_men_03 vn_c_men_01 vn_c_men_09 vn_c_men_10 vn_c_men_12 vn_c_men_11""")
+            RW_A_NUM(MinGroupSize,Minimum group size,"",1)
+            RW_A_NUM(MaxGroupSize,Maximum group size,"",3)
+
+            RW_HEADING(HeadingRoute,Route)
+            class RouteMode: Combo {
+                property = RW_PROP(RouteMode);
+                displayName = "Route mode";
+                tooltip = "Out and back walks to the end of the trail and retraces its steps. Loop returns to the start by a different trail; without one it walks out and back.";
+                typeName = "STRING";
+                defaultValue = """outAndBack""";
+                class Values {
+                    class OutAndBack { name = "Out and back"; value = "outAndBack"; };
+                    class Loop { name = "Loop"; value = "loop"; };
+                };
+            };
+            RW_A_STR(RouteTypes,Route types,"Road types the civilians may walk: trail track road mainroad hidden. Hidden roads are not drawn on the map. Separate with spaces or new lines.","""trail track hidden""")
+            RW_A_NUM(MaxRouteLength,Maximum route length,"Meters of trail in the route.",1500)
+            RW_A_NUM(SnapRadius,Search radius,"Meters from the module to look for a trail.",100)
+            RW_A_NUM(WaypointSpacing,Waypoint spacing,"Meters between waypoints on straight trail. Closer waypoints keep the group on the trail.",40)
+            RW_A_NUM(CompletionRadius,Waypoint radius,"Meters. Small values keep the group from cutting corners.",8)
+            RW_A_NUM(EndPauseMin,Minimum end pause,"Seconds the group waits at each end of the route.",15)
+            RW_A_NUM(EndPauseMax,Maximum end pause,"Seconds.",45)
+            class Behaviour: Combo {
+                property = RW_PROP(Behaviour);
+                displayName = "Behaviour";
+                tooltip = "Careless keeps walking whatever happens. Safe and Aware let the civilians react to danger.";
+                typeName = "STRING";
+                defaultValue = """SAFE""";
+                class Values {
+                    class Careless { name = "Careless"; value = "CARELESS"; };
+                    class Safe { name = "Safe"; value = "SAFE"; };
+                    class Aware { name = "Aware"; value = "AWARE"; };
+                };
+            };
+            class SpeedMode: Combo {
+                property = RW_PROP(SpeedMode);
+                displayName = "Speed";
+                tooltip = "";
+                typeName = "STRING";
+                defaultValue = """LIMITED""";
+                class Values {
+                    class Limited { name = "Limited"; value = "LIMITED"; };
+                    class Normal { name = "Normal"; value = "NORMAL"; };
+                    class Full { name = "Full"; value = "FULL"; };
+                };
+            };
+            class Formation: Combo {
+                property = RW_PROP(Formation);
+                displayName = "Formation";
+                tooltip = "File keeps the group in single file on narrow trails.";
+                typeName = "STRING";
+                defaultValue = """FILE""";
+                class Values {
+                    class Column { name = "Column"; value = "COLUMN"; };
+                    class StagColumn { name = "Staggered column"; value = "STAG COLUMN"; };
+                    class Wedge { name = "Wedge"; value = "WEDGE"; };
+                    class EchLeft { name = "Echelon left"; value = "ECH LEFT"; };
+                    class EchRight { name = "Echelon right"; value = "ECH RIGHT"; };
+                    class Vee { name = "Vee"; value = "VEE"; };
+                    class Line { name = "Line"; value = "LINE"; };
+                    class File { name = "File"; value = "FILE"; };
+                    class Diamond { name = "Diamond"; value = "DIAMOND"; };
+                };
+            };
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            RW_A_BOOL(Cached,Cached,"On keeps the civilians walking their route as data while no player is near. They set off at mission start and come onto the map when the trigger side is within the trigger radius of where they are. Spawn mode is not used.",true)
+            RW_A_NUM(CachedSpeed,Cached speed,"km/h the civilians walk while they are off the map.",4)
+            class SpawnMode: Combo {
+                property = RW_PROP(SpawnMode);
+                displayName = "Spawn mode";
+                tooltip = "Trigger spawns when the trigger side comes near the module. Timer spawns after the spawn delay. Not used when Cached is on.";
+                typeName = "STRING";
+                defaultValue = """trigger""";
+                class Values {
+                    class Trigger { name = "Trigger"; value = "trigger"; };
+                    class Timer { name = "Timer"; value = "timer"; };
+                };
+            };
+            class ActiveTime: Combo {
+                property = RW_PROP(ActiveTime);
+                displayName = "Active time";
+                tooltip = "Day and night spawns in either light. Day waits until it is light. Night waits until it is dark. A group already walking keeps walking.";
+                typeName = "STRING";
+                defaultValue = """both""";
+                class Values {
+                    class Both { name = "Day and night"; value = "both"; };
+                    class Day { name = "Day"; value = "day"; };
+                    class Night { name = "Night"; value = "night"; };
+                };
+            };
+            RW_A_SIDE(TriggerSide,Trigger side,"The civilians spawn when this side enters the trigger. This side is also the one whose sightings are reported. Civilian is not allowed.","""west""")
+            RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the group and the group leaves the map again 200 m further out.",500)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer or cached group sets off.",0)
+            RW_A_BOOL(Repeat,Repeat,"Keep spawning new groups. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",false)
+            RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",600)
+            RW_A_NUM(MaxActive,Maximum alive,"Groups from this module alive at the same time.",1)
+
+            RW_HEADING(HeadingDetection,Detection)
+            RW_A_NUM(DetectionThreshold,Detection threshold,"The civilians count as having seen the trigger side once they know about one of its men this well. The scale is 0 to 4; higher needs a clearer sighting.",1.5)
+            RW_A_BOOL(DetectAI,Detect AI,"Off reports sightings of players of the trigger side only. On also reports their AI units. On costs more performance.",false)
+
+            RW_HEADING(HeadingPerformance,Performance)
+            RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the group while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes. Not used when Cached is on.",true)
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Spawns a small group of unarmed civilians that walks the trail nearest to this module either out and back or around a loop. It works like a Foot Patrol but the civilians never fire and carry no intel. Reports in the export how many were killed and by which side and where they saw the trigger side. Civilian trail patrols can also be created from rw_import.txt with civilianTrailPatrol instructions.";
         };
     };
 #undef RW_MODULE

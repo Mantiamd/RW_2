@@ -286,13 +286,13 @@ Numbers are whole. Keys may be added later; ignore keys you don't know.
 Several systems take their units out once no player is near, so the `settle` figures cover only what is still in the
 world near the end of the tour, not everything the import placed. Camps take their residents out
 once no trigger-side player is near; Near and Waterway Ambushes that never sprang despawn and re-arm about a minute after
-players leave; Logistics Route carriers, and cached Foot Patrols, Convoys and Boat Routes (the default), go back to data once no
+players leave; Logistics Route carriers, and cached Foot Patrols, Civilian Trail Patrols, Convoys and Boat Routes (the default), go back to data once no
 player is within their trigger radius plus 200 m and keep moving along their route; uncached convoys and boat routes,
 civilian traffic and civilian residents are deleted at their end or once no player is near (each module's delete
 distance); Trackers that gave up, and Reinforcements groups that went cold, are deleted. Uncached Foot Patrols, Area
 Patrols, Static Defense crews, Mounted QRF and objective defenders stay until killed.
 
-A cached Foot Patrol, Convoy or Boat Route sets off at mission start, so by the time the tour visits its grid it may be further
+A cached Foot Patrol, Civilian Trail Patrol, Convoy or Boat Route sets off at mission start, so by the time the tour visits its grid it may be further
 away than its trigger radius and nothing of it is on the map: `own` is 0 and a `kill` directive on it fails. Send
 `["cached", false]` in that instruction when a run needs its units at the grid.
 ## 8. What a run shows without directives

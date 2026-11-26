@@ -1,6 +1,8 @@
 /*
     Runs a cached Foot Patrol for the rest of the session. Server only; run scheduled. Called by RW_fnc_fpCreate
-    instead of RW_fnc_spawnScheduler when "cached" is on.
+    instead of RW_fnc_spawnScheduler when "cached" is on. Civilian Trail Patrol runs the same loop and passes its
+    own spawn function (called with [_patrol, _settings, _entity], returning the group or grpNull), its report
+    function and its system name. Below, RW_fnc_fpSpawn stands for whichever spawn function was passed.
 
     Deviation from RW_fnc_spawnScheduler: that cycle only spawns groups and waits for them to die, and a cached
     patrol must also leave the map and come back. The scheduler's timing is kept: the first patrol sets off
@@ -24,7 +26,13 @@
     and is no longer part of the patrol. A patrol whose men are all dead or handcuffed is finished; only a live
     patrol can be. A patrol that cannot be spawned (RW_fnc_fpSpawn has warned) is dropped rather than retried.
 */
-params [["_patrol", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]]];
+params [
+    ["_patrol", createHashMap, [createHashMap]],
+    ["_settings", createHashMap, [createHashMap]],
+    ["_spawn", RW_fnc_fpSpawn, [{}]],
+    ["_report", RW_fnc_fpReport, [{}]],
+    ["_system", "Foot Patrol", [""]]
+];
 
 if (!isServer) exitWith {};
 
@@ -41,7 +49,7 @@ private _speed = (_settings get "cachedSpeed") / 3.6;
 private _pauseMin = _settings get "endPauseMin";
 private _pauseMax = _settings get "endPauseMax";
 private _activeTime = _settings get "activeTime";
-private _label = format ["Foot Patrol '%1'", _id];
+private _label = format ["%1 '%2'", _system, _id];
 
 // Below a half is the dark test RW_fnc_spawnScheduler uses. The midpoint counts as day.
 private _fnc_windowOpen = {
@@ -138,8 +146,9 @@ while { true } do {
                 private _classes = _settings get "unitClassnames";
                 private _minSize = _settings get "minGroupSize";
                 private _size = _minSize + floor random ((_settings get "maxGroupSize") - _minSize + 1);
-                // The first classname always leads, as in an uncached patrol.
-                private _men = [[_classes select 0, []]];
+                // The first classname always leads, as in an uncached patrol, unless the settings ask for a random
+                // leader (Civilian Trail Patrol).
+                private _men = [[[_classes select 0, selectRandom _classes] select (_settings getOrDefault ["randomLeader", false]), []]];
                 for "_i" from 2 to _size do { _men pushBack [selectRandom _classes, []] };
                 _entities pushBack createHashMapFromArray [
                     ["number", _departures], ["men", _men], ["wp", 0], ["from", +(_route get "spawnPos")], ["along", 0],
@@ -147,7 +156,7 @@ while { true } do {
                 ];
                 _patrol set ["spawnCount", (_patrol get "spawnCount") + 1];
                 _patrol set ["groupSize", _size];
-                [_patrol] call RW_fnc_fpReport;
+                [_patrol] call _report;
                 if (_debug) then { diag_log format ["RW %1: patrol %2 set off with %3 men (cached).", _label, _departures, _size] };
             };
         };
@@ -170,7 +179,7 @@ while { true } do {
             private _pos = [_entity] call _fnc_pos;
             _entity set ["pos", _pos];
             if ([_pos, _radius, _side, _height] call RW_fnc_cacheNear) then {
-                private _group = [_patrol, _settings, _entity] call RW_fnc_fpSpawn;
+                private _group = [_patrol, _settings, _entity] call _spawn;
                 if (!isNull _group) then {
                     _entity set ["group", _group];
                     _entity set ["live", true];

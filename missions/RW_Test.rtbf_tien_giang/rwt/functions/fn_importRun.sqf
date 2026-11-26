@@ -121,7 +121,7 @@ if (fileExists "rwt\directives.txt") then {
 
 // The tags RW systems put on what they spawn. A tag holds the system's record (a hashmap with "id"), or an array
 // whose first item is that record (Static Defense crews, captives).
-private _unitTags = ["RW_footPatrol", "RW_areaPatrol", "RW_tracker", "RW_na_site", "RW_wy_site", "RW_camp", "RW_convoy",
+private _unitTags = ["RW_footPatrol", "RW_tp_patrol", "RW_areaPatrol", "RW_tracker", "RW_na_site", "RW_wy_site", "RW_camp", "RW_convoy",
     "RW_boatRoute", "RW_mq_zone", "RW_rf_zone", "RW_staticDefense", "RW_objective", "RW_lr_route", "RW_captive"];
 private _objectTags = ["RW_destroy", "RW_destroyComms", "RW_objective", "RW_photograph_objective", "RW_wiretap_objective"];
 private _fnc_record = {

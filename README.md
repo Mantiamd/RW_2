@@ -142,6 +142,7 @@ Also in this category, with no completed state (they report what happened and th
 | --- | --- |
 | **Waterway Ambience** | Civilian boats on river lanes, plus water buffalo and seagulls along the banks. |
 | **Civilian Traffic** | Civilian vehicles driving in an area or along a planned route. |
+| **Civilian Trail Patrol** | A small group of unarmed civilians walking the nearest trail, like a Foot Patrol that never fires. Cached by default. |
 | **Ambient Sound** | A wildlife sound, such as monkey calls, when the trigger side enters an area. |
 | **Land Animals** | Chickens and goats on farmland and dog packs in the jungle, map-wide, near players. |
 

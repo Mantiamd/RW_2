@@ -1972,6 +1972,42 @@
         ]
       ],
       [
+        ["key", "L01_TP_Trail"],
+        ["title", "Civilian Trail Patrol"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["Debug markers draw the trail route in purple and its start point.", "A grey triangle walks the route from mission start. Within 600 m of it 1 to 3 unarmed civilians appear there and the triangle turns red.", "They never fire and walk on when you pass. Beyond 800 m they go back to data and keep walking. Killing one counts civiliansKilled and killsBySide west."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "civilianTrailPatrol"],
+            ["id", "L01_TP_Trail"],
+            ["grid", "03070712"],
+            ["minGroupSize", 1],
+            ["maxGroupSize", 3],
+            ["routeMode", "outAndBack"],
+            [
+              "routeTypes",
+              ["hidden", "track", "trail"]
+            ],
+            ["maxRouteLength", 1500],
+            ["triggerSide", "west"],
+            ["triggerRadius", 600],
+            ["repeat", true],
+            ["repeatInterval", 600],
+            ["maxActive", 1],
+            ["debug", true]
+          ]
+        ]
+      ],
+      [
         ["key", "L16_CA_Village"],
         ["title", "Civilian Activity (village)"],
         ["auto", false],
