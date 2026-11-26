@@ -31,6 +31,8 @@ private _spec = [
     ["muleCount", "MuleCount", 3],
     ["muleSpeed", "MuleSpeed", 4],
     ["packClassnames", "PackClassnames", ["vn_o_pack_01", "vn_o_pack_02"]],
+    // Each mule fills his pack with one of these, picked at random.
+    ["packItems", "PackItems", ["vn_rpg2_mag", "vn_rpd_100_mag", "vn_rgd33_grenade_mag", "vn_type56_mag"]],
     ["revealDistance", "RevealDistance", 15],
     ["pistolChance", "PistolChance", 30],
     ["pistolClassname", "PistolClassname", "hgun_Pistol_01_F"],
@@ -103,6 +105,14 @@ _settings set ["packClassnames", (_settings get "packClassnames") select {
     private _ok = isClass (configFile >> "CfgVehicles" >> _x) && {getNumber (configFile >> "CfgVehicles" >> _x >> "isbackpack") == 1};
     if (!_ok) then {
         [format ["%1 pack class '%2' is not a backpack class, so it is ignored.", _label, _x]] call RW_fnc_warn;
+    };
+    _ok
+}];
+
+_settings set ["packItems", (_settings get "packItems") select {
+    private _ok = isClass (configFile >> "CfgMagazines" >> _x) || {isClass (configFile >> "CfgWeapons" >> _x)};
+    if (!_ok) then {
+        [format ["%1 pack item '%2' is not a magazine or item class, so it is ignored.", _label, _x]] call RW_fnc_warn;
     };
     _ok
 }];
