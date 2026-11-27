@@ -62,7 +62,12 @@ if !(isClass (configFile >> "CfgVehicles" >> _targetClass)) exitWith {
     nil
 };
 
-_settings set ["inventory", [_settings get "inventory", _label] call RW_fnc_parseCargo];
+// Whether the Inventory is still the default ammo-cache list. A target with no cargo space, such as a gun, can't
+// hold it, and only an Inventory someone chose is worth a warning (fn_dsSpawn).
+private _defaultInventory = ["vn_rpd_100_mag", "vn_rpg2_mag", "vn_rpg2_mag", "vn_rgd33_grenade_mag"];
+private _rawInventory = _settings get "inventory";
+_settings set ["inventoryIsDefault", _rawInventory isEqualType [] && {(_rawInventory apply { toLower _x }) isEqualTo _defaultInventory}];
+_settings set ["inventory", [_rawInventory, _label] call RW_fnc_parseCargo];
 
 private _composition = if (_source isEqualType createHashMap) then {
     _source getOrDefault ["composition", []]

@@ -29,7 +29,9 @@ if (!_destroyed) then {
         if (maxLoad _target > 0) then {
             [[_target], _inventory] call RW_fnc_fillCargo;
         } else {
-            [format ["Destroy '%1' target %2 has no inventory, so its Inventory setting is ignored.", _id, typeOf _target]] call RW_fnc_warn;
+            if !(_settings getOrDefault ["inventoryIsDefault", false]) then {
+                [format ["Destroy '%1' target %2 has no inventory, so its Inventory setting is ignored.", _id, typeOf _target]] call RW_fnc_warn;
+            };
         };
     };
 
