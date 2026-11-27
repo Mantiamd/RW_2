@@ -244,12 +244,14 @@ while { true } do {
                     private _boat = _lead get "boat";
                     private _index = _lead get "index";
                     private _distance = (getPosASL _boat) distance2D (_route select _index);
+                    // Off the water means it was forced aground, which scripted steering can never recover from. Checked
+                    // on its own, because a boat pushed across a bank is still getting closer to its next point.
+                    private _aground = !surfaceIsWater (getPosASL _boat);
                     // A paused column is meant to sit still, so the pause doesn't count against it.
-                    if (_boat isNotEqualTo _lastBoat || {_index != _lastIndex} || {_distance < _bestDistance - 1} || {(_column get "state") == "HALT"}) then {
+                    if (!_aground && {_boat isNotEqualTo _lastBoat || {_index != _lastIndex} || {_distance < _bestDistance - 1} || {(_column get "state") == "HALT"}}) then {
                         _entity set ["stuckCheck", [_boat, _index, _distance, time]];
                     } else {
-                        // Off the water means it was forced aground, which scripted steering can never recover from.
-                        if (!surfaceIsWater (getPosASL _boat) || {time - _lastProgressTime > _stuckTime}) then {
+                        if (_aground || {time - _lastProgressTime > _stuckTime}) then {
                             _reason = "got stuck";
                             _boatRoute set ["stuck", (_boatRoute get "stuck") + 1];
                             _column set ["state", "STOPPED"];

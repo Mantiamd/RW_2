@@ -88,7 +88,24 @@ private _fnc_canSteer = {
 
         private _bpos = getPosASL _boat;
         private _index = _rec get "index";
-        if ((_bpos distance2D (_route select _index)) < (_column get "arrival")) then {
+        // On a tight bend a flat arrival radius moves the boat on before it reaches the bend, and the straight line to
+        // the point after can cross the bank (probe_boatroute_ded1). Short legs shrink it to 40% of the shorter leg,
+        // a turn sharper than 60 degrees to 4 m, and a point the boat backed off to (see below) to 3 m.
+        private _arrival = _column get "arrival";
+        if (_index < _last) then {
+            private _here = _route select _index;
+            private _next = _route select (_index + 1);
+            private _legs = _here distance2D _next;
+            if (_index > 0) then {
+                private _prev = _route select (_index - 1);
+                _legs = _legs min (_prev distance2D _here);
+                private _turn = abs ((((_here getDir _next) - (_prev getDir _here)) + 540) mod 360 - 180);
+                if (_turn > 60) then { _arrival = _arrival min 4 };
+            };
+            _arrival = (_arrival min (0.4 * _legs)) max 3;
+        };
+        if ((_rec getOrDefault ["precise", -1]) == _index) then { _arrival = 3 };
+        if ((_bpos distance2D (_route select _index)) < _arrival) then {
             // Only the lead starts a pause, and each pause waypoint pauses the column once.
             if (_isLead && {_state == "CRUISE"} && {_index in (_column get "haltIndices")} && {!(_index in (_column get "halted"))}) then {
                 (_column get "halted") pushBack _index;
@@ -133,6 +150,24 @@ private _fnc_canSteer = {
         if (abs _diff > 0.5) then {
             _dir = _dir + ((_diff max (-_maxTurn)) min _maxTurn);
             _boat setDir _dir;
+        };
+        // A boat still turning hard slows down, from full speed at 30 degrees off its heading to a quarter at 90, so it
+        // turns in a tight circle instead of running wide onto the bank.
+        private _off = abs _diff;
+        if (_off > 30) then { _speed = _speed * (1 - 0.75 * (((_off - 30) / 60) min 1)) };
+        // Scripted velocity would push a boat straight up a bank, so it is never pushed toward land. It looks no farther
+        // than its next point, which is on water, so a point close to a bank can still be reached.
+        private _aheadDist = (4 + _speed) min (_bpos distance2D _target);
+        if !(surfaceIsWater [(_bpos select 0) + (sin _dir) * _aheadDist, (_bpos select 1) + (cos _dir) * _aheadDist, 0]) then {
+            // Land between the boat and its next point means it cut a bend: it goes back to the point before, which it
+            // just came from, and must reach it within 3 m before going on. If that way is blocked too it holds, still
+            // turning, and RW_fnc_brMonitor finishes it as stuck if it never gets free.
+            if (_index > 1 && {(_rec getOrDefault ["precise", -1]) != _index - 1}) then {
+                _rec set ["index", _index - 1];
+                _rec set ["precise", _index - 1];
+            };
+            [_boat] call _fnc_hold;
+            continue;
         };
 
         [_boat, (sin _dir) * _speed, (cos _dir) * _speed] call _fnc_setHorizontal;
