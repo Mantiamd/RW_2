@@ -1,7 +1,7 @@
 /*
-    Hides the trees, bushes, rocks, walls and fences within a radius of where a Logistics Route truck is about to
-    be created, so the truck doesn't come into the world inside one and get wrecked. Buildings stay. Server only;
-    called by RW_fnc_lrSpawn.
+    Hides the trees, bushes, rocks, walls and fences within a radius of where a Logistics Route truck or a Convoy
+    vehicle is about to be created, so it doesn't come into the world inside one and get wrecked. Buildings stay.
+    Server only; called by RW_fnc_lrSpawn and RW_fnc_cvSpawn, every time a carrier or a column comes onto the map.
 
     Each object comes back after _seconds, unless a vehicle is still within 8 m of it; then it tries again a minute
     later. An object that something else had already hidden is left alone, so it is never shown by this. A second

@@ -7,7 +7,8 @@
     "progress" instead of from the start of the route, and gets only the waypoints still ahead of it. The first
     time it comes onto the map ("vehicles" empty) it is built as an uncached convoy is. After that it is rebuilt
     from the records it left the map with: each vehicle's damage, fuel and cargo, and each man's loadout and
-    seat, so nothing lost or looted comes back. A rebuilt convoy is not counted as a new spawn, its men are not
+    seat, so nothing lost or looted comes back. Either way the column first moves clear of any vehicle or wreck on
+    its spots and the terrain objects around them are hidden for 5 minutes. A rebuilt convoy is not counted as a new spawn, its men are not
     rolled for intel again, and RW_fnc_cvCache watches it instead of RW_fnc_cvMonitor.
 */
 params [["_convoy", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_entity", createHashMap, [createHashMap]]];
@@ -32,6 +33,45 @@ private _group = createGroup [_side, true];
 private _vehicles = [];
 private _passengerGroups = [];
 private _crewClasses = _settings get "crewClassname";
+
+// The column is created with CAN_COLLIDE, so nothing may be in the way, both the first time and when a cached convoy
+// comes back mid-route. A wreck or another vehicle on any of its spots moves the whole column on along the road in
+// 15 m steps, or back if the road ends first. Then the trees, rocks, walls and fences around every spot are hidden
+// for 5 minutes (RW_fnc_lrClear, shared with Logistics Route).
+private _count = if (_fresh) then { count _classes } else { count _records };
+private _length = _route get "length";
+private _fnc_free = {
+    params ["_lead"];
+    private _free = true;
+    for "_i" from 0 to (_count - 1) do {
+        private _at = ([_path, _lead - _i * _spacing] call RW_fnc_lrAlong) select 0;
+        if ((nearestObjects [_at, ["LandVehicle", "Ship"], 12]) isNotEqualTo []) exitWith { _free = false };
+    };
+    _free
+};
+private _start = _progress;
+if !([_progress] call _fnc_free) then {
+    private _found = false;
+    {
+        private _step = _x;
+        _progress = _start;
+        for "_try" from 1 to 10 do {
+            _progress = _progress + _step;
+            if (_progress > _length || {_progress - (_count - 1) * _spacing < 0}) exitWith {};
+            if ([_progress] call _fnc_free) exitWith { _found = true };
+        };
+        if (_found) exitWith {};
+    } forEach [15, -15];
+    if (!_found) then { _progress = _start };
+};
+private _hidden = 0;
+for "_i" from 0 to (_count - 1) do {
+    _hidden = _hidden + ([([_path, _progress - _i * _spacing] call RW_fnc_lrAlong) select 0, 50, 300] call RW_fnc_lrClear);
+};
+if (_settings get "debug") then {
+    diag_log format ["RW Convoy '%1': %2 terrain objects hidden along the column; lead moved %3 m to %4 m along the route to stay clear of vehicles.",
+        _id, _hidden, round (_progress - _start), round _progress];
+};
 
 if (_fresh) then {
     {
