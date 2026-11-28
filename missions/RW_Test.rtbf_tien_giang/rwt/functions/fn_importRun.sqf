@@ -153,7 +153,7 @@ private _windows = [];  // [id, firstWarningIndex, lastWarningIndexExclusive]
 
 // ---- Directives (rwt\directives.txt): scripted outcomes applied during the tour, so the export carries hits.
 // Each is [verb, target]. destroy/kill/complete act on an instruction id right after its visit; contact acts on a
-// grid after the tour. Every directive logs one DIRECTIVE OK or FAIL line, checked against the instruction's result.
+// grid after the tour, as do emplace, ron and ronmove. Every directive logs one DIRECTIVE OK or FAIL line, checked against the instruction's result.
 private _directives = [];
 if (fileExists "rwt\directives.txt") then {
     private _parsedDirectives = parseSimpleArray loadFile "rwt\directives.txt";
@@ -241,6 +241,21 @@ private _fnc_dwell = {
 private _fnc_result = {
     private _r = [(missionNamespace getVariable ["RW_core_results", createHashMap]) getOrDefault [_this, []]] call RW_fnc_pairsToHashMap;
     if (isNil "_r") then { createHashMap } else { _r }
+};
+// Makes the test player their group's leader, as RON's leader actions need. Waits up to 10 s; true when they lead.
+private _fnc_leadGroup = {
+    if (leader group _tp == _tp) exitWith { true };
+    [group _tp, _tp] remoteExec ["selectLeader", groupOwner group _tp];
+    private _until = time + 10;
+    waitUntil { sleep 0.25; leader group _tp == _tp || {time > _until} };
+    leader group _tp == _tp
+};
+// Sends [test player] to a server function from the test player's own machine, as an ACE action of theirs would,
+// then gives the server 4 s to act on it.
+private _fnc_askAsTp = {
+    params ["_fn"];
+    [[_tp, _fn], { params ["_u", "_fn"]; [_u] remoteExec [_fn, 2] }] remoteExec ["spawn", _tp];
+    sleep 4;
 };
 private _fnc_applyDirective = {
     params ["_verb", "_target"];
@@ -336,6 +351,93 @@ private _fnc_applyDirective = {
             _detail = format ["%1 new tracked munition(s): %2; claymores with an owner %3 of %4", count _new,
                 _new apply { format ["%1 %2", typeOf (_x select 0), (_x select 1) getOrDefault ["trigger", "-"]] }, count _owned, count _claymores];
         };
+        case "ron": {
+            // The test player, as their group's leader, sets a RON next to the grid the way the ACE action does: a
+            // request from their own machine, so RON's owner and leader checks run as in play (fn_roTake.sqf).
+            private _grid = _target;
+            if (count _grid == 10) then { _grid = (_grid select [0, 4]) + (_grid select [5, 4]) };
+            private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
+            if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
+            if !(missionNamespace getVariable ["RW_ro_ready", false]) exitWith { _detail = "the RON System is not running in this mission" };
+            private _safe = [_pos, 20] call _fnc_dryNear;
+            if (_safe isEqualTo []) exitWith { _detail = "no dry ground within 600 m to set the RON on" };
+            [_safe] call _fnc_moveTo;
+            if !(call _fnc_leadGroup) exitWith { _detail = "the test player could not be made their group's leader" };
+            sleep 3;
+            ["RW_fnc_roTake"] call _fnc_askAsTp;
+            private _uid = getPlayerUID _tp;
+            private _save = RW_ro_saves getOrDefault [_uid, createHashMap];
+            private _off = if (_save isEqualTo createHashMap) then { -1 } else { (_save get "pos") distance2D (getPosASL _tp) };
+            private _ron = "ron" call _fnc_result;
+            private _rows = _ron getOrDefault ["players", []];
+            private _inExport = (_rows findIf {
+                private _m = [_x] call RW_fnc_pairsToHashMap;
+                !isNil "_m" && {(_m getOrDefault ["uid", ""]) isEqualTo _uid}
+            }) > -1;
+            _ok = _off >= 0 && {_off < 5} && {_inExport};
+            _detail = if (_off < 0) then {
+                format ["no save for the test player after the request (%1 save(s) in all)", count RW_ro_saves]
+            } else {
+                format ["saved at grid %1, %2 m from the player, group '%3', in the export's ron rows %4 (%5 row(s))",
+                    [ASLToATL (_save get "pos")] call RW_fnc_posToGrid, round _off, _save getOrDefault ["group", "-"], _inExport, count _rows]
+            };
+        };
+        case "ronmove": {
+            // The test player, as their group's leader, answers "Yes, move team to RON" (fn_roMove.sqf). The target is
+            // "-", or the grid the RON was set at (only reported). Checks they end up on their imported save's spot
+            // with its loadout, and that the save is used up. The live loadout goes through the same filter as the save, because
+            // ACRE puts its radio-slot flag back on its own after setUnitLoadout.
+            if !(missionNamespace getVariable ["RW_ro_ready", false]) exitWith { _detail = "the RON System is not running in this mission" };
+            call _fnc_testPlayer;
+            if (vehicle _tp != _tp) then { [_tp] remoteExec ["moveOut", _tp]; sleep 1 };
+            private _uid = getPlayerUID _tp;
+            private _save = RW_ro_imported get _uid;
+            if (isNil "_save") exitWith {
+                _detail = format ["the import carried no RON save for the test player (%1 imported save(s))", count RW_ro_imported];
+            };
+            if !(call _fnc_leadGroup) exitWith { _detail = "the test player could not be made their group's leader" };
+            private _savePos = _save get "pos";
+            private _saveLoadout = _save get "loadout";
+            private _from = round ((getPosASL _tp) distance2D _savePos);
+            ["RW_fnc_roMove"] call _fnc_askAsTp;
+            private _until = time + 10;
+            waitUntil {
+                sleep 0.5;
+                ((getPosASL _tp) distance2D _savePos < 5 && {([getUnitLoadout _tp] call RW_fnc_rdFilterLoadout) isEqualTo _saveLoadout}) || {time > _until}
+            };
+            private _off = (getPosASL _tp) distance2D _savePos;
+            private _gear = ([getUnitLoadout _tp] call RW_fnc_rdFilterLoadout) isEqualTo _saveLoadout;
+            private _used = !(_uid in RW_ro_imported);
+            _ok = _off < 5 && {_gear} && {_used};
+            _detail = format ["moved from %1 m away to %2 m from the saved spot (grid %3), loadout restored %4, save used %5",
+                _from, round _off, [ASLToATL _savePos] call RW_fnc_posToGrid, _gear, _used];
+            if (!_gear) then {
+                // Each loadout slot that differs (0 rifle, 1 launcher, 2 pistol, 3 uniform, 4 vest, 5 backpack,
+                // 6 headgear, 7 goggles, 8 binoculars, 9 assigned items), on its own line so the detail stays readable.
+                private _now = [getUnitLoadout _tp] call RW_fnc_rdFilterLoadout;
+                for "_i" from 0 to ((count _saveLoadout) max (count _now)) - 1 do {
+                    private _a = _saveLoadout param [_i, "-"];
+                    private _b = _now param [_i, "-"];
+                    if !(_a isEqualTo _b) then {
+                        // A uniform, vest or backpack is [class, items]: only the items on one side are listed, since
+                        // a whole backpack can be longer than an RPT line.
+                        if (_i in [3, 4, 5] && {_a isEqualType []} && {_b isEqualType []} && {count _a == 2} && {count _b == 2}) then {
+                            format ["RWT RONDIFF slot %1 : saved %2 now %3 || only saved %4 || only now %5", _i, _a select 0, _b select 0,
+                                ((_a select 1) - (_b select 1)) select [0, 20], ((_b select 1) - (_a select 1)) select [0, 20]] call _log;
+                        } else {
+                            format ["RWT RONDIFF slot %1 : saved %2 || now %3", _i, str _a select [0, 400], str _b select [0, 400]] call _log;
+                        };
+                    };
+                };
+                _detail = _detail + " (differing slots on the RWT RONDIFF lines above)";
+            };
+            if (count _target >= 8) then {
+                private _g = _target;
+                if (count _g == 10) then { _g = (_g select [0, 4]) + (_g select [5, 4]) };
+                private _gp = [_g] call RW_fnc_gridToPos;
+                if (_gp isNotEqualTo []) then { _detail = _detail + format [", %1 m from grid %2", round (_gp distance2D _savePos), _target] };
+            };
+        };
         default { _detail = "unknown verb" };
     };
     format ["RWT DIRECTIVE %1 %2 %3 : %4", ["FAIL", "OK"] select _ok, _verb, _target, _detail] call _log;
@@ -422,14 +524,14 @@ if (_noPlayer) then {
 
         // This instruction's directives, while the player is still at its site and it has spawned.
         {
-            if ((_x select 1) isEqualTo _id && {!((_x select 0) in ["contact", "emplace"])}) then {
+            if ((_x select 1) isEqualTo _id && {!((_x select 0) in ["contact", "emplace", "ron", "ronmove"])}) then {
                 [_x select 0, _x select 1] call _fnc_applyDirective;
                 _x set [2, true];
             };
         } forEach _directives;
     } forEach _instructions;
 
-    { if ((_x select 0) in ["contact", "emplace"]) then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
+    { if ((_x select 0) in ["contact", "emplace", "ron", "ronmove"]) then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
 
     _visiting = "-";
     call _fnc_testPlayer;

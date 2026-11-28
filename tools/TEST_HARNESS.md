@@ -161,12 +161,15 @@ items of a WARN line, and `detail` is everything after ` : `. With `-PerfFile` i
 | complete | instruction id | Finds the objective and calls RW's shared completion (`RW_fnc_objectiveComplete`). It first sets the fields the player's own steps would set: `photoTaken`/`photoTakenBy`/`photoTakenAt` (Photograph), `boxFound` (SR-71), pole state `retrieved` (Wiretap). It does not hand out or turn in items. | `status` equal to the type's completed state (for example `photographed`, `retrieved`, `captured`, `rescued`) |
 | contact | 8- or 10-digit grid | Moves the player next to the grid and reveals them to every OPFOR group within 800 m, then waits 25 s (or `contactDwell`, section 10). Use it to trigger Mounted QRF and Reinforcements. | at least one OPFOR group was within 800 m |
 | emplace | 8- or 10-digit grid | Moves the player near the grid. On the player's own machine, places a claymore on a Command trigger (linked to the player's clacker, which is added if missing) and an APERS pressure-plate mine through `ace_explosives_fnc_placeExplosive`, so RW Emplaced Munitions records them as player-placed. Each placement logs `RWT EMPLACE ...`. | two new tracked munitions, and the claymore has an owner. The export's `emplaced` row carries them to the next import. |
+| ron | 8- or 10-digit grid | Moves the player near the grid, makes them their group's leader, and from their own machine sends the same request as the ACE action "RON Here?" > "Are You Sure? YES" (`RW_fnc_roTake`). Needs the RON System module. | the player has a RON save within 5 m of where they stand, and the export's `ron` result has their row. That row carries to the next import's `ron` section. |
+| ronmove | `-`, or the grid the RON was set at (only reported) | Day 2: makes the player their group's leader and sends "Move Team to RON?" > "Yes, move team to RON" (`RW_fnc_roMove`). FAILs at once when the import carried no RON save for the player. | the player is within 5 m of the saved spot, wearing the saved loadout (the live one compared after the same ACRE filter the save went through), and the save is used up. |
 
 When they run:
 
 - `destroy`, `kill` and `complete` run right after their instruction's 25-second visit, while the player is still there,
   so trigger-spawned systems exist. Several directives for one id run in file order.
-- `contact` and `emplace` directives run after the whole tour, in file order.
+- `contact`, `emplace`, `ron` and `ronmove` directives run after the whole tour, in file order. Put `ron` last on day 1,
+  since it leaves the player standing at the RON.
 - On the next day's import, `RWT IMPORT EMPLACED <n> munition(s) in place at load: ...` lists what Emplaced Munitions
   put back (class, trigger, grid, owner, armed), whether or not its debug is on.
 - A directive whose id was never visited (not in the import, SKIPped, or the import was rejected) logs
