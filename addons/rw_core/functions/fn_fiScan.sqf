@@ -1,7 +1,11 @@
 /*
     Samples the map on a grid and builds the field index export text.
-    A cell is a field cell when its surface passes RW_fnc_fiMatch and it is not deep water. Deep water stays
-    in the water network; a shallow flooded paddy can still be a field.
+    A cell is a field cell when its surface passes RW_fnc_fiMatch and it is no deeper than the maximum water depth,
+    so a flooded paddy counts as well as a dry one. Rivers lie deeper and stay in the water network.
+    Some terrains give no surface name anywhere (surfaceType returns "" on every cell). On such a map shallow water
+    stands in for the texture: water no deeper than the maximum, with no deeper water in the four neighbouring
+    cells, so a river bank doesn't become a field. Those fields have the surface "shallow water" and the header's
+    detection says "shallowWater". A map with any surface name at all never uses this.
     Touching cells become one field, fitted to a rectangle that covers the cells rather than only their centres.
     Returns [text, fieldCount, cellCount]. Run scheduled on the server.
 */
@@ -9,7 +13,7 @@ params [
     ["_step", 20, [0]],
     ["_minCells", 4, [0]],
     ["_maxHeight", 2, [0]],
-    ["_maxWater", 0.3, [0]],
+    ["_maxWater", 1, [0]],
     ["_keywords", [], [[]]],
     ["_explicit", [], [[]]],
     ["_draw", false, [false]]
@@ -34,19 +38,32 @@ for "_i" from 0 to (count _surfacesCfg - 1) do {
 
 private _cells = [];
 private _cellData = createHashMap;
+// Shallow nameless cells are kept aside and used only when the whole map turns out to have no surface names.
+private _shallowCells = [];
+private _named = false;
 for "_gy" from 0 to (_rows - 1) do {
     isNil {
         private _y = (_gy + 0.5) * _step;
         for "_gx" from 0 to (_cols - 1) do {
             private _point = [(_gx + 0.5) * _step, _y, 0];
+            private _wet = surfaceIsWater _point;
             private _depth = -(getTerrainHeightASL _point);
-            if !(surfaceIsWater _point && {_depth >= _maxWater}) then {
-                private _raw = surfaceType _point;
-                private _name = toLower _raw;
+            if !(_wet && {_depth > _maxWater}) then {
+                private _name = toLower (surfaceType _point);
                 if (count _name > 0 && {_name select [0, 1] isEqualTo "#"}) then { _name = _name select [1] };
-                if ([_name, _clutter getOrDefault [_name, []], _keywords, _explicit] call RW_fnc_fiMatch) then {
-                    _cells pushBack [_gx, _gy];
-                    _cellData set [format ["%1_%2", _gx, _gy], [_name, getTerrainHeightASL _point]];
+                if (_name isEqualTo "") then {
+                    if (_wet && {[[_step, 0], [-_step, 0], [0, _step], [0, -_step]] findIf {
+                        private _n = _point vectorAdd (_x + [0]);
+                        surfaceIsWater _n && {-(getTerrainHeightASL _n) > _maxWater}
+                    } == -1}) then {
+                        _shallowCells pushBack [[_gx, _gy], getTerrainHeightASL _point];
+                    };
+                } else {
+                    _named = true;
+                    if ([_name, _clutter getOrDefault [_name, []], _keywords, _explicit] call RW_fnc_fiMatch) then {
+                        _cells pushBack [_gx, _gy];
+                        _cellData set [format ["%1_%2", _gx, _gy], [_name, getTerrainHeightASL _point]];
+                    };
                 };
             };
         };
@@ -54,6 +71,15 @@ for "_gy" from 0 to (_rows - 1) do {
     if (hasInterface && {_gy % 50 == 0}) then {
         hintSilent format ["RW Field Index: sampling row %1 / %2, %3 field cells", _gy, _rows, count _cells];
     };
+};
+
+private _shallow = !_named && {_shallowCells isNotEqualTo []};
+if (_shallow) then {
+    {
+        _x params ["_cell", "_height"];
+        _cells pushBack _cell;
+        _cellData set [format ["%1_%2", _cell select 0, _cell select 1], ["shallow water", _height]];
+    } forEach _shallowCells;
 };
 
 if (hasInterface) then { hintSilent format ["RW Field Index: grouping %1 field cells", count _cells] };
@@ -133,7 +159,7 @@ private _export = [
         ["minCells", _minCells],
         ["maxHeightDiff", _maxHeight],
         ["maxWaterDepth", _maxWater],
-        ["detection", ["keywords", "explicit"] select (_explicit isNotEqualTo [])],
+        ["detection", ([["keywords", "explicit"] select (_explicit isNotEqualTo []), "shallowWater"] select _shallow)],
         ["keywords", _keywords],
         ["surfaces", _surfaceNames],
         ["formatVersion", 1]

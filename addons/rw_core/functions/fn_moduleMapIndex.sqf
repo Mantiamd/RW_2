@@ -72,7 +72,7 @@ if (_doFields) then {
         (_logic getVariable ["FieldScanStep", 20]) max 1,
         (_logic getVariable ["FieldMinCells", 4]) max 1,
         _logic getVariable ["FieldMaxHeightDiff", 2],
-        (_logic getVariable ["FieldMaxWaterDepth", 0.3]) max 0,
+        (_logic getVariable ["FieldMaxWaterDepth", 1]) max 0,
         _keywords,
         _explicit,
         _draw

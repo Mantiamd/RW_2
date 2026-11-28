@@ -222,6 +222,13 @@ the server's RW_2 has to match the code under test.
 - **Someone has to be connected in a BLUFOR slot.** Many RW systems react only to real players, so an AI stand-in
   would leave them silent. The test player is moved to each site, can't be hurt, and is revealed to OPFOR by
   `contact`, so they shouldn't be playing during the run. `completedBy` and `photoTakenBy` are their group's callsign.
+- Every stand-off (visits, `contact`, `emplace`) is on dry ground inside the map: no more than 0.5 m below sea level,
+  searched out to 600 m. When there is none, a visit logs `RWT IMPORT STANDOFF <id> : ...` and the player stands at
+  the grid itself.
+- Before each move the runner checks that the test player is alive. If he died (drowning gets past the god mode), it
+  logs `RWT IMPORT TESTPLAYER DIED <id> : ...`, naming the visit before the death, then waits up to 60 seconds for
+  the respawn, protects the new unit and logs `RWT IMPORT TESTPLAYER <name> (<callsign>) again after a respawn`. The
+  visits before the death are good; treat the rest with care.
 - The visits, directives, warning attribution, `RWT IMPORT` and `RWT DIRECTIVE` lines and the export lines are the
   same as in sections 3 and 6. The export is built from the server's own results.
 - After `RWT AUTO done`, the mission ends for everyone (`BIS_fnc_endMissionServer`) and the server goes back to its

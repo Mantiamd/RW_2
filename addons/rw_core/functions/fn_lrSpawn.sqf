@@ -11,7 +11,9 @@
       drop:  the truck that brought the load, parked at the end of its road, when the stage before is a truck.
 
     A load waiting at the end of a leg is placed short of the end, so it can drive the last stretch when the next
-    stage frees. The spawn point slides back along the path past any wreck or vehicle already there. Every man gets
+    stage frees. The spawn point slides back along the path past any wreck or vehicle already there, or on along it
+    at the start of a leg. Before a truck is created, the trees, rocks, walls and fences within 50 m are hidden for
+    5 minutes (RW_fnc_lrClear) so it doesn't come into the world inside one. Every man gets
     the questioning action, intel, kill and capture counting, and contact tracking.
 */
 params [["_route", createHashMap, [createHashMap]], ["_load", createHashMap, [createHashMap]]];
@@ -31,6 +33,8 @@ private _units = [];
 private _groups = [];
 private _vehicle = objNull;
 private _column = createHashMap;
+private _cleared = 0;
+private _slide = "";
 
 // Where the load is headed, for the vague direction a cooperative man may give.
 private _target = switch (true) do {
@@ -133,11 +137,22 @@ if ((_stage get "kind") == "leg") then {
         _distance = (_length - _hold) max 0;
         _load set ["done", false];
     };
+    private _fnc_free = { (nearestObjects [([_path, _this] call RW_fnc_lrAlong) select 0, ["LandVehicle", "Ship"], 15]) isEqualTo [] };
+    private _start = _distance;
     for "_try" from 1 to 10 do {
-        private _at = ([_path, _distance] call RW_fnc_lrAlong) select 0;
-        if ((nearestObjects [_at, ["LandVehicle", "Ship"], 12]) isEqualTo [] || {_distance <= 0}) exitWith {};
+        if ((_distance call _fnc_free) || {_distance <= 0}) exitWith {};
         _distance = (_distance - 15) max 0;
     };
+    // At the start of a leg there is no room behind, and the truck that brought the load to a drop is still parked
+    // there, so the spawn point moves on along the path instead.
+    if !(_distance call _fnc_free) then {
+        _distance = _start;
+        for "_try" from 1 to 10 do {
+            if ((_distance call _fnc_free) || {_distance >= _length - _hold}) exitWith {};
+            _distance = (_distance + 15) min ((_length - _hold) max 0);
+        };
+    };
+    _slide = format [", spawn point moved %1 m to %2 m along the path", round (_distance - _start), round _distance];
     _load set ["progress", _distance];
     ([_path, _distance] call RW_fnc_lrAlong) params ["_pos", "_dir", "_nextIndex"];
     private _rest = [_pos] + (_path select [_nextIndex, count _path - _nextIndex]);
@@ -207,6 +222,7 @@ if ((_stage get "kind") == "leg") then {
             };
         };
         case "truck": {
+            _cleared = [_pos, 50, 300] call RW_fnc_lrClear;
             _vehicle = [selectRandom (_settings get "truckClassnames"), _pos, _dir] call _fnc_vehicle;
             if !([_vehicle, _group, _pos, "truck"] call _fnc_crew) exitWith {};
             [_vehicle] call _fnc_escorts;
@@ -264,6 +280,7 @@ if ((_stage get "kind") == "leg") then {
         if ((_prev getOrDefault ["type", ""]) == "truck") then {
             private _path = _prev get "path";
             ([_path, _prev get "length"] call RW_fnc_lrAlong) params ["_pos", "_dir"];
+            _cleared = [_pos, 50, 300] call RW_fnc_lrClear;
             _vehicle = [selectRandom (_settings get "truckClassnames"), _pos, _dir] call _fnc_vehicle;
             [_vehicle, _group, _pos, "truck"] call _fnc_crew;
             _group setBehaviour "SAFE";
@@ -301,6 +318,6 @@ if (_units isNotEqualTo []) then {
 
 if (_settings get "debug") then {
     private _where = if (!isNull _vehicle) then { getPosATL _vehicle } else { if (_units isNotEqualTo []) then { getPosATL (_units select 0) } else { _stage getOrDefault ["pos", [0, 0, 0]] } };
-    diag_log format ["RW %1: load %2 spawned on stage %3 (%4) at grid %5 with %6 men.",
-        _label, _load get "n", _stage get "number", _type, [_where] call RW_fnc_posToGrid, count _units];
+    diag_log format ["RW %1: load %2 spawned on stage %3 (%4) at grid %5 with %6 men; %7 terrain objects hidden for the truck%8.",
+        _label, _load get "n", _stage get "number", _type, [_where] call RW_fnc_posToGrid, count _units, _cleared, _slide];
 };

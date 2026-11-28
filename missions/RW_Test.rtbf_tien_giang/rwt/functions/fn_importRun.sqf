@@ -61,14 +61,65 @@ if (hasInterface && {!isMultiplayer}) then {
     if (!isNull _tp) then { format ["RWT IMPORT TESTPLAYER %1 (%2)", name _tp, groupId group _tp] call _log };
 };
 private _noPlayer = isNull _tp;
-if (!_noPlayer) then {
+private _fnc_protect = {
     // allowDamage and moveOut need the unit to be local, which a connected player is only on their own machine.
     [_tp, false] remoteExec ["allowDamage", _tp];
     _tp setVariable ["RWT_god", true, true];
     _tp setVariable ["ace_medical_allowDamage", false, true];
 };
+if (!_noPlayer) then { call _fnc_protect };
+private _tpUid = if (_noPlayer) then { "" } else { getPlayerUID _tp };
+private _visiting = "-";
+// A test player who died (drowned at a river site, say) and respawned is a new unit. Without this the runner kept
+// moving the old body around and nothing near the later visits spawned. Finds the new unit, protects it again and
+// logs RWT IMPORT TESTPLAYER DIED. Waits up to 60 s for the respawn.
+private _fnc_testPlayer = {
+    if (alive _tp) exitWith {};
+    format ["RWT IMPORT TESTPLAYER DIED %1 : the test player was dead at grid %2 before the next move", _visiting,
+        [getPosATL _tp] call RW_fnc_posToGrid] call _log;
+    private _until = time + 60;
+    waitUntil {
+        sleep 1;
+        private _again = if (hasInterface && {!isMultiplayer}) then { [player] } else {
+            allPlayers select { alive _x && {getPlayerUID _x isEqualTo _tpUid} }
+        };
+        if (_again isNotEqualTo [] && {alive (_again select 0)}) then { _tp = _again select 0 };
+        alive _tp || {time > _until}
+    };
+    if (alive _tp) then {
+        call _fnc_protect;
+        format ["RWT IMPORT TESTPLAYER %1 (%2) again after a respawn", name _tp, groupId group _tp] call _log;
+    } else {
+        format ["RWT IMPORT TESTPLAYER DIED %1 : no living test player after 60 s", _visiting] call _log;
+    };
+};
+// A dry spot on the map near _center, preferably _distance away. Ground no more than 0.5 m below sea level counts as
+// dry (a flooded paddy is fine to stand in; a river is not). Searches rings out to 600 m; [] when there is none.
+private _fnc_dryNear = {
+    params ["_center", ["_distance", 30]];
+    private _ws = worldSize;
+    private _fnc_ok = {
+        _this params ["_px", "_py"];
+        _px > 5 && {_py > 5} && {_px < _ws - 5} && {_py < _ws - 5} && {getTerrainHeightASL [_px, _py] > -0.5}
+    };
+    private _target = _center getPos [_distance, random 360];
+    private _safe = [_target, 0, 150, 2, 0, 0.5, 0, [], [_target, _target]] call BIS_fnc_findSafePos;
+    if (_safe call _fnc_ok) exitWith { [_safe select 0, _safe select 1, 0] };
+    private _found = [];
+    {
+        private _r = _x;
+        private _start = random 360;
+        for "_a" from 0 to 345 step 15 do {
+            private _p = _center getPos [_r, _start + _a];
+            if (_p call _fnc_ok) exitWith { _found = [_p select 0, _p select 1, 0] };
+        };
+        if (_found isNotEqualTo []) exitWith {};
+    } forEach ([_distance] + ([50, 100, 150, 200, 300, 450, 600] select { _x > _distance }));
+    _found
+};
 private _fnc_moveTo = {
     params ["_pos"];
+    call _fnc_testPlayer;
     if (vehicle _tp != _tp) then { [_tp] remoteExec ["moveOut", _tp]; sleep 1 };
     _tp setPosATL _pos;
 };
@@ -250,7 +301,9 @@ private _fnc_applyDirective = {
             private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
             if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
             if (_perfOn) then { ["before", _target, "contact", true] call _fnc_perf };
-            [_pos getPos [30, random 360]] call _fnc_moveTo;
+            private _dry = [_pos, 30] call _fnc_dryNear;
+            if (_dry isEqualTo []) then { _dry = _pos getPos [30, random 360] };
+            [_dry] call _fnc_moveTo;
             private _groups = allGroups select { side _x == east && {!isNull leader _x} && {(leader _x) distance2D _pos < 800} };
             { _x reveal [_tp, 4] } forEach _groups;
             [_contactVisit, _target, "contact"] call _fnc_dwell;
@@ -266,8 +319,8 @@ private _fnc_applyDirective = {
             private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
             if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
             if (isNil "RW_em_tracked") exitWith { _detail = "Emplaced Munitions is not running in this mission" };
-            private _safe = [_pos getPos [20, random 360], 0, 60, 2, 0, 0.3, 0] call BIS_fnc_findSafePos;
-            _safe = [_safe select 0, _safe select 1, 0];
+            private _safe = [_pos, 20] call _fnc_dryNear;
+            if (_safe isEqualTo []) exitWith { _detail = "no dry ground within 600 m to place them on" };
             [_safe] call _fnc_moveTo;
             sleep 3;
             private _before = RW_em_tracked apply { _x select 0 };
@@ -351,10 +404,16 @@ if (_noPlayer) then {
             if !(_min isEqualType 0) then { _min = 300 };
             _standOff = (_min max 0) + 180;
         };
-        private _target = _pos getPos [_standOff, random 360];
-        private _safe = [_target, 0, 150, 2, 0, 0.5, 0, [], [_target, _target]] call BIS_fnc_findSafePos;
+        // Always on dry ground inside the map: a stand-off in a river drowned the test player on Ham Luong, and one
+        // past the map edge left him off the map on Nhuan Phu Tan.
+        _visiting = _id;
+        private _safe = [_pos, _standOff] call _fnc_dryNear;
+        if (_safe isEqualTo []) then {
+            format ["RWT IMPORT STANDOFF %1 : no dry ground within 600 m of grid %2, so the player stands at the grid", _id, _grid] call _log;
+            _safe = [_pos select 0, _pos select 1, 0];
+        };
         if (_perfOn) then { ["before", _id, _type, true] call _fnc_perf };
-        [[_safe select 0, _safe select 1, 0]] call _fnc_moveTo;
+        [_safe] call _fnc_moveTo;
         [_visit, _id, _type] call _fnc_dwell;
         if (_perfOn) then { ["after", _id, _type, true] call _fnc_perf };
 
@@ -372,6 +431,8 @@ if (_noPlayer) then {
 
     { if ((_x select 0) in ["contact", "emplace"]) then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
 
+    _visiting = "-";
+    call _fnc_testPlayer;
     // The load with everything spawned, the player staying where the tour ended.
     if (_perfOn && {(_perf getOrDefault ["settle", 0]) > 0}) then { [_perf get "settle", "-", "-", "settle"] call _fnc_dwell };
 }; };

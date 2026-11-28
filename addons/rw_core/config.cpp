@@ -135,7 +135,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.12";
+        rwVersion = "0.9.13";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -731,6 +731,7 @@ class CfgFunctions {
             class lrAdvance {};
             class lrLive {};
             class lrSpawn {};
+            class lrClear {};
             class lrDespawn {};
             class lrMan {};
             class lrGuard {};
@@ -3325,7 +3326,7 @@ class RW_sb_Harness: ThingX {
             RW_A_NUM(ScanStep,Scan step,"Meters between sampled spots. Smaller finds smaller plots and takes longer.",20)
             RW_A_NUM(MinCells,Minimum cells,"A field needs at least this many sampled spots.",4)
             RW_A_NUM(MaxHeightDiff,Maximum height difference,"Meters of height change allowed inside one field. 0 keeps every field.",2)
-            RW_A_NUM(MaxWaterDepth,Maximum water depth,"Meters below sea level. Deeper water is never a field so flooded ground stays in the water network.",0.3)
+            RW_A_NUM(MaxWaterDepth,Maximum water depth,"Meters below sea level. A field surface flooded up to this depth still counts as a field. Deeper water is never a field so rivers stay in the water network. On a terrain with no surface names shallow water up to this depth is taken as a paddy.",1)
             RW_A_STR(Surfaces,Surface names,"Surface names that count as fields. Empty detects them from clutter and surface names. Names come from a probe. Separate with spaces or new lines.","""""")
             RW_A_STR(Keywords,Keywords,"Words that mark a farm surface when no surface names are set. rice paddy crop wheat corn maize plantation. Add farm when a probe shows that word on this map. Separate with spaces or new lines.","""rice paddy crop wheat corn maize plantation""")
             class ModuleDescription: ModuleDescription {};
@@ -3378,7 +3379,7 @@ class RW_sb_Harness: ThingX {
             RW_A_NUM(FieldScanStep,Scan step,"Meters between sampled spots. Smaller finds smaller plots and takes longer.",20)
             RW_A_NUM(FieldMinCells,Minimum cells,"A field needs at least this many sampled spots.",4)
             RW_A_NUM(FieldMaxHeightDiff,Maximum height difference,"Meters of height change allowed inside one field. 0 keeps every field.",2)
-            RW_A_NUM(FieldMaxWaterDepth,Maximum water depth,"Meters below sea level. Deeper water is never a field so flooded ground stays in the water network.",0.3)
+            RW_A_NUM(FieldMaxWaterDepth,Maximum water depth,"Meters below sea level. A field surface flooded up to this depth still counts as a field. Deeper water is never a field so rivers stay in the water network. On a terrain with no surface names shallow water up to this depth is taken as a paddy.",1)
             RW_A_STR(FieldSurfaces,Surface names,"Surface names that count as fields. Empty detects them from clutter and surface names. Names come from a Field Index probe. Separate with spaces or new lines.","""""")
             RW_A_STR(FieldKeywords,Keywords,"Words that mark a farm surface when no surface names are set. rice paddy crop wheat corn maize plantation. Separate with spaces or new lines.","""rice paddy crop wheat corn maize plantation""")
 

@@ -27,7 +27,7 @@ private _settings = [
     (_logic getVariable ["ScanStep", 20]) max 1,
     (_logic getVariable ["MinCells", 4]) max 1,
     _logic getVariable ["MaxHeightDiff", 2],
-    (_logic getVariable ["MaxWaterDepth", 0.3]) max 0,
+    (_logic getVariable ["MaxWaterDepth", 1]) max 0,
     _keywords,
     _explicit,
     (_logic getVariable ["ProbeRadius", 40]) max 1,
