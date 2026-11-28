@@ -1,7 +1,7 @@
 /*
-    Whether a saved ASL position can be stood on. A roof still counts: the check looks for a surface just below
-    the point, not for terrain. Open water, mid-air and the inside of a vehicle do not, and the caller then
-    tries a Home Base instead.
+    Whether an ASL position can be stood on. A roof still counts: the check looks for a surface just below the
+    point, not for terrain. Open water, mid-air and the inside of a vehicle do not. Used when a RON is set, and
+    again before a player is moved there in case a vehicle now stands on the spot.
 */
 params [["_pos", [], [[]]]];
 

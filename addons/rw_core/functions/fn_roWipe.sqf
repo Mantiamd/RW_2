@@ -1,6 +1,7 @@
 /*
-    Server-side handler for #rwwipe and the ACE action. Removes one saved player. Someone who is in this
-    session is saved again at the next export or disconnect, from the life they are playing now.
+    Server-side handler for #rwwipe and the ACE actions. Removes a player's RON saves: the imported one they could
+    be moved to and the one set this session for the export. They get a new one only when their leader sets
+    another RON.
 */
 params [["_query", "", [""]]];
 
@@ -11,10 +12,10 @@ private _owner = remoteExecutedOwner;
 // Same rule as #rwexport: the player on the server's own machine is always admin; remote players must be logged in.
 private _isHost = hasInterface && {_owner in [0, clientOwner]};
 if (!_isHost && {admin _owner != 2}) exitWith {
-    ["RW Core: Wiping a saved player requires being logged in as admin."] remoteExec ["systemChat", _owner];
+    ["RW Core: Wiping a RON save requires being logged in as admin."] remoteExec ["systemChat", _owner];
 };
-if !(missionNamespace getVariable ["RW_pp_ready", false]) exitWith {
-    ["RW Core: Player Persistence is not active in this mission."] remoteExec ["systemChat", _owner];
+if !(missionNamespace getVariable ["RW_ro_ready", false]) exitWith {
+    ["RW Core: The RON System is not active in this mission."] remoteExec ["systemChat", _owner];
 };
 if (_isHost) then { _owner = clientOwner };
 
@@ -31,13 +32,17 @@ private _online = [];
     };
 } forEach allPlayers;
 
-private _hits = [RW_pp_players, _online, _query] call RW_fnc_ppMatch;
+// This session's save wins for the name, because it is the newer one.
+private _all = +RW_ro_imported;
+_all merge [RW_ro_saves, true];
+
+private _hits = [_all, _online, _query] call RW_fnc_roMatch;
 if (_hits isEqualTo []) exitWith {
     ["No player matches that name or UID."] call _tell;
 };
 if (count _hits > 1) exitWith {
     private _labels = _hits apply {
-        private _saved = RW_pp_players getOrDefault [_x, createHashMap];
+        private _saved = _all getOrDefault [_x, createHashMap];
         private _who = _saved getOrDefault ["name", ""];
         if (_who isEqualTo "") then { _x } else { format ["%1 (%2)", _who, _x] }
     };
@@ -45,18 +50,19 @@ if (count _hits > 1) exitWith {
 };
 
 private _uid = _hits # 0;
-private _record = RW_pp_players get _uid;
+private _record = _all get _uid;
 if (isNil "_record") exitWith {
-    ["That player has no saved state."] call _tell;
+    ["That player has no RON save."] call _tell;
 };
 
 private _name = _record getOrDefault ["name", ""];
 if (_name isEqualTo "") then { _name = _uid };
-RW_pp_players deleteAt _uid;
-[] call RW_fnc_ppReport;
+RW_ro_imported deleteAt _uid;
+RW_ro_saves deleteAt _uid;
+[] call RW_fnc_roReport;
 
-[format ["Wiped the saved state for %1. If they are in this session their current life is saved at the next export.", _name]] call _tell;
+[format ["Wiped the RON save for %1.", _name]] call _tell;
 
-if (missionNamespace getVariable ["RW_pp_debug", false]) then {
-    diag_log format ["RW Player Persistence: wiped %1 (%2).", _name, _uid];
+if (missionNamespace getVariable ["RW_ro_debug", false]) then {
+    diag_log format ["RW RON: wiped %1 (%2).", _name, _uid];
 };

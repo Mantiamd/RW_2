@@ -9,8 +9,8 @@ RW_em_init = true;
 
 if (!hasInterface) exitWith {};
 
-// Asks after Player Persistence has asked for the loadout, so the clacker is usually back already. The link
-// itself still waits for the detonator. A respawn asks again because the new unit has an empty clacker list.
+// The link waits for the detonator. A respawn asks again because the new unit has an empty clacker list, and a
+// RON move asks again (RW_fnc_roApply) because the saved gear can bring the clacker back later.
 ["CAManBase", "init", {
     params ["_unit"];
     if (!local _unit || {!isPlayer _unit} || {_unit isKindOf "HeadlessClient_F"}) exitWith {};

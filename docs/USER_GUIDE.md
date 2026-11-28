@@ -138,7 +138,7 @@ That's the basic pattern for every system: place the module, set its attributes,
 
 ### Mission-wide settings modules
 
-These are **placed once** (AI Tweaks once per side) and affect the whole mission: Player Options, Player Persistence, Emplaced Munitions,
+These are **placed once** (AI Tweaks once per side) and affect the whole mission: Player Options, RON System, Emplaced Munitions,
 AI Tweaks, Smarter AA, Ignore Aircraft, Eldest Son, Psychological Warfare, Radio, Time, Date & Weather, Side Chat
 Control and Covert Disguise. If one isn't placed, that feature is off.
 
@@ -306,7 +306,7 @@ The section only changes its values. A section for a module that isn't placed is
 | Section | Module |
 | --- | --- |
 | `playerOptions` | Player Options |
-| `playerPersistence` | Player Persistence |
+| `ron` | RON System |
 | `emplacedMunitions` | Emplaced Munitions |
 | `aiTweaks` | AI Tweaks |
 | `smarterAA` | Smarter AA |
@@ -366,9 +366,9 @@ count as admin.
 | `#rwexport` | Opens the campaign export window. |
 | `#rwdebug` | Shows or hides RW debug markers on your map (needs a Debug module or Debug turned on in a system). |
 | `#rwperf` | Turns the live performance view on or off. `#rwperf snap` shows a one-off snapshot. |
-| `#rwwipe <name or UID>` | Deletes one player's persistence save. |
+| `#rwwipe <name or UID>` | Deletes one player's RON save. |
 
-Debug markers, the performance view and the persistence wipe are also in the ACE self-interaction menu.
+Debug markers, the performance view and the RON save wipe are also in the ACE self-interaction menu.
 
 ### What players interact with
 
@@ -383,6 +383,8 @@ Most of RW_2 shows up for players as ACE interactions:
 - **Plant** death cards (Psychological Warfare) and Eldest Son rounds on enemy dead.
 - **Request AI gunners** for a boat (AI Crew) and **lower a STABO rope** from a helicopter.
 - **Open the arsenal**, **teleport to the leader** (JIP) and **enter spectator** at the base.
+- **RON Here?** saves the leader's team where it stands, and next session **Move Team to RON?** takes it back there
+  (RON System, group leaders only).
 
 ---
 
@@ -456,7 +458,7 @@ the parts to carry over:
 3. **Mission-wide state** goes back in the `settings` section:
    - `weather`: copy the exported `date`, `time` and `weather` into `defaultDate`, `defaultTime` and
      `defaultWeather`, so the clock picks up where it stopped.
-   - `playerPersistence`: copy the `players` list from the `players` result into `players`.
+   - `ron`: copy the `players` list from the `ron` result into `players`.
    - `emplacedMunitions`: copy the `munitions` list from the `emplaced` result into `munitions`.
    - `eldestSon`: copy `chance` from the `eldestSon` result into `chance`.
    - `psychWarfare`: copy `planted` from the `psychWarfare` result into `planted`.
@@ -575,9 +577,12 @@ Extra items count as ordinary intel.
 If a Covert Disguise module is placed, some headgear makes you count as a civilian. Take it off, or check the module's
 headgear list.
 
-**Player Persistence moved me somewhere unexpected.**
-It puts you back where you were last saved. An admin can clear your save with `#rwwipe <name>` or the ACE action. A
-player who dies loses their save and comes back with the slot loadout.
+**How does RON work?**
+The group leader uses the ACE self action **RON Here?** and confirms. Everyone in the group is saved where they stand,
+with their gear. Anyone in a vehicle, in water or in the air isn't saved. Next session everyone starts at their slot. The
+leader uses **Move Team to RON?** and confirms, and each member with a save goes back to their spot with that gear. A
+save is used once, even if that player died earlier in the session. A save nobody moves to is gone after that session.
+A player who dies loses the RON set in the same session. An admin can clear a save with `#rwwipe <name>` or the ACE action.
 
 ### Exporting
 

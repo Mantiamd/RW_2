@@ -2428,12 +2428,12 @@
         ]
       ],
       [
-        ["key", "RW_Core_PlayerPersistence"],
-        ["title", "Player Persistence"],
-        ["module", "RW_Core_PlayerPersistence"],
+        ["key", "RW_Core_RON"],
+        ["title", "RON System"],
+        ["module", "RW_Core_RON"],
         [
           "checks",
-          ["Position and loadout come back next session on the same side.", "#rwwipe removes a save."]
+          ["RON Here? saves each player in the leader's group.", "Move Team to RON? next session moves members with a save and gives back their gear.", "#rwwipe removes a save."]
         ]
       ],
       [

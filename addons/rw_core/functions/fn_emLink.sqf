@@ -1,6 +1,6 @@
 /*
     Links the owner's munitions to their clacker list. Runs on the owner's machine, because ACE's addClacker shows
-    the code there and needs the unit's own items. Player Persistence may still be giving the loadout back, so it
+    the code there and needs the unit's own items. The RON System may still be giving the loadout back, so it
     retries every 2 seconds for up to a minute until the unit carries each detonator. A munition with no matching
     detonator by then stays armed and unlinked, and the connect action can still link it.
 */

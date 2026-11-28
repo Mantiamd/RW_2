@@ -230,7 +230,7 @@ class Mission
 				position[]={5171.0,5.0,6005.0};
 			};
 			id=10;
-			type="RW_Core_PlayerPersistence";
+			type="RW_Core_RON";
 		};
 		class Item6
 		{

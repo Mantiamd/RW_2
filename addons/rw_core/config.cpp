@@ -135,8 +135,8 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.13";
-        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_PlayerPersistence", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
+        rwVersion = "0.9.14";
+        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
         requiredAddons[] = {"A3_Modules_F", "cba_main", "ace_main", "ace_captives", "ace_common", "ace_interact_menu", "ace_arsenal", "ace_spectator", "ace_field_rations", "ace_fastroping", "ace_medical", "ace_explosives", "loadorder_f_vietnam", "uns_main", "hssn_qtvn_nlf65", "hssn_qtvn_nlf68", "hssn_qtvn_pavn65", "hssn_qtvn_pavn68", "hssn_qtvn_civs"};
@@ -186,21 +186,21 @@ class CfgFunctions {
             class poNotebookClear {};
             class poNotebookAnim {};
         };
-        class PlayerPersistence {
+        class RON {
             file = "\rw_core\functions";
-            class modulePlayerPersistence {};
-            class initPlayerPersistence { postInit = 1; };
-            class ppParseSettings {};
-            class ppMatch {};
-            class ppSide {};
-            class ppPosOk {};
-            class ppReport {};
-            class ppStore {};
-            class ppCapture {};
-            class ppForget {};
-            class ppApply {};
-            class ppRequest {};
-            class ppWipe {};
+            class moduleRON {};
+            class initRON { postInit = 1; };
+            class roParseSettings {};
+            class roLeader {};
+            class roTake {};
+            class roMove {};
+            class roApply {};
+            class roMatch {};
+            class roSide {};
+            class roPosOk {};
+            class roReport {};
+            class roForget {};
+            class roWipe {};
         };
         class EmplacedMunitions {
             file = "\rw_core\functions";
@@ -1163,12 +1163,12 @@ class CfgVehicles {
     };
 #undef RW_MODULE
 
-#define RW_MODULE RW_Core_PlayerPersistence
-    class RW_Core_PlayerPersistence: Module_F {
+#define RW_MODULE RW_Core_RON
+    class RW_Core_RON: Module_F {
         scope = 2;
-        displayName = "Player Persistence";
+        displayName = "RON System";
         category = "RW_Core";
-        function = "RW_fnc_modulePlayerPersistence";
+        function = "RW_fnc_moduleRON";
         functionPriority = 2;
         isGlobal = 0;
         isTriggerActivated = 0;
@@ -1177,13 +1177,13 @@ class CfgVehicles {
 
         class Attributes: AttributesBase {
             RW_HEADING(HeadingGeneral,General)
-            RW_A_BOOL(Debug,Debug,"Log saves restores wipes and dropped players to the server RPT.",false)
+            RW_A_BOOL(Debug,Debug,"Log RONs set / teams moved / wipes and dropped saves to the server RPT.",false)
 
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "Place one per mission. Saves position direction and loadout for each player and puts that player back next session or when they rejoin after disconnecting. A player who dies is dropped and comes back with the slot kit. A saved position in the water in the air or inside a vehicle sends them to a Home Base or leaves them at the mission start and still restores the gear. The save is applied only when they are on the same side. Players without a UID are not saved. Logged-in admins wipe a save with #rwwipe and a name or UID or with the ACE action on that player. The wiped player is saved again from the life they are playing if they are still in the session. If rw_import.txt has a playerPersistence settings section it replaces the Eden values. The saved players are reported under the ID players.";
+            description = "Remain Overnight. Place one per mission. A group leader uses the ACE self action RON Here? and confirms. Every player in the group is then saved as they stand: position, direction and loadout. Members in a vehicle, in water or in the air are not saved. The saves go out in the next #rwexport under the ID ron, and the backend sends them back in the ron settings section of rw_import.txt. Next session everyone starts at their slot. The leader uses Move Team to RON? and confirms, and each group member with a save on the same side is moved to their spot with their saved loadout. Members without a save stay. A save is used once and is used even if that player died or a new RON was set before the move. A save nobody moved to is not exported again. A player who dies loses the RON set this session. Logged-in admins wipe a save with #rwwipe and a name or UID or with the ACE action on that player.";
         };
     };
 #undef RW_MODULE

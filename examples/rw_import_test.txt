@@ -984,7 +984,7 @@
       ["floorPercent", 25],
       ["planted", 0]
     ]],
-    ["playerPersistence", [
+    ["ron", [
       ["debug", true],
       ["players", []]
     ]],

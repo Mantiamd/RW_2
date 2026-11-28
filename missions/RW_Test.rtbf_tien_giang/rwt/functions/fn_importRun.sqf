@@ -473,7 +473,6 @@ private _counts = createHashMapFromArray [["PASS", 0], ["WARN", 0], ["ERROR", 0]
 format ["RWT IMPORT summary: %1 pass, %2 warn, %3 error, %4 skip", _counts get "PASS", _counts get "WARN", _counts get "ERROR", _counts get "SKIP"] call _log;
 
 // ---- Export: the same content as fn_exportRequest, without the admin check and the dialog.
-if (missionNamespace getVariable ["RW_pp_ready", false]) then { [] call RW_fnc_ppCapture };
 if (missionNamespace getVariable ["RW_em_ready", false]) then { [] call RW_fnc_emCapture };
 [] call RW_fnc_blCapture;
 [] call RW_fnc_wxReport;

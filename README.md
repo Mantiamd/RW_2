@@ -71,7 +71,7 @@ for every system.
 | --- | --- |
 | **Campaign Core** | Turns the campaign system on. Loads `rw_import.txt` from the mission folder and enables `#rwexport`. |
 | **Player Options** | Player limits and quality-of-life settings: gamma and view distance caps, unit traits, camouflage, forced faces, pain sounds, body bags, notebooks. |
-| **Player Persistence** | Saves each player's position, direction and loadout and restores them next session or on rejoin. Admins wipe a save with `#rwwipe`. |
+| **RON System** | Remain Overnight. A group leader saves the team's positions and loadouts with an ACE action, and next session moves them back there with another. Admins wipe a save with `#rwwipe`. |
 | **Emplaced Munitions** | Mines and claymores placed through ACE stay armed into the next session and reconnect to their owner's clacker. |
 | **AI Tweaks** | Skill profiles for the AI of a side, on the server and headless clients. |
 | **Smarter AA** | Static AA crews hear aircraft coming, fire blind through the canopy with lead, and reach farther than the normal AI. |
@@ -185,9 +185,9 @@ can be picked up again.
 | `#rwexport` | Logged-in admin | Opens the campaign export in a copyable text box. |
 | `#rwdebug` | Logged-in admin | Shows or hides RW debug markers on your own map. |
 | `#rwperf` / `#rwperf snap` | Logged-in admin | Live performance view, or a one-off snapshot. |
-| `#rwwipe <name or UID>` | Logged-in admin | Deletes one player's persistence save. |
+| `#rwwipe <name or UID>` | Logged-in admin | Deletes one player's RON save. |
 
-When you play alone or host the session yourself, you already count as admin. The Debug, Performance and Persistence
+When you play alone or host the session yourself, you already count as admin. The Debug, Performance and RON wipe
 commands are also in the ACE self-interaction menu.
 
 ---

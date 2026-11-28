@@ -2,7 +2,7 @@
     Server-side init for the Emplaced Munitions module. One per mission. Settings come from the import file's
     emplacedMunitions section when it exists, otherwise from Eden.
 
-    Deviation: this is a settings-only system, built like Player Persistence. It does not take an instruction and
+    Deviation: this is a settings-only system, built like the RON System. It does not take an instruction and
     it does not spawn. The explosives players placed are campaign state, so the import sends the last export back
     in that section and the export writes them under the fixed ID "emplaced". Every row is treated as a team that
     remained overnight: what the export records is put back by the next import. Debug writes the RPT and draws
@@ -27,7 +27,7 @@ if (missionNamespace getVariable ["RW_em_active", false]) exitWith {
 };
 RW_em_active = true;
 
-// When the import file has a section it replaces the Eden values entirely, as Player Persistence does.
+// When the import file has a section it replaces the Eden values entirely, as the RON System does.
 private _import = ["emplacedMunitions"] call RW_fnc_getSettings;
 private _settings = [[_logic, _import] select (count _import > 0)] call RW_fnc_emParseSettings;
 
@@ -46,7 +46,7 @@ private _restored = 0;
     params ["_explosive", "", "", "_unit"];
     if (!isServer || {isNull _explosive} || {isNull _unit} || {!isPlayer _unit}) exitWith {};
     if (!isNil {_explosive getVariable "RW_bt"}) exitWith {};
-    [_explosive, [_unit] call RW_fnc_ppSide] call RW_fnc_emTrack;
+    [_explosive, [_unit] call RW_fnc_roSide] call RW_fnc_emTrack;
 
     // ACE adds the claymore to the placer's clacker list just before this event, but the public variable may
     // reach the server a moment later, so the owner is read after a short wait.

@@ -1,5 +1,6 @@
 /*
-    The side name stored in a player record. str side returns GUER for independent, which the import would reject.
+    The side name stored in a RON save. str side returns GUER for independent, which the import would reject.
+    Emplaced Munitions uses it for the same reason.
 */
 params [["_unit", objNull, [objNull]]];
 
