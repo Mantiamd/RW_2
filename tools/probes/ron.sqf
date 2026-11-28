@@ -92,15 +92,26 @@ if (leader group RWT_tp != RWT_tp) then {
 private _state = [] call _fnc_clientState;
 ["A client ready", _state isEqualType [] && {_state # 3}, "RW_ro_ready on the client"] call _fnc_check;
 
-private _tree = [[], {
+// An inherited CAManBase action is kept in ace_interact_menu_inheritedActionsMan as [type, parent path, action, excluded]
+// and copied into the tree of each man class in use, so each one is looked for in both, with its parent path.
+private _tree = [[RWT_tp], {
+    params ["_u"];
+    private _inherited = missionNamespace getVariable ["ace_interact_menu_inheritedActionsMan", []];
     private _ns = missionNamespace getVariable ["ace_interact_menu_ActSelfNamespace", nil];
-    private _text = if (isNil "_ns") then { "" } else {
-        if (_ns isEqualType createHashMap) then { str (_ns getOrDefault ["CAManBase", []]) } else { str (_ns getVariable ["CAManBase", []]) }
-    };
-    ["RW_roHere", "RW_roHereYes", "RW_roMove", "RW_roMoveYes"] apply { (_text find _x) != -1 }
+    private _text = if (isNil "_ns") then { "" } else { str (_ns getOrDefault [typeOf _u, []]) };
+    [
+        ["RW_roHere", ["ACE_SelfActions"]],
+        ["RW_roHereYes", ["ACE_SelfActions", "RW_roHere"]],
+        ["RW_roMove", ["ACE_SelfActions"]],
+        ["RW_roMoveYes", ["ACE_SelfActions", "RW_roMove"]]
+    ] apply {
+        _x params ["_name", "_path"];
+        private _entry = (_inherited findIf { (_x # 0) == 1 && {(_x # 1) isEqualTo _path} && {((_x # 2) # 0) == _name} }) != -1;
+        _entry && {(_text find _name) != -1}
+    }
 }] call _fnc_client;
 if (_tree isEqualType [] && {_tree isNotEqualTo []}) then {
-    ["A ACE actions", !(false in _tree), format ["RW_roHere, RW_roHereYes, RW_roMove, RW_roMoveYes found: %1", _tree]] call _fnc_check;
+    ["A ACE actions", !(false in _tree), format ["RW_roHere, RW_roHereYes, RW_roMove, RW_roMoveYes registered under their parents and on the player's class: %1", _tree]] call _fnc_check;
 } else {
     format ["INFO A ACE actions: could not read the ACE self-action tree (%1)", _tree] call _log;
 };
