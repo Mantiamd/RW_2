@@ -508,9 +508,65 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
     call _fnc_applyFight;
     if (_setup != "time") then { continue };
 
-    if (alive _gunner && {gunner _mortar != _gunner}) then { _gunner moveInGunner _mortar };
+    // Nobody walked in during setup: seat a crewman directly, the assigned gunner first. moveInGunner can take a
+    // moment to show on a dedicated server, and a man still in his own get-in can refuse it, so each one gets 3 s.
+    // Returns [seated, what was tried].
+    private _fnc_seat = {
+        private _candidates = call _fnc_alive;
+        if (_gunner in _candidates) then { _candidates = [_gunner] + (_candidates - [_gunner]) };
+        private _tried = [];
+        private _seated = false;
+        {
+            if (!_seated && {alive _x}) then {
+                private _man = _x;
+                _tried pushBack format ["%1 m away %2 %3", round (_man distance2D _mortar), lifeState _man, animationState _man];
+                if (_man != _gunner) then {
+                    unassignVehicle _gunner;
+                    _man assignAsGunner _mortar;
+                };
+                _man moveInGunner _mortar;
+                private _until = time + 3;
+                waitUntil { sleep 0.5; gunner _mortar == _man || {time > _until} };
+                if (gunner _mortar == _man) then {
+                    _seated = true;
+                    _gunner = _man;
+                    _objective set ["gunner", _man];
+                };
+            };
+        } forEach _candidates;
+        [_seated, _tried]
+    };
+    // The mortar's own state, for when nobody can get in: tilt from upright, damage, lock, and whether the engine
+    // counts the gunner seat as free.
+    private _fnc_mortarState = {
+        format ["tilt %1 deg, damage %2, locked %3, gunner seat free %4", round (acos (((vectorUp _mortar) select 2) min 1)),
+            (damage _mortar) toFixed 2, locked _mortar, (_mortar emptyPositions "Gunner") > 0]
+    };
     if (isNull gunner _mortar || {!alive gunner _mortar}) then {
-        [format ["%1 has no living gunner at grid %2, so this position was packed up.", _label, _objective get "grid"]] call RW_fnc_warn;
+        (call _fnc_seat) params ["_seated", "_tried"];
+        private _upright = "";
+        if (!_seated && {alive _mortar}) then {
+            // A mortar leaning with the slope can refuse a gunner, so stand it upright and try once more.
+            _upright = call _fnc_mortarState;
+            _mortar setDir (_site getDir _target);
+            _mortar setVectorUp [0, 0, 1];
+            _mortar setPosATL _site;
+            sleep 1;
+            (call _fnc_seat) params ["_seated2", "_tried2"];
+            _seated = _seated2;
+            _tried append _tried2;
+        };
+        if (_seated) then {
+            if (_debug) then {
+                diag_log format ["RW %1: no gunner got in during setup at grid %2, so one was seated directly%3 (tried %4).", _label,
+                    _objective get "grid", ["", format [" after standing the mortar upright (it was %1)", _upright]] select (_upright != ""), _tried];
+            };
+        } else {
+            [format ["%1 could not seat a gunner at grid %2, even after standing the mortar upright (mortar before: %3; after: %4; crew tried: %5), so this position was packed up.",
+                _label, _objective get "grid", _upright, call _fnc_mortarState, _tried joinString "; "]] call RW_fnc_warn;
+        };
+    };
+    if (isNull gunner _mortar || {!alive gunner _mortar}) then {
         call _fnc_pack;
         continue;
     };
