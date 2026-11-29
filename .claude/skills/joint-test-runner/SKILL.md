@@ -54,7 +54,7 @@ codes and `results.json` in sections 3 to 5, directives in section 6.
 
 - The export carries results the import never asked for: RW_Test's hub (`HUB_HB_Base`, `HUB_IT_Table`), the Eden
   Home Base (`RWT_HB_Eden`, a `homeBase` row) and the
-  mission-wide modules (`players`, `weather`, `radio`, `emplaced`, `eldestSon`, `psychWarfare`, `smarterAA`).
+  mission-wide modules (`players`, `weather`, `radio`, `emplaced`, `sensors`, `eldestSon`, `psychWarfare`, `smarterAA`).
 - HVT, POW and Brightlight need a Home Base when the import loads. RW_Test has an Eden one (`RWT_HB_Eden`).
 - Directives act only on what has spawned by the end of the instruction's visit. Something that spawns only on
   detection (for example Static Defense with spawn mode `detected`) gives a destroy or kill FAIL. Contact runs after

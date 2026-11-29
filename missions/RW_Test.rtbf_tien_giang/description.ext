@@ -51,6 +51,7 @@ class CfgFunctions {
             class probeRun {};
             class endRun {};
             class emplace {};
+            class sensor {};
             class logServer {};
         };
     };

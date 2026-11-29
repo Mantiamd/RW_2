@@ -18,6 +18,11 @@ if (missionNamespace getVariable ["RW_em_ready", false]) then {
     [] call RW_fnc_emCapture;
 };
 
+// Sensors are physics objects, so each position is read again here, and recovered ones are dropped.
+if (missionNamespace getVariable ["RW_sn_ready", false]) then {
+    [] call RW_fnc_snReport;
+};
+
 // The pilot keeps moving after the last state change, so his grid is read again here.
 [] call RW_fnc_blCapture;
 

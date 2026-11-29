@@ -2446,6 +2446,15 @@
         ]
       ],
       [
+        ["key", "RW_Core_SensorSystem"],
+        ["title", "Sensor System"],
+        ["module", "RW_Core_SensorSystem"],
+        [
+          "checks",
+          ["Needs the Glass mod loaded; without it the module warns once and records nothing.", "A MINISID or relay sensor planted with the Glass ACE action appears in #rwexport under sensors with an id, type, pos, plantedDate and plantedTime.", "Recover sensor removes it from the next export.", "Glass receivers get no sensor reports.", "A sensor sent back in the sensorSystem section is placed again with the same id and planted time."]
+        ]
+      ],
+      [
         ["key", "RW_Core_AITweaks"],
         ["title", "AI Tweaks (east)"],
         ["module", "RW_Core_AITweaks"],

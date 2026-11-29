@@ -139,8 +139,15 @@ That's the basic pattern for every system: place the module, set its attributes,
 ### Mission-wide settings modules
 
 These are **placed once** (AI Tweaks once per side) and affect the whole mission: Player Options, RON System, Emplaced Munitions,
-AI Tweaks, Smarter AA, Ignore Aircraft, Eldest Son, Psychological Warfare, Radio, Time, Date & Weather, Side Chat
+Sensor System, AI Tweaks, Smarter AA, Ignore Aircraft, Eldest Son, Psychological Warfare, Radio, Time, Date & Weather, Side Chat
 Control and Covert Disguise. If one isn't placed, that feature is off.
+
+**Sensor System** needs the Glass mod. It records each Glass MINISID or relay sensor that players plant, and
+`#rwexport` lists them under `sensors` with their `id`, `type`, `pos`, `plantedDate`, `plantedTime` and who planted
+them (`plantedBy`, `plantedByUid`; `zeus` for a Zeus placement). Sensors recovered or destroyed this session are
+listed under `removed` with `how`, `by` and when. RW_2 gives no
+sensor intel itself: the backend decides what each sensor picked up, so the module turns off Glass's own sensor
+reports to receivers and the relay log. Planting and recovering still work. Sensors placed in Eden are not recorded.
 
 ---
 
@@ -308,6 +315,7 @@ The section only changes its values. A section for a module that isn't placed is
 | `playerOptions` | Player Options |
 | `ron` | RON System |
 | `emplacedMunitions` | Emplaced Munitions |
+| `sensorSystem` | Sensor System |
 | `aiTweaks` | AI Tweaks |
 | `smarterAA` | Smarter AA |
 | `ignoreAircraft` | Ignore Aircraft |
@@ -423,7 +431,7 @@ Each result is keyed by the system's ID. Common fields:
 | `enemyKilled` | Players or friendlies the system killed. |
 | `contacts` | Grids of its latest contacts. |
 
-Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `smarterAA`, `radio`, `eldestSon` and
+Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `sensors`, `smarterAA`, `radio`, `eldestSon` and
 `psychWarfare`.
 
 Each Home Base reports a `homeBase` result under its ID with its `grid`, `turnInRadius`, `exclusionRadius` and
@@ -460,6 +468,8 @@ the parts to carry over:
      `defaultWeather`, so the clock picks up where it stopped.
    - `ron`: copy the `players` list from the `ron` result into `players`.
    - `emplacedMunitions`: copy the `munitions` list from the `emplaced` result into `munitions`.
+   - `sensorSystem`: copy the `sensors` list (not `removed`) from the `sensors` result into `sensors`. Leave out any sensor the
+     enemy found, so it doesn't come back. Keep each `id` as it is: it stays the same across sessions.
    - `eldestSon`: copy `chance` from the `eldestSon` result into `chance`.
    - `psychWarfare`: copy `planted` from the `psychWarfare` result into `planted`.
    - `radio`: copy `batteries` from the `radio` result into `batteries`, so radio batteries keep their charge.

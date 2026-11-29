@@ -8,7 +8,7 @@ class EditorData
 	toggles=1;
 	class ItemIDProvider
 	{
-		nextID=24;
+		nextID=25;
 	};
 	class Camera
 	{
@@ -57,7 +57,7 @@ class Mission
 	};
 	class Entities
 	{
-		items=19;
+		items=20;
 		class Item0
 		{
 			dataType="Group";
@@ -378,6 +378,16 @@ class Mission
 				};
 				nAttributes=1;
 			};
+		};
+		class Item19
+		{
+			dataType="Logic";
+			class PositionInfo
+			{
+				position[]={5171.0,5.0,6013.0};
+			};
+			id=24;
+			type="RW_Core_SensorSystem";
 		};
 	};
 };

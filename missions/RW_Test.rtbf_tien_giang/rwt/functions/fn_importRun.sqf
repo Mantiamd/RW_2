@@ -153,7 +153,7 @@ private _windows = [];  // [id, firstWarningIndex, lastWarningIndexExclusive]
 
 // ---- Directives (rwt\directives.txt): scripted outcomes applied during the tour, so the export carries hits.
 // Each is [verb, target]. destroy/kill/complete act on an instruction id right after its visit; contact acts on a
-// grid after the tour, as do emplace, ron and ronmove. Every directive logs one DIRECTIVE OK or FAIL line, checked against the instruction's result.
+// grid after the tour, as do emplace, sensor, ron and ronmove. Every directive logs one DIRECTIVE OK or FAIL line, checked against the instruction's result.
 private _directives = [];
 if (fileExists "rwt\directives.txt") then {
     private _parsedDirectives = parseSimpleArray loadFile "rwt\directives.txt";
@@ -351,6 +351,65 @@ private _fnc_applyDirective = {
             _detail = format ["%1 new tracked munition(s): %2; claymores with an owner %3 of %4", count _new,
                 _new apply { format ["%1 %2", typeOf (_x select 0), (_x select 1) getOrDefault ["trigger", "-"]] }, count _owned, count _claymores];
         };
+        case "sensor": {
+            // The test player plants a MINISID, a relay and a second MINISID next to the grid through Glass's own
+            // server event (fn_sensor.sqf). The second MINISID is then recovered the way Glass's ACE action does it,
+            // with the player beside it. The export's sensors must hold the other two, planted by the player, and its
+            // removed list the recovered one, by the player. Glass must have registered the two and its loop stay off.
+            private _grid = _target;
+            if (count _grid == 10) then { _grid = (_grid select [0, 4]) + (_grid select [5, 4]) };
+            private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
+            if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
+            if !(missionNamespace getVariable ["RW_sn_ready", false]) exitWith { _detail = "the Sensor System is not running in this mission" };
+            private _safe = [_pos, 20] call _fnc_dryNear;
+            if (_safe isEqualTo []) exitWith { _detail = "no dry ground within 600 m to plant them on" };
+            [_safe] call _fnc_moveTo;
+            sleep 3;
+            private _before = +RW_sn_tracked;
+            private _place = (getPosATL _tp) getPos [2, getDir _tp];
+            if (isMultiplayer) then { [_place] remoteExec ["RWT_fnc_sensor", _tp] } else { [_place] spawn RWT_fnc_sensor };
+            private _until = time + 15;
+            waitUntil { sleep 0.5; count (RW_sn_tracked - _before) >= 3 || {time > _until} };
+            private _new = RW_sn_tracked - _before;
+            private _recovered = "";
+            if (count _new >= 3) then {
+                private _last = _new select (count _new - 1);
+                _recovered = _last getVariable ["RW_sn_id", ""];
+                [(getPosATL _last) getPos [1, 0]] call _fnc_moveTo;
+                sleep 1;
+                ["GLS_sensorRecover", [_last, _tp]] call CBA_fnc_serverEvent;
+                sleep 2;
+            };
+            [] call RW_fnc_snReport;
+            private _result = "sensors" call _fnc_result;
+            private _rowMaps = (_result getOrDefault ["sensors", []]) apply {
+                private _m = [_x] call RW_fnc_pairsToHashMap;
+                if (isNil "_m") then { createHashMap } else { _m }
+            };
+            private _ids = _rowMaps apply { _x getOrDefault ["id", ""] };
+            private _planters = _rowMaps apply { _x getOrDefault ["plantedBy", ""] };
+            private _gone = (_result getOrDefault ["removed", []]) apply {
+                private _m = [_x] call RW_fnc_pairsToHashMap;
+                if (isNil "_m") then { createHashMap } else { _m }
+            };
+            private _goneRow = _gone findIf { (_x getOrDefault ["id", ""]) isEqualTo _recovered };
+            private _goneMap = if (_goneRow > -1) then { _gone select _goneRow } else { createHashMap };
+            // Only this directive's own sensors: the export also holds sensors restored from the import.
+            private _mine = _rowMaps select { (_x getOrDefault ["id", ""]) in ((_new select { !isNull _x }) apply { _x getVariable ["RW_sn_id", ""] }) };
+            private _plantedOk = count _mine == 2 && {(_mine findIf { (_x getOrDefault ["plantedBy", ""]) isNotEqualTo name _tp }) < 0};
+            private _removedOk = (_goneMap getOrDefault ["how", ""]) isEqualTo "recovered" && {(_goneMap getOrDefault ["by", ""]) isEqualTo name _tp};
+            private _kept = _new select { !isNull _x };
+            private _keptIds = _kept apply { _x getVariable ["RW_sn_id", ""] };
+            private _glass = (missionNamespace getVariable ["gls_sensor_list", []]) apply { _x select 0 };
+            private _registered = { _x in _glass } count _kept;
+            private _loopOff = (missionNamespace getVariable ["gls_sensor_pfh", -1]) isEqualTo -1;
+            _ok = count _new >= 3 && {_recovered isNotEqualTo ""} && {!(_recovered in _ids)} && {count _kept == 2}
+                && {(_keptIds findIf { !(_x in _ids) }) < 0} && {_registered == 2} && {_loopOff} && {_plantedOk} && {_removedOk};
+            _detail = format ["%1 new sensor(s) recorded: %2; recovered %3, still in export %4; export ids %5; in Glass's list %6 of %7; Glass loop off %8; export plantedBy %9 (player '%10'); removed row %11",
+                count _new, _new apply { if (isNull _x) then { "(recovered)" } else { format ["%1 %2", _x getVariable ["RW_sn_id", "-"], _x getVariable ["RW_sn_type", "-"]] } },
+                [_recovered, "none"] select (_recovered isEqualTo ""), _recovered in _ids, _ids, _registered, count _kept, _loopOff,
+                _planters, name _tp, [str _goneMap, "none"] select (_goneRow < 0)];
+        };
         case "ron": {
             // The test player, as their group's leader, sets a RON next to the grid the way the ACE action does: a
             // request from their own machine, so RON's owner and leader checks run as in play (fn_roTake.sqf).
@@ -458,6 +517,16 @@ if (_noPlayer) then {
         }] call _log;
     };
 
+    // What Sensor System put back from the import's sensorSystem section, and whether Glass registered each one.
+    if (!isNil "RW_sn_tracked") then {
+        private _glass = (missionNamespace getVariable ["gls_sensor_list", []]) apply { _x select 0 };
+        format ["RWT IMPORT SENSORS %1 sensor(s) in place at load: %2; Glass loop off %3", count RW_sn_tracked, RW_sn_tracked apply {
+            format ["%1 %2 at %3 planted %4 %5 by '%6' in Glass %7", _x getVariable ["RW_sn_id", "-"], _x getVariable ["RW_sn_type", "-"],
+                [getPosATL _x] call RW_fnc_posToGrid, _x getVariable ["RW_sn_date", "-"], _x getVariable ["RW_sn_time", "-"],
+                _x getVariable ["RW_sn_by", "-"], _x in _glass]
+        }, (missionNamespace getVariable ["gls_sensor_pfh", -1]) isEqualTo -1] call _log;
+    };
+
     // Warnings raised while the import was being loaded are attributed by id later, or go to _global.
     _windows pushBack ["_load", 0, count (call _warnings)];
 
@@ -524,14 +593,14 @@ if (_noPlayer) then {
 
         // This instruction's directives, while the player is still at its site and it has spawned.
         {
-            if ((_x select 1) isEqualTo _id && {!((_x select 0) in ["contact", "emplace", "ron", "ronmove"])}) then {
+            if ((_x select 1) isEqualTo _id && {!((_x select 0) in ["contact", "emplace", "sensor", "ron", "ronmove"])}) then {
                 [_x select 0, _x select 1] call _fnc_applyDirective;
                 _x set [2, true];
             };
         } forEach _directives;
     } forEach _instructions;
 
-    { if ((_x select 0) in ["contact", "emplace", "ron", "ronmove"]) then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
+    { if ((_x select 0) in ["contact", "emplace", "sensor", "ron", "ronmove"]) then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
 
     _visiting = "-";
     call _fnc_testPlayer;
