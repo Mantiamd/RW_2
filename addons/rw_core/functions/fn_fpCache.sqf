@@ -116,7 +116,18 @@ private _fnc_despawn = {
     private _leader = [_men select 0, leader _group] select (leader _group in _men);
     _men = [_leader] + (_men - [_leader]);
     private _wp = ((currentWaypoint _group) - (_entity get "firstIndex")) max 0 min (_count - 1);
-    _entity set ["men", _men apply { [typeOf _x, getUnitLoadout _x] }];
+    // A man cached while smoking (a smoke break, RW_fnc_fpBreakRun, or a Glass Vices module) would keep the cigarette
+    // in his face or NVG slot in the saved loadout and wear it for good, so Glass's worn classes are blanked here.
+    private _worn = missionNamespace getVariable ["GLS_vice_worn", createHashMap];
+    _entity set ["men", _men apply {
+        private _loadout = getUnitLoadout _x;
+        if (count _worn > 0) then {
+            if ((toLowerANSI (_loadout select 7)) in _worn) then { _loadout set [7, ""] };
+            private _items = _loadout select 9;
+            if ((toLowerANSI (_items select 5)) in _worn) then { _items set [5, ""] };
+        };
+        [typeOf _x, _loadout]
+    }];
     _entity set ["from", getPosATL _leader];
     _entity set ["wp", _wp];
     _entity set ["along", 0];
@@ -226,6 +237,8 @@ while { true } do {
         };
     } forEach _entities;
     _entities = _entities select { !(_x getOrDefault ["done", false]) };
+    // Read by RW_fnc_ftServerLoop, so a Foot Patrol walking as data still leaves footprints.
+    _patrol set ["entities", _entities];
 
     if (_debug && {time - _lastDraw >= 10}) then {
         _lastDraw = time;

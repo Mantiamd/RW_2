@@ -135,7 +135,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.15";
+        rwVersion = "0.9.17";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -589,10 +589,21 @@ class CfgFunctions {
             class fpParseSettings {};
             class fpRoute {};
             class fpCreate {};
+            class fpBreakWatch {};
+            class fpBreakRun {};
             class fpSpawn {};
             class fpCache {};
             class fpLeave {};
             class fpReport {};
+        };
+        class Footprints {
+            file = "\rw_core\functions";
+            class initFootprints { postInit = 1; };
+            class ftServerLoop {};
+            class ftFootwear {};
+            class ftSync {};
+            class ftApply {};
+            class ftDraw {};
         };
         class CivilianTrailPatrol {
             file = "\rw_core\functions";
@@ -1986,6 +1997,22 @@ class RW_sb_Harness: ThingX {
             RW_A_NUM(DetectionThreshold,Detection threshold,"The patrol counts as having detected the enemy once it knows about one this well. The scale is 0 to 4; higher needs a clearer sighting.",1.5)
             RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)
 
+            RW_HEADING(HeadingFootprints,Footprints)
+            RW_A_BOOL(Footprints,Footprints,"The patrol leaves footprints that players can see within 30 m. They show best on bare ground and trails and are gone after 45 minutes. None on water or paved roads.",true)
+            class Footwear: Combo {
+                property = RW_PROP(Footwear);
+                displayName = "Footwear";
+                tooltip = "Auto: boots, or tire sandals or bare feet (50/50 per group) for a Viet Cong group.";
+                typeName = "STRING";
+                defaultValue = """auto""";
+                class Values {
+                    class Auto { name = "Auto"; value = "auto"; };
+                    class Boot { name = "Boots"; value = "boot"; };
+                    class Sandal { name = "Tire sandals"; value = "sandal"; };
+                    class Bare { name = "Bare feet"; value = "bare"; };
+                };
+            };
+
             RW_HEADING(HeadingPerformance,Performance)
             RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the patrol while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes.",true)
             RW_A_BOOL(LambsReinforce,LAMBS reinforce,"Lets LAMBS Danger send this group to help nearby friendly groups in contact.",true)
@@ -2290,6 +2317,34 @@ class RW_sb_Harness: ThingX {
             RW_HEADING(HeadingDetection,Detection)
             RW_A_NUM(DetectionThreshold,Detection threshold,"The patrol counts as having detected the enemy once it knows about one this well. The scale is 0 to 4; higher needs a clearer sighting.",1.5)
             RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)
+
+            RW_HEADING(HeadingBreaks,Breaks)
+            RW_A_BOOL(Breaks,Breaks,"While a player of the trigger side is close the patrol may stop for a lunch break or a class or a smoke break. The men stop and take their places until the time is up or contact breaks it up. Smoke breaks need the Glass mod and are skipped without it.",true)
+            RW_A_NUM(BreakChance,Break chance,"Percent chance that the patrol stops each time a player of the trigger side comes within the break distance. It rolls again only after every player has moved back out.",20)
+            RW_A_NUM(BreakRadius,Break distance,"Meters from the patrol leader. The patrol never stops while no player is this close.",75)
+            RW_A_NUM(BreakCooldown,Break cooldown,"Seconds after a break before the patrol can stop again.",1800)
+            RW_A_NUM(LunchMin,Minimum lunch,"Seconds.",240)
+            RW_A_NUM(LunchMax,Maximum lunch,"Seconds.",480)
+            RW_A_NUM(ClassMin,Minimum class,"Seconds. A class needs at least 3 men.",180)
+            RW_A_NUM(ClassMax,Maximum class,"Seconds.",360)
+            RW_A_NUM(SmokeMin,Minimum smoke break,"Seconds. The men stand in a circle and smoke with one or two off to the side looking out. Needs the Glass mod.",180)
+            RW_A_NUM(SmokeMax,Maximum smoke break,"Seconds. A Glass cigarette lasts about 5 minutes.",360)
+
+            RW_HEADING(HeadingFootprints,Footprints)
+            RW_A_BOOL(Footprints,Footprints,"The patrol leaves footprints that players can see within 30 m. With Cached on it leaves them while it walks off the map too. They show best on bare ground and trails and are gone after 45 minutes. None on water or paved roads.",true)
+            class Footwear: Combo {
+                property = RW_PROP(Footwear);
+                displayName = "Footwear";
+                tooltip = "Auto: boots, or tire sandals or bare feet (50/50 per group) for a Viet Cong group.";
+                typeName = "STRING";
+                defaultValue = """auto""";
+                class Values {
+                    class Auto { name = "Auto"; value = "auto"; };
+                    class Boot { name = "Boots"; value = "boot"; };
+                    class Sandal { name = "Tire sandals"; value = "sandal"; };
+                    class Bare { name = "Bare feet"; value = "bare"; };
+                };
+            };
 
             RW_HEADING(HeadingPerformance,Performance)
             RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the patrol while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes. Not used when Cached is on.",true)

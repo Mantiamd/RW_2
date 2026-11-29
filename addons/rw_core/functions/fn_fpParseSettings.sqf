@@ -47,7 +47,22 @@ private _spec = [
     ["detectionThreshold", "DetectionThreshold", 1.5],
     ["detectAi", "DetectAI", false],
     ["dynamicSimulation", "DynamicSimulation", true],
-    ["lambsReinforce", "LambsReinforce", true]
+    ["lambsReinforce", "LambsReinforce", true],
+    // Footprints players can see (RW_fnc_ftServerLoop). Footwear auto: boots, or sandals / bare feet for the VC.
+    ["footprints", "Footprints", true],
+    ["footwear", "Footwear", "auto", ["auto", "boot", "sandal", "bare"]],
+    // Lunch breaks, classes and smoke breaks while a trigger-side player is close (RW_fnc_fpBreakWatch,
+    // RW_fnc_fpBreakRun). Smoke breaks need the Glass mod's Vices (gls_medical).
+    ["breaks", "Breaks", true],
+    ["breakChance", "BreakChance", 20],
+    ["breakRadius", "BreakRadius", 75],
+    ["breakCooldown", "BreakCooldown", 1800],
+    ["lunchMin", "LunchMin", 240],
+    ["lunchMax", "LunchMax", 480],
+    ["classMin", "ClassMin", 180],
+    ["classMax", "ClassMax", 360],
+    ["smokeMin", "SmokeMin", 180],
+    ["smokeMax", "SmokeMax", 360]
 ];
 
 private _settings = [_source, _spec, format ["Foot Patrol '%1'", _id]] call RW_fnc_readSettings;
@@ -68,6 +83,15 @@ _settings set ["repeatInterval", (_settings get "repeatInterval") max 0];
 _settings set ["maxActive", (round (_settings get "maxActive")) max 1];
 _settings set ["cachedSpeed", (_settings get "cachedSpeed") max 0.5];
 _settings set ["triggerRadius", (_settings get "triggerRadius") max 50];
+_settings set ["breakChance", (_settings get "breakChance") max 0 min 100];
+_settings set ["breakRadius", (_settings get "breakRadius") max 10];
+_settings set ["breakCooldown", (_settings get "breakCooldown") max 0];
+{
+    _x params ["_minKey", "_maxKey"];
+    private _min = (_settings get _minKey) max 30;
+    _settings set [_minKey, _min];
+    _settings set [_maxKey, (_settings get _maxKey) max _min];
+} forEach [["lunchMin", "lunchMax"], ["classMin", "classMax"], ["smokeMin", "smokeMax"]];
 
 private _types = [_settings get "routeTypes", format ["Foot Patrol '%1'", _id]] call RW_fnc_rnParseTypes;
 if (_types isEqualTo []) then {

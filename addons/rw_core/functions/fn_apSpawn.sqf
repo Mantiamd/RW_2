@@ -79,6 +79,12 @@ _patrol set ["groupSize", count units _group];
 [units _group, _settings, format ["Area Patrol '%1'", _id]] call RW_fnc_intelDrop;
 [_patrol, [_group], _settings, RW_fnc_apReport] call RW_fnc_trackContacts;
 
+// Footprints (RW_fnc_ftServerLoop): the footwear is picked once for the group.
+if (_settings getOrDefault ["footprints", false]) then {
+    _group setVariable ["RW_ftKey", "ap:" + _id];
+    _group setVariable ["RW_ftSettings", _settings];
+};
+
 if (_debug) then {
     diag_log format ["RW Area Patrol '%1': spawned %2 units at %3 with %4 waypoints, radius %5 m.", _id, count units _group, _center, _count, _radius];
     [_id, [

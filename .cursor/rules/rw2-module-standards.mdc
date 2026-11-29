@@ -13,7 +13,7 @@ RW_2 requires CBA, ACE, the SOG Prairie Fire cDLC, Unsung Redux and Quyet Thang 
 
 ## File set
 
-A system has a unique two-letter lowercase prefix `xx` (in use: `ap`, `fp`, `cv`, `wa`, `pm`, `po`, `ai`, `rn`, `wn`, `fa`, `ds`, `cg`, `hv`, `pw`, `ps`, `sd`, `it`, `cp`, `go`, `aa`, `ph`, `ss`, `tr`, `db`, `az`, `dr`, `jp`, `sp`, `wx`, `rd`, `rf`, `hb`, `as`, `sc`, `ac`, `sb`, `es`, `mq`, `py`, `bi`, `fi`, `kc`, `ct`, `ro`, `bc`, `mi`, `sr`, `bl`, `ca`, `la`, `na`, `br`, `wy`, `mm`, `dc`, `lr`, `bt`, `ia`, `em`, `tp`, `sn`) and these files in `addons/rw_core/functions/`:
+A system has a unique two-letter lowercase prefix `xx` (in use: `ap`, `fp`, `cv`, `wa`, `pm`, `po`, `ai`, `rn`, `wn`, `fa`, `ds`, `cg`, `hv`, `pw`, `ps`, `sd`, `it`, `cp`, `go`, `aa`, `ph`, `ss`, `tr`, `db`, `az`, `dr`, `jp`, `sp`, `wx`, `rd`, `rf`, `hb`, `as`, `sc`, `ac`, `sb`, `es`, `mq`, `py`, `bi`, `fi`, `kc`, `ct`, `ro`, `bc`, `mi`, `sr`, `bl`, `ca`, `la`, `na`, `br`, `wy`, `mm`, `dc`, `lr`, `bt`, `ia`, `em`, `tp`, `sn`, `ft`) and these files in `addons/rw_core/functions/`:
 
 - `fn_module<Name>.sqf`: Eden module entry.
 - `fn_init<Name>.sqf`: `preInit = 1`; registers the import instruction with `["<type>", RW_fnc_xxInstruction] call RW_fnc_registerInstruction;`.

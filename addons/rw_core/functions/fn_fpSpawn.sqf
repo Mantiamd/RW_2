@@ -114,6 +114,19 @@ if (_cached) then {
 [_fresh, _settings, format ["Foot Patrol '%1'", _id]] call RW_fnc_intelDrop;
 [_patrol, [_group], _settings, RW_fnc_fpReport] call RW_fnc_trackContacts;
 
+// Footprints (RW_fnc_ftServerLoop). A patrol coming back from the cache keeps the footwear it had as data.
+if (_settings getOrDefault ["footprints", false]) then {
+    _group setVariable ["RW_ftKey", "fp:" + _id];
+    _group setVariable ["RW_ftSettings", _settings];
+    _group setVariable ["RW_ftTex", _entity getOrDefault ["ftTex", -1]];
+};
+
+// Lunch breaks and classes while a player is close. A cached patrol's entity keeps the break cooldown between
+// spawns; an uncached group starts with none.
+if (_settings getOrDefault ["breaks", false]) then {
+    [_group, _patrol, _settings, _entity] spawn RW_fnc_fpBreakWatch;
+};
+
 if (_debug) then {
     if (_cached) then {
         diag_log format ["RW Foot Patrol '%1': patrol %2 came onto the map with %3 units at grid %4.",

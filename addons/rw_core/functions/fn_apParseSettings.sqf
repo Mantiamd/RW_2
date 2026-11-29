@@ -35,7 +35,10 @@ private _spec = [
     ["detectionThreshold", "DetectionThreshold", 1.5],
     ["detectAi", "DetectAI", false],
     ["dynamicSimulation", "DynamicSimulation", true],
-    ["lambsReinforce", "LambsReinforce", true]
+    ["lambsReinforce", "LambsReinforce", true],
+    // Footprints players can see (RW_fnc_ftServerLoop). Footwear auto: boots, or sandals / bare feet for the VC.
+    ["footprints", "Footprints", true],
+    ["footwear", "Footwear", "auto", ["auto", "boot", "sandal", "bare"]]
 ];
 
 private _settings = [_source, _spec, format ["Area Patrol '%1'", _id]] call RW_fnc_readSettings;

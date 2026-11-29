@@ -44,6 +44,13 @@ private _patrol = createHashMapFromArray [
         ]] call RW_fnc_dbDraw;
     };
 
-    if (_settings get "cached") exitWith { [_patrol, _settings] call RW_fnc_fpCache };
+    if (_settings get "cached") exitWith {
+        // A cached patrol leaves footprints while it walks as data too (RW_fnc_ftServerLoop).
+        if (_settings get "footprints") then {
+            if (isNil "RW_ft_patrols") then { RW_ft_patrols = [] };
+            RW_ft_patrols pushBack [_patrol, _settings];
+        };
+        [_patrol, _settings] call RW_fnc_fpCache
+    };
     [_settings, _pos, RW_fnc_fpSpawn, [_patrol, _settings]] call RW_fnc_spawnScheduler;
 };

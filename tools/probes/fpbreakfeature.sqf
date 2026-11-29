@@ -1,13 +1,15 @@
 /*
     Probe for tools\test-run.ps1 -Mode probe [-Dedicated]: the Foot Patrol break feature (RW_fnc_fpBreakWatch,
     RW_fnc_fpBreakRun) on the RW_Test catalog patrol L01_FP_Trail (Tien Giang), started through the real handler
-    with breakChance 100, breakCooldown 0, 40 s lunches and classes, and debug on.
+    with breakChance 100, breakCooldown 0, 40 s lunches, classes and smoke breaks, and debug on. Smoke breaks need
+    the Glass mod (gls_medical) in the preset; the probe logs whether it is loaded.
     1. Waits for the cache marker and brings the patrol onto the map (player 300 m away).
-    2. Up to 6 approaches: the player steps out to 200 m from the leader, then in to 60 m. Logs whether a break
-       started, how long the walk to the places took, which kind it was (board or pot found), the server's and the
+    2. Up to 9 approaches: the player steps out to 200 m from the leader, then in to 60 m. Logs whether a break
+       started, how long the walk to the places took, which kind it was (board: class, pot: lunch, neither: smoke;
+       for a smoke break each man's distance from the circle, face / NVG slot and Glass lit state), the server's and the
        client's animations 10 s after sitting (with a screenshot), when it ended, whether the props are gone, and
        for 30 s after it whether the patrol walks on (leader distance, current waypoint, behaviour). Stops once a
-       lunch and a class have both been seen. The "no open ground" and "no break, because" debug lines are in the RPT.
+       lunch, a class and (with Glass) a smoke break have all been seen. The "no open ground" and "no break, because" debug lines are in the RPT.
     3. Cache test: one more approach; once the men sit the player jumps 1500 m away. Logs after 30 s whether the
        men and the props are gone.
     Screenshots go to the test player's profile Screenshots folder as rw_fpbreakfeature_*.png.
@@ -15,6 +17,8 @@
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
 format ["multiplayer %1, dedicated %2, test player %3", isMultiplayer, isDedicated, name player] call _log;
+private _glass = isClass (configFile >> "CfgPatches" >> "gls_medical");
+format ["Glass gls_medical loaded %1", _glass] call _log;
 player setCaptive true;
 player allowDamage false;
 private _id = "L01_FP_Trail";
@@ -22,7 +26,7 @@ private _id = "L01_FP_Trail";
 private _entry = [_id] call RWT_fnc_entry;
 private _instruction = [+(_entry get "instruction")] call RW_fnc_pairsToHashMap;
 { _instruction set _x } forEach [["breakChance", 100], ["breakCooldown", 0], ["breakRadius", 75], ["lunchMin", 40], ["lunchMax", 40],
-    ["classMin", 40], ["classMax", 40], ["debug", true]];
+    ["classMin", 40], ["classMax", 40], ["smokeMin", 40], ["smokeMax", 40], ["debug", true]];
 private _handler = (missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap]) get "footPatrol";
 [_instruction] call _handler;
 format ["started %1", _id] call _log;
@@ -44,8 +48,8 @@ private _clientLook = {
     params ["_label", "_men", "_target", "_shot"];
     private _lines = [];
     {
-        _lines pushBack format ["%1 client man %2: animation %3, %4 m above ground", _label, _forEachIndex, animationState _x,
-            ((getPosATL _x) select 2) toFixed 2];
+        _lines pushBack format ["%1 client man %2: animation %3, %4 m above ground, face %5, nvg %6, lit %7", _label, _forEachIndex,
+            animationState _x, ((getPosATL _x) select 2) toFixed 2, goggles _x, hmd _x, _x getVariable ["gls_vice_lit", false]];
     } forEach _men;
     private _cam = "camera" camCreate [0, 0, 0];
     private _eye = _target getPos [8, 200];
@@ -121,10 +125,12 @@ private _fnc_seated = {
     _center
 };
 
-// 2. Lunch and class.
+// 2. Lunch, class and smoke.
 private _seen = [];
-for "_n" from 1 to 6 do {
-    if ("lunch" in _seen && {"class" in _seen}) exitWith {};
+private _want = ["lunch", "class"];
+if (_glass) then { _want pushBack "smoke" };
+for "_n" from 1 to 9 do {
+    if (_want findIf { !(_x in _seen) } == -1) exitWith {};
     _group setVariable ["RWP_from", getPosATL leader _group];
     if !([_n] call _fnc_approach) then { continue };
     private _center = [_n] call _fnc_seated;
@@ -132,10 +138,20 @@ for "_n" from 1 to 6 do {
         waitUntil { sleep 1; isNil { _group getVariable "RW_fpBreakAlarm" } };
         continue;
     };
-    private _kind = ["lunch", "class"] select (([_center, 10] call _fnc_props) findIf { typeOf _x == "Map4" } != -1);
+    private _near = ([_center, 10] call _fnc_props) apply { typeOf _x };
+    private _kind = "smoke";
+    if ("Land_vn_c_prop_pot_01" in _near) then { _kind = "lunch" };
+    if ("Map4" in _near) then { _kind = "class" };
     _seen pushBackUnique _kind;
     sleep 10;
     private _men = (units _group) select { alive _x };
+    if (_kind isEqualTo "smoke") then {
+        {
+            format ["approach %1 smoke man %2: %3 m from the centre, facing %4 (bearing from centre %5), face %6, nvg %7, lit %8, leader %9",
+                _n, _forEachIndex, ((_x distance2D _center) toFixed 1), round getDir _x, round (_center getDir _x), goggles _x, hmd _x,
+                _x getVariable ["gls_vice_lit", false], _x == leader _group] call _log;
+        } forEach _men;
+    };
     [format ["approach %1 %2", _n, _kind], _men, _center, format ["%1_%2", _kind, _n]] call _fnc_look;
     private _t = time;
     waitUntil { sleep 1; isNil { _group getVariable "RW_fpBreakAlarm" } || {time - _t > 120} };
