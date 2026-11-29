@@ -4,7 +4,7 @@
     when a break took place, false when it did not (too few men fit, no open ground, or called off on the way).
 
     Lunch: the men sit in a ring on bedrags around a cooking pot; at night a fire burns in the middle with the pot
-    beside it. Class: needs 3 or more men. A map board stands at one edge with the leader beside it talking, and the
+    beside it. Class: needs 3 or more men and daylight (never at night). A map board stands at one edge with the leader beside it talking, and the
     others sit in rows facing it. Smoke: needs the Glass mod's Vices (gls_medical), and is not picked without it or
     while the patrol is in STEALTH. The men stand in a tight circle facing in, the leader among them; at 4 or 5 men
     one stands 4 to 6 m off to the side, at 6 or more two do, facing out away from the group. Every man smokes:
@@ -15,7 +15,8 @@
 
     The men walk to their places and then sit. Every animation is a switchMove sent to every machine and to players
     who join later (keyed on the man), because BIS_fnc_ambientAnim run on a dedicated server does not reach clients
-    (tools\probes\fpbreak.sqf). Their own AI movement and animation are switched off and LAMBS Danger is held off
+    (tools\probes\fpbreak.sqf). Smokers get none and keep their AI animation, so Glass's smoking gestures play.
+    Their own AI movement (and, sitting, animation) is switched off and LAMBS Danger is held off
     them; they still see and hear, so a man who spots an enemy ends the break.
 
     The break ends when its time is up, or early when any man hears a shot near him or is hit, dies or goes down,
@@ -42,9 +43,7 @@ private _classBoard = "Map4";
 private _moves = configFile >> "CfgMovesMaleSdr" >> "States";
 private _animSitRifle = "AmovPsitMstpSlowWrflDnon";
 private _animSitBare = "AmovPsitMstpSnonWnonDnon_ground";
-// Smokers stand in the ordinary lowered-rifle or unarmed stance, which Glass's hand-to-mouth gestures are made for.
-private _animStandRifle = "AmovPercMstpSlowWrflDnon";
-private _animStandBare = "AmovPercMstpSnonWnonDnon";
+// Smokers get no animation: they stand in their own AI stance with ANIM on, so Glass's hand-to-mouth gestures play.
 private _animTeach = ["HubBriefing_loop", "HubBriefing_talkAround", "HubBriefing_stretch", "HubBriefing_scratch",
     "HubBriefing_lookAround1", "HubBriefing_lookAround2", "HubBriefing_think"] select { isClass (_moves >> _x) };
 
@@ -58,7 +57,8 @@ if (count _men < 2 || {!(_leader in _men)}) exitWith { false };
 private _glass = isClass (configFile >> "CfgPatches" >> "gls_medical") && {!isNil "GLS_fnc_viceAiUnit"}
     && {missionNamespace getVariable ["GLS_medical_master", true]};
 private _kinds = ["lunch"];
-if (count _men >= 3 && {_animTeach isNotEqualTo []}) then { _kinds pushBack "class" };
+// No class at night: nobody holds a map lesson in the dark (same sunOrMoon test as the night fire).
+if (count _men >= 3 && {_animTeach isNotEqualTo []} && {sunOrMoon >= 0.5}) then { _kinds pushBack "class" };
 if (_glass && {!((behaviour _leader) in ["COMBAT", "STEALTH"])}) then { _kinds pushBack "smoke" };
 private _kind = selectRandom _kinds;
 
@@ -77,7 +77,6 @@ private _axis = [getDir _leader, _from getDir _center] select ((_from distance2D
 // bedrag whose long side (its model x axis) points at what he faces.
 private _places = [];
 private _fnc_sit = { [_animSitBare, _animSitRifle] select (primaryWeapon _this != "") };
-private _fnc_stand = { [_animStandBare, _animStandRifle] select (primaryWeapon _this != "") };
 // Bearing of the first man in the lunch ring; the night pot goes halfway between him and the next man.
 private _ringStart = random 360;
 if (_kind isEqualTo "lunch") then {
@@ -93,13 +92,14 @@ if (_kind isEqualTo "smoke") then {
     private _outCount = [[0, 1] select (_n >= 4), 2] select (_n >= 6);
     private _out = ((_men - [_leader]) call BIS_fnc_arrayShuffle) select [0, _outCount];
     private _circle = _men - _out;
-    // Standing men about 0.9 m apart round the circle.
-    private _ring = 0.75 max ((count _circle) * 0.9 / 6.283);
-    { _places pushBack [_x, _center getPos [_ring, _ringStart + _forEachIndex * 360 / (count _circle)], _center, _x call _fnc_stand] } forEach _circle;
+    // Standing men about 1.2 m apart round the circle, never under 1.3 m from the middle.
+    // 0.75 m stood three men almost on top of each other (probe_fpbreakfeature_ded3).
+    private _ring = 1.3 max ((count _circle) * 1.2 / 6.283);
+    { _places pushBack [_x, _center getPos [_ring, _ringStart + _forEachIndex * 360 / (count _circle)], _center, ""] } forEach _circle;
     private _bearing = random 360;
     {
         if (_forEachIndex > 0) then { _bearing = _bearing + 140 + random 80 };
-        _places pushBack [_x, _center getPos [4 + random 2, _bearing], _center getPos [60, _bearing], _x call _fnc_stand];
+        _places pushBack [_x, _center getPos [4 + random 2, _bearing], _center getPos [60, _bearing], ""];
     } forEach _out;
 };
 if (_kind isEqualTo "class") then {
@@ -180,7 +180,9 @@ if (_why isEqualTo "") then {
         _x params ["_unit", "_pos", "_face", "_anim"];
         _unit setVariable ["RW_fpBreakLambs", _unit getVariable ["lambs_danger_disableAI", false]];
         _unit setVariable ["lambs_danger_disableAI", true, true];
-        _unit disableAI "ANIM";
+        // A smoker keeps ANIM: with it off, and in a switchMove pose, Glass's hand-to-mouth gestures never played
+        // (probe_fpbreakfeature_ded3). MOVE and PATH off still hold him on his spot and facing.
+        if (_kind isNotEqualTo "smoke") then { _unit disableAI "ANIM" };
         _unit disableAI "MOVE";
         _unit disableAI "PATH";
         doStop _unit;
@@ -200,7 +202,7 @@ if (_why isEqualTo "") then {
             if (_kind isNotEqualTo "smoke") then {
                 [_classMat, _pos getPos [0.35, _pos getDir _face], (_pos getDir _face) + 90] call _fnc_prop;
             };
-            [_unit, _anim] remoteExec ["switchMove", 0, _unit];
+            if (_kind isNotEqualTo "smoke") then { [_unit, _anim] remoteExec ["switchMove", 0, _unit] };
         };
         if (_kind isEqualTo "smoke") then {
             // Glass runs both steps where the man is local. "equip" adds a pack and matches or a lighter only if he

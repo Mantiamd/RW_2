@@ -7,7 +7,7 @@
     2. Up to 9 approaches: the player steps out to 200 m from the leader, then in to 60 m. Logs whether a break
        started, how long the walk to the places took, which kind it was (board: class, pot: lunch, neither: smoke;
        for a smoke break each man's distance from the circle, face / NVG slot and Glass lit state), the server's and the
-       client's animations 10 s after sitting (with a screenshot), when it ended, whether the props are gone, and
+       client's animations 16 s after sitting (with a screenshot), when it ended, whether the props are gone, and
        for 30 s after it whether the patrol walks on (leader distance, current waypoint, behaviour). Stops once a
        lunch, a class and (with Glass) a smoke break have all been seen. The "no open ground" and "no break, because" debug lines are in the RPT.
     3. Cache test: one more approach; once the men sit the player jumps 1500 m away. Logs after 30 s whether the
@@ -143,7 +143,7 @@ for "_n" from 1 to 9 do {
     if ("Land_vn_c_prop_pot_01" in _near) then { _kind = "lunch" };
     if ("Map4" in _near) then { _kind = "class" };
     _seen pushBackUnique _kind;
-    sleep 10;
+    sleep 16;    // a smoker lights up to ~12 s after his place (stagger 1-7 s + Glass take and light)
     private _men = (units _group) select { alive _x };
     if (_kind isEqualTo "smoke") then {
         {

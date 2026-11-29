@@ -2325,7 +2325,7 @@ class RW_sb_Harness: ThingX {
             RW_A_NUM(BreakCooldown,Break cooldown,"Seconds after a break before the patrol can stop again.",1800)
             RW_A_NUM(LunchMin,Minimum lunch,"Seconds.",240)
             RW_A_NUM(LunchMax,Maximum lunch,"Seconds.",480)
-            RW_A_NUM(ClassMin,Minimum class,"Seconds. A class needs at least 3 men.",180)
+            RW_A_NUM(ClassMin,Minimum class,"Seconds. A class needs at least 3 men and is never held at night.",180)
             RW_A_NUM(ClassMax,Maximum class,"Seconds.",360)
             RW_A_NUM(SmokeMin,Minimum smoke break,"Seconds. The men stand in a circle and smoke with one or two off to the side looking out. Needs the Glass mod.",180)
             RW_A_NUM(SmokeMax,Maximum smoke break,"Seconds. A Glass cigarette lasts about 5 minutes.",360)
