@@ -29,9 +29,9 @@ on their own. AI Crew is for boats, so it is spawned on demand on the river inst
 
 `mission.sqm` places Campaign Core (with the header-only `rw_import.txt`, so `#rwexport` works), the twelve
 mission-wide settings modules, Debug, and Performance Monitor, all with default settings. They check for their module
-once at start, so they cannot be spawned later. They are always on and affect every test: for example, Player
-Persistence moves you back to where you left off, and Covert Disguise headgear makes enemy AI ignore you. Delete a
-module in Eden to test without it.
+once at start, so they cannot be spawned later. They are always on and affect every test: for example, the RON System
+gives a group leader the ACE actions to take a RON and, in the next session, to move the team back to it, and Covert
+Disguise headgear makes enemy AI ignore you. Delete a module in Eden to test without it.
 
 ## What is checked automatically
 
