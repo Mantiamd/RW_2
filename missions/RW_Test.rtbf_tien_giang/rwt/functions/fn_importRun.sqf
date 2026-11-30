@@ -228,6 +228,154 @@ private _fnc_perf = {
     _line call _log;
     RWT_perfMin = 1000;
 };
+// ---- Screenshots (rwt\screenshots.txt, written by test-run.ps1 -Screenshots): at the end of each instruction's
+// visit the test player's machine takes one picture of what that instruction spawned: its densest group, from a low
+// camera 15 to 30 m off, or a high one 10 to 18 m off and 8 m up, with a clear line where one exists. With nothing
+// tagged as its own, the untagged AI within 150 m of the site; with none of those, the site itself. Every instruction
+// with a grid gets a picture. Logs "RWT SHOT <id> <type> : ...". Night pictures use night vision.
+private _shotsOn = fileExists "rwt\screenshots.txt";
+private _shotIndex = 0;
+private _fnc_shot = {
+    params ["_id", "_type", "_anchor"];
+    if (!_shotsOn || {isNull _tp}) exitWith {};
+    private _units = allUnits select { alive _x && {!isPlayer _x} && {([_x, _unitTags, _id] call _fnc_record) isEqualType createHashMap} };
+    private _vehicles = vehicles select {
+        _x isKindOf "AllVehicles" && {((crew _x) findIf { _x in _units } > -1) || {([_x, _unitTags + _objectTags, _id] call _fnc_record) isEqualType createHashMap}}
+    };
+    private _things = _units + _vehicles;
+    private _objects = 0;
+    private _framing = "its own";
+    // Objectives without men or vehicles of their own (a cache, a radio, a crash site): their tagged objects.
+    if (_things isEqualTo []) then {
+        private _tagged = (allMissionObjects "") select { ([_x, _objectTags + _unitTags, _id] call _fnc_record) isEqualType createHashMap };
+        _objects = count _tagged;
+        _things = _tagged;
+    };
+    // Systems that don't tag what they spawn (traffic, ambushes, ambience): the untagged AI and vehicles within
+    // 150 m of the site. Anything another instruction tagged is left out.
+    if (_things isEqualTo []) then {
+        private _fnc_untagged = { private _t = _this; (_unitTags + _objectTags) findIf { !isNil { _t getVariable _x } } < 0 };
+        private _nearUnits = (allUnits select { alive _x && {!isPlayer _x} && {_x distance2D _anchor < 150} && {_x call _fnc_untagged} });
+        private _nearVehicles = vehicles select {
+            _x isKindOf "AllVehicles" && {alive _x} && {_x distance2D _anchor < 150} && {((crew _x) findIf { _x in _nearUnits } > -1) || {_x call _fnc_untagged && {(crew _x) isNotEqualTo []}}}
+        };
+        _units = _nearUnits; _vehicles = _nearVehicles;
+        _things = _nearUnits + _nearVehicles;
+        if (_things isNotEqualTo []) then { _framing = "untagged AI within 150 m of the site" };
+    };
+    // Nothing near either (skipped, or spawns only on contact): a picture of the site itself.
+    private _siteOnly = _things isEqualTo [];
+    if (_siteOnly) then { _framing = "the site only, nothing it spawned was on the map" };
+    // Frames the densest group: the thing with the most others within 25 m, and those others. A low camera
+    // 15 to 30 m off, about head height, so men under the canopy are in view.
+    private _group = [];
+    private _center = +_anchor;
+    private _spread = 0;
+    private _hasVehicle = false;
+    if (!_siteOnly) then {
+        private _focus = _things select 0;
+        private _best = -1;
+        {
+            private _p = _x;
+            private _n = { _x distance2D _p < 25 } count _things;
+            if (_n > _best) then { _best = _n; _focus = _p };
+        } forEach _things;
+        _group = _things select { _x distance2D _focus < 25 };
+        private _sum = [0, 0, 0];
+        { _sum = _sum vectorAdd (getPosATL _x) } forEach _group;
+        _center = _sum vectorMultiply (1 / count _group);
+        { _spread = _spread max (_x distance2D _center) } forEach _group;
+        _hasVehicle = (_group findIf { _x in _vehicles }) > -1;
+    };
+    _center = [_center select 0, _center select 1, 0];
+    // Two rings of eight camera spots, the player's side first: a low ring 15 to 30 m off at about head height, then
+    // a high ring 10 to 18 m off and 8 m up, looking down over the undergrowth. A spot is clear when no surface and no
+    // tree or bush stands near its line to the group (leaves are mostly missing from the view geometry, so the
+    // vegetation along the line is counted from the terrain objects). The first clear spot is used, else the one
+    // with the least vegetation in the way, then the farthest first obstruction.
+    private _distLow = (((_spread * 1.5) + ([12, 18] select _hasVehicle)) max 15) min 30;
+    private _distHigh = ((_spread + ([8, 12] select _hasVehicle)) max 10) min 18;
+    private _rings = [[_distLow, [3, 5] select _hasVehicle, "low"], [_distHigh, [8, 10] select _hasVehicle, "high"]];
+    private _first = if ((_tp distance2D _center) > 5) then { _center getDir _tp } else { random 360 };
+    private _target = AGLToASL (_center vectorAdd [0, 0, 1]);
+    // Trees and bushes within reach of the 2D line from _p to the group, skipping the last 2 m by the group. Bushes
+    // count only where the line passes lower than 3 m above the ground.
+    private _fnc_foliage = {
+        params ["_p"];
+        private _a = [_p select 0, _p select 1, 0];
+        private _b = [_center select 0, _center select 1, 0];
+        private _len = _a distance2D _b;
+        if (_len < 0.1) exitWith { 0 };
+        private _mid = (_a vectorAdd _b) vectorMultiply 0.5;
+        private _n = 0;
+        {
+            private _o = getPosATL _x;
+            private _ab = _b vectorDiff _a;
+            private _t = ((([_o select 0, _o select 1, 0] vectorDiff _a) vectorDotProduct _ab) / (_len * _len)) max 0 min 1;
+            private _near = _a vectorAdd (_ab vectorMultiply _t);
+            private _off = _near distance2D _o;
+            private _fromGroup = (1 - _t) * _len;
+            if (_fromGroup > 2) then {
+                private _isBush = (toUpperANSI str (getModelInfo _x select 0)) find "BUSH" > -1 || {(boundingBoxReal _x select 2) < 4};
+                private _lineH = ((_p select 2) * (1 - _t)) + (1 * _t);
+                if (_isBush) then {
+                    if (_off < 1.5 && {_lineH < 3}) then { _n = _n + 1 };
+                } else {
+                    if (_off < 2.5) then { _n = _n + 1 };
+                };
+            };
+        } forEach (nearestTerrainObjects [_mid, ["TREE", "SMALL TREE", "BUSH"], (_len / 2) + 3, false, true]);
+        _n
+    };
+    private _eye = [];
+    private _dist = 0;
+    private _height = 0;
+    private _ringName = "";
+    private _clearBest = -1;
+    private _vegBest = 1e6;
+    private _clearFound = false;
+    {
+        _x params ["_rDist", "_rHeight", "_rName"];
+        for "_k" from 0 to 7 do {
+            private _p = _center getPos [_rDist, _first + _k * 45];
+            _p set [2, _rHeight];
+            private _hits = (lineIntersectsSurfaces [AGLToASL _p, _target, objNull, objNull, true, 8, "VIEW", "FIRE"]) select { !((_x select 2) in _group) && {!((_x select 3) in _group)} };
+            private _clear = if (_hits isEqualTo []) then { 1e6 } else { (AGLToASL _p) distance ((_hits select 0) select 0) };
+            private _veg = [_p] call _fnc_foliage;
+            if (_veg < _vegBest || {_veg == _vegBest && {_clear > _clearBest}}) then {
+                _vegBest = _veg; _clearBest = _clear; _eye = _p; _dist = _rDist; _height = _rHeight; _ringName = _rName;
+            };
+            if (_hits isEqualTo [] && {_veg == 0}) exitWith { _clearFound = true };
+        };
+        if (_clearFound) exitWith {};
+    } forEach _rings;
+    _shotIndex = _shotIndex + 1;
+    private _file = format ["rw_shot_%1_%2.png", (["", "0"] select (_shotIndex < 10)) + str _shotIndex, _id];
+    missionNamespace setVariable ["RWT_shotDone", false];
+    [[_file, _center, _eye], {
+        params ["_file", "_center", "_eye"];
+        private _cam = "camera" camCreate _eye;
+        _cam camSetTarget [_center select 0, _center select 1, 1];
+        _cam cameraEffect ["internal", "back"];
+        _cam camCommit 0;
+        if (sunOrMoon < 0.3) then { camUseNVG true };
+        sleep 2;
+        screenshot _file;
+        sleep 1;
+        camUseNVG false;
+        _cam cameraEffect ["terminate", "back"];
+        camDestroy _cam;
+        [[], { missionNamespace setVariable ["RWT_shotDone", true] }] remoteExec ["call", 2];
+    }] remoteExec ["spawn", _tp];
+    private _until = time + 15;
+    waitUntil { sleep 0.5; (missionNamespace getVariable ["RWT_shotDone", false]) || {time > _until} };
+    format ["RWT SHOT %1 %2 : %3%4, showing %5; %6 unit(s), %7 vehicle(s), %8 object(s); framed %9 of them, spread %10 m, %11 camera %12 m out and %13 m up, %14",
+        _id, _type, _file, ["", " (no answer from the client)"] select !(missionNamespace getVariable ["RWT_shotDone", false]),
+        _framing, count _units, count _vehicles, _objects, count _group, round _spread, _ringName, round _dist, _height,
+        if (_clearFound) then { "clear view" } else {
+            format ["no clear view (%1 tree(s) or bush(es) in the way, %2)", _vegBest, ["first surface hit " + str round _clearBest + " m out", "no surface hit"] select (_clearBest >= 1e6)]
+        }] call _log;
+};
 // Waits _secs. With perf sampling on, writes a line of _phase every _sampleEvery seconds meanwhile.
 private _fnc_dwell = {
     params ["_secs", "_id", "_type", ["_phase", "sample"]];
@@ -587,6 +735,8 @@ if (_noPlayer) then {
         [_safe] call _fnc_moveTo;
         [_visit, _id, _type] call _fnc_dwell;
         if (_perfOn) then { ["after", _id, _type, true] call _fnc_perf };
+        // Before this instruction's directives, which may kill or destroy what is in the picture.
+        [_id, _type, _pos] call _fnc_shot;
 
         _windows pushBack [_id, _first, count (call _warnings)];
         _status pushBack [_id, _type, "", [], format ["%1 AI within 1500 m, fps %2", count (allUnits select { !isPlayer _x && {_x distance2D _tp < 1500} }), round diag_fps]];

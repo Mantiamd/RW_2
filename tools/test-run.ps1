@@ -43,6 +43,9 @@ param(
     [switch]$PrepareOnly,
     # Run on a local dedicated server with a local client (see the header). Other sessions on this PC use 2402 and 2412.
     [switch]$Dedicated,
+    # Import runs: a screenshot of what each instruction spawned, at the end of its visit (TEST_HARNESS.md section 9).
+    # Needs a client, so it is for -Dedicated runs, or single player.
+    [switch]$Screenshots,
     [int]$Port = 2422,
     [string]$Preset = "RW2_testing",
     [string]$ProfilesDir = "",
@@ -141,6 +144,8 @@ try {
         if ($c.Success) { $result.cycle = [int]$c.Groups[1].Value }
         [IO.File]::WriteAllText((Join-Path $mission "rw_import.txt"), $importText, $utf8)
         if ($DirectivesFile) { Copy-Item -LiteralPath $DirectivesFile -Destination (Join-Path $mission "rwt\directives.txt") }
+        Remove-Item -LiteralPath (Join-Path $mission "rwt\screenshots.txt") -ErrorAction SilentlyContinue
+        if ($Screenshots) { [IO.File]::WriteAllText((Join-Path $mission "rwt\screenshots.txt"), "on", $utf8) }
         # Perf sampling lengthens the run: the baseline and settle, plus the longer visits and contact waits.
         $perfExtraSec = 0
         if ($PerfFile) {

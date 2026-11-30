@@ -265,6 +265,20 @@ Plays an import or probe run on this PC's `arma3server_x64.exe`, with a local cl
   the run ends, the outcome is `client exited early` (exit 3).
 - `arma.rpt` is the server's RPT. `client.rpt` is the client's, and `results.json` adds `dedicated`, `clientJoined`,
   `clientRptPath`, `clientScriptErrors` and `screenshots`. Screenshots the client took are copied to `screenshots\`.
+- Import runs with `-Screenshots`: at the end of each instruction's visit, before its directives, the client takes
+  one picture of what that instruction spawned: its tagged units and vehicles; for an objective with neither, its
+  tagged objects; for a system that tags nothing (traffic, ambushes, ambience), the untagged AI and crewed vehicles
+  within 150 m of its grid; with none of those either (skipped, or spawning later on detection or as a convoy comes
+  into range), the site itself. Every instruction with a grid gets a picture. It frames the densest group
+  (everything within 25 m of the thing with most neighbours). It tries eight bearings from the test player's side on
+  a low ring (15 to 30 m off, 3 m up, 5 m with a vehicle), then on a high ring (10 to 18 m off, 8 m up, 10 m with a
+  vehicle, looking down). A spot is clear when no surface and no tree or bush is near its line to the group; trees
+  and bushes are counted from the terrain objects, because leaves are mostly missing from the view geometry. It uses
+  the first clear spot, else the one with the fewest trees and bushes in the way. Night vision at night. The files
+  are `rw_shot_<nn>_<id>.png`, numbered in the order taken. Each logs `RWT SHOT <id> <type> : <file>, showing <its
+  own | untagged AI within 150 m of the site | the site only, ...>; <n> unit(s), <n> vehicle(s), <n> object(s);
+  framed <n> of them, spread <m> m, <low|high> camera <m> m out and <m> m up, clear view | no clear view (<n> tree(s)
+  or bush(es) in the way, first surface hit <m> m out | no surface hit)`. It adds about 4 s per instruction.
 - Probe mode: `fn_probeRun.sqf` waits for the client the same way and calls it `RWT_tp` (the local player in single
   player). It makes the test player captive and unhurt on its own machine. The runner rewrites `player` in the probe
   to `RWT_tp` (outside comments and strings), so a probe written for single player runs too; work that needs the
