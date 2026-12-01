@@ -66,6 +66,7 @@ RWT IMPORT SKIP <id> <type> : <reason>
 RWT IMPORT GLOBALWARN : <source>: <warning>
 RWT DIRECTIVE OK <verb> <target> : <detail>
 RWT DIRECTIVE FAIL <verb> <target> : <reason>
+RWT DIRECTIVE WARN emplacecheck <target> : <kept> of <n> placed munition(s) still in place before the export; gone: <class> at <grid> at <s> s (<d> s after placement)[, ...]
 RWT IMPORT summary: <pass> pass, <warn> warn, <error> error, <skip> skip
 RWT EXPORT begin 1 <chars>
 RWT EXPORT line 1 <part> <text>
@@ -130,7 +131,7 @@ of stdout is always `RWT RUN FOLDER <absolute path>`, for every exit code, once 
     { "id": "destroy_1_1", "type": "destroy", "status": "PASS|WARN|ERROR|SKIP", "warnings": ["Destroy: ..."], "detail": "..." }
   ],
   "globalWarnings": ["RW: ..."],
-  "directives": [ { "verb": "kill", "id": "footPatrol_1_1", "ok": false, "detail": "..." } ],
+  "directives": [ { "verb": "kill", "id": "footPatrol_1_1", "ok": false, "warn": false, "detail": "..." } ],
   "scriptErrors": 0,
   "exportChars": 12345,
   "exportOk": true,
@@ -171,6 +172,12 @@ When they run:
   so trigger-spawned systems exist. Several directives for one id run in file order.
 - `contact`, `emplace`, `sensor`, `ron` and `ronmove` directives run after the whole tour, in file order. Put `ron` last on day 1,
   since it leaves the player standing at the RON.
+- Each `emplace` target gets a second line just before the export, `emplacecheck`: every munition it placed is
+  watched once a second until then. `RWT DIRECTIVE OK emplacecheck <target> : 2 of 2 placed munition(s) still in place
+  before the export` when all are there; `RWT DIRECTIVE WARN emplacecheck <target> : 1 of 2 ...; gone: <class> at
+  <grid> at <s> s (<d> s after placement)` when one went off or was deleted (the second is the first check that found
+  it gone, in mission time). A WARN is `ok: false, warn: true` in `results.json` and gives exit 1. No line when the
+  emplace directive placed nothing.
 - On the next day's import, `RWT IMPORT EMPLACED <n> munition(s) in place at load: ...` lists what Emplaced Munitions
   put back (class, trigger, grid, owner, armed), whether or not its debug is on.
 - On the next day's import, `RWT IMPORT SENSORS <n> sensor(s) in place at load: ...` lists what Sensor System put
@@ -180,7 +187,7 @@ When they run:
 - Something that only spawns on detection (for example Static Defense with spawn mode `detected`) has nothing to act on
   during a quiet visit. Put a `contact` on its grid first, then target it in a later run, or expect a FAIL.
 
-Every directive logs exactly one `RWT DIRECTIVE OK|FAIL <verb> <target> : <detail>` line, live, after it has been
+Every directive logs exactly one `RWT DIRECTIVE OK|FAIL <verb> <target> : <detail>` line (plus `emplacecheck`, above), live, after it has been
 checked against the export result. The detail is free text (counts and the export values it checked).
 
 Scripted outcomes test the export and the next-day carry-over, not whether the in-game way to each outcome works.

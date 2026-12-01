@@ -493,8 +493,9 @@ if ($Mode -eq "import") {
     $result.instructions = $instructions
     $result.globalWarnings = @([regex]::Matches($text, '(?m)RWT IMPORT GLOBALWARN : ([^\r\n]*)') | ForEach-Object { $_.Groups[1].Value })
     $directives = @()
-    foreach ($mm in [regex]::Matches($text, '(?m)RWT DIRECTIVE (OK|FAIL) (\S+) (\S+) : ([^\r\n]*)')) {
-        $directives += [ordered]@{ verb = $mm.Groups[2].Value; id = $mm.Groups[3].Value; ok = ($mm.Groups[1].Value -eq "OK"); detail = $mm.Groups[4].Value }
+    foreach ($mm in [regex]::Matches($text, '(?m)RWT DIRECTIVE (OK|WARN|FAIL) (\S+) (\S+) : ([^\r\n]*)')) {
+        # WARN (only emplacecheck so far) counts as not ok, so it gives exit 1 like an instruction WARN.
+        $directives += [ordered]@{ verb = $mm.Groups[2].Value; id = $mm.Groups[3].Value; ok = ($mm.Groups[1].Value -eq "OK"); warn = ($mm.Groups[1].Value -eq "WARN"); detail = $mm.Groups[4].Value }
     }
     $result.directives = $directives
     # Perf samples stay in arma.rpt (TEST_HARNESS.md section 10); only their count and any errors are kept here.

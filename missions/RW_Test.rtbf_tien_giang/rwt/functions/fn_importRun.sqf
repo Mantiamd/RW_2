@@ -488,6 +488,7 @@ private _fnc_applyDirective = {
             sleep 3;
             private _before = RW_em_tracked apply { _x select 0 };
             private _place = (getPosATL _tp) getPos [2, getDir _tp];
+            private _placedAt = round time;
             if (isMultiplayer) then { [_place] remoteExec ["RWT_fnc_emplace", _tp] } else { [_place] spawn RWT_fnc_emplace };
             sleep 12;
             // Ownership is read from the clacker list a moment after the place event; the export reads it again.
@@ -498,6 +499,18 @@ private _fnc_applyDirective = {
             _ok = count _new >= 2 && {_owned isNotEqualTo []};
             _detail = format ["%1 new tracked munition(s): %2; claymores with an owner %3 of %4", count _new,
                 _new apply { format ["%1 %2", typeOf (_x select 0), (_x select 1) getOrDefault ["trigger", "-"]] }, count _owned, count _claymores];
+            // Watched until the export, so one that goes off or is deleted on the way is reported then (emplacecheck,
+            // before the export below). Rows: [object, target, class, grid, second it went or -1, second placed].
+            if (isNil "RWT_emWatch") then {
+                RWT_emWatch = [];
+                [] spawn {
+                    while { isNil "RWT_emWatchDone" } do {
+                        { if ((_x select 4) < 0 && {isNull (_x select 0) || {!alive (_x select 0)}}) then { _x set [4, round time] } } forEach RWT_emWatch;
+                        sleep 1;
+                    };
+                };
+            };
+            { RWT_emWatch pushBack [_x select 0, _target, typeOf (_x select 0), [getPosATL (_x select 0)] call RW_fnc_posToGrid, -1, _placedAt] } forEach _new;
         };
         case "sensor": {
             // The test player plants a MINISID, a relay and a second MINISID next to the grid through Glass's own
@@ -792,6 +805,28 @@ private _counts = createHashMapFromArray [["PASS", 0], ["WARN", 0], ["ERROR", 0]
 { format ["RWT IMPORT GLOBALWARN : %1", _x] call _log } forEach _global;
 
 format ["RWT IMPORT summary: %1 pass, %2 warn, %3 error, %4 skip", _counts get "PASS", _counts get "WARN", _counts get "ERROR", _counts get "SKIP"] call _log;
+
+// ---- emplacecheck: every munition an emplace directive placed must still be in place when the export is built.
+// One line per emplace target; a munition that went off or was deleted gives WARN with its class, grid and second.
+if (!isNil "RWT_emWatch") then {
+    RWT_emWatchDone = true;
+    private _targets = [];
+    { _targets pushBackUnique (_x select 1) } forEach RWT_emWatch;
+    {
+        private _t = _x;
+        private _rows = RWT_emWatch select { (_x select 1) isEqualTo _t };
+        { if ((_x select 4) < 0 && {isNull (_x select 0) || {!alive (_x select 0)}}) then { _x set [4, round time] } } forEach _rows;
+        private _gone = _rows select { (_x select 4) >= 0 };
+        private _kept = format ["%1 of %2 placed munition(s) still in place before the export", count _rows - count _gone, count _rows];
+        if (_gone isEqualTo []) then {
+            format ["RWT DIRECTIVE OK emplacecheck %1 : %2", _t, _kept] call _log;
+        } else {
+            format ["RWT DIRECTIVE WARN emplacecheck %1 : %2; gone: %3", _t, _kept, (_gone apply {
+                format ["%1 at %2 at %3 s (%4 s after placement)", _x select 2, _x select 3, _x select 4, (_x select 4) - (_x select 5)]
+            }) joinString ", "] call _log;
+        };
+    } forEach _targets;
+};
 
 // ---- Export: the same content as fn_exportRequest, without the admin check and the dialog.
 if (missionNamespace getVariable ["RW_em_ready", false]) then { [] call RW_fnc_emCapture };
