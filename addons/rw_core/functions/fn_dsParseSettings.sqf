@@ -56,6 +56,9 @@ _settings set ["repeat", false];
 _settings set ["repeatInterval", 0];
 _settings set ["maxActive", 1];
 
+// Destroy's posted sentries take standing idle poses (RW_fnc_objectiveSentryIdle). Not offered as a setting.
+_settings set ["sentryIdle", true];
+
 private _targetClass = _settings get "targetClass";
 if !(isClass (configFile >> "CfgVehicles" >> _targetClass)) exitWith {
     [format ["%1 target class '%2' does not exist, so it was skipped.", _label, _targetClass]] call RW_fnc_warn;

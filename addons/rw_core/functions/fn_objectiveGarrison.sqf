@@ -1,5 +1,6 @@
 /*
-    Spawns an objective's defenders around _pos: one sentry group posted around the site, the configured number of
+    Spawns an objective's defenders around _pos: one sentry group posted around the site (with standing idle poses
+    when the settings have "sentryIdle" on, see RW_fnc_objectiveSentryIdle), the configured number of
     patrol groups circling it and of outer patrol groups circling a wider band, each rolled against its spawn chance.
     Patrols use the patrol classnames, or the defender classnames when there are none, and each walks its own radius
     within its band's radius range.
@@ -52,6 +53,11 @@ if (_sentryCount > 0 && {_sentryClasses isNotEqualTo []} && {random 100 < (_sett
     } forEach units _group;
     _group setBehaviour "SAFE";
     _groups pushBack _group;
+
+    // Only objectives that ask for it (Destroy) give their sentries standing idle poses.
+    if (_settings getOrDefault ["sentryIdle", false]) then {
+        [units _group, _settings, format ["Objective '%1'", _objective get "id"]] call RW_fnc_objectiveSentryIdle;
+    };
 };
 
 private _fnc_patrols = {

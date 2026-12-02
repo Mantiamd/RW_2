@@ -390,6 +390,7 @@ class CfgFunctions {
             class objectiveSmellSettings {};
             class objectiveSmell {};
             class objectiveRove {};
+            class objectiveSentryIdle {};
             class objectiveDebug {};
         };
         class Destroy {
