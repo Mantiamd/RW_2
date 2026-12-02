@@ -316,6 +316,26 @@ function Read-Rpt([string]$path) {
         try { return (New-Object IO.StreamReader($stream, $utf8)).ReadToEnd() } finally { $stream.Dispose() }
     } catch { return $null }
 }
+# Moves the client's screenshots from this run into <run folder>\screenshots, so Arma's 250 MB screenshot folder limit
+# is never reached. Shots land in the client's profile, or in Documents for some setups (there only rw_* names are
+# taken). A file written in the last $settleSec seconds may still be open, so it waits for the next call. A shot
+# already in the run folder under the same name keeps the newer copy.
+function Move-Screenshots([int]$settleSec) {
+    if (-not $clientProfiles) { return }
+    $shotFolders = @($clientProfiles) + @(Get-ChildItem -LiteralPath ([Environment]::GetFolderPath("MyDocuments")) -Directory -Filter "Arma 3*" -ErrorAction SilentlyContinue | ForEach-Object FullName)
+    $settled = (Get-Date).AddSeconds(-$settleSec)
+    # -Include is ignored with -LiteralPath on Windows PowerShell 5.1, so each extension is its own -Filter.
+    $found = @($(foreach ($folder in $shotFolders) { foreach ($ext in @("*.png", "*.jpg")) {
+        Get-ChildItem -LiteralPath $folder -Filter $ext -File -Recurse -ErrorAction SilentlyContinue } }) |
+        Where-Object { $_.LastWriteTime -ge [datetime]$result.startedAt -and $_.LastWriteTime -lt $settled -and
+            ($_.FullName.StartsWith($clientProfiles) -or $_.Name -like "rw_*") })
+    if ($found.Count -eq 0) { return }
+    $dir = (New-Item -ItemType Directory -Path (Join-Path $runFolder "screenshots") -Force).FullName
+    foreach ($s in $found) {
+        try { Move-Item -LiteralPath $s.FullName -Destination (Join-Path $dir $s.Name) -Force -ErrorAction Stop }
+        catch { Write-Host "Could not move screenshot $($s.FullName) yet: $($_.Exception.Message)" }
+    }
+}
 # Clicks CLOSE on the client's modal warning box: it sits at the same share of the client area at any window size.
 function Close-ClientWarning($process) {
     if (-not ("RWTWin" -as [type])) {
@@ -370,6 +390,9 @@ try {
     $start = Get-Date; $started = $false; $printedProgress = 0
     while ($true) {
         Start-Sleep -Seconds 15
+        # Arma stops saving screenshots once its folder holds 250 MB (about 54 shots, run 20261202_010157), so each
+        # one is moved into the run folder as soon as it is written.
+        if ($Dedicated -and $client) { Move-Screenshots 5 }
         $elapsed = ((Get-Date) - $start).TotalMinutes
         if (-not $rpt) {
             $rpt = Get-ChildItem -LiteralPath $rptFolder -Filter *.rpt -Recurse:$Dedicated -ErrorAction SilentlyContinue |
@@ -458,16 +481,10 @@ if ($Dedicated) {
         $result.clientRptPath = $clientCopy
         $result.clientScriptErrors = ([regex]::Matches([IO.File]::ReadAllText($clientCopy, $utf8), "Error in expression")).Count
     }
-    # Screenshots taken on the client land in its profile, or in Documents for some setups.
-    $shotFolders = @($clientProfiles) + @(Get-ChildItem -LiteralPath ([Environment]::GetFolderPath("MyDocuments")) -Directory -Filter "Arma 3*" -ErrorAction SilentlyContinue | ForEach-Object FullName)
-    # -Include is ignored with -LiteralPath on Windows PowerShell 5.1, so each extension is its own -Filter.
-    $shots = @($(foreach ($folder in $shotFolders) { foreach ($ext in @("*.png", "*.jpg")) {
-        Get-ChildItem -LiteralPath $folder -Filter $ext -File -Recurse -ErrorAction SilentlyContinue } }) |
-        Where-Object { $_.LastWriteTime -ge [datetime]$result.startedAt -and ($_.FullName.StartsWith($clientProfiles) -or $_.Name -like "rw_*") })
-    if ($shots.Count -gt 0) {
-        $shotDir = (New-Item -ItemType Directory -Path (Join-Path $runFolder "screenshots") -Force).FullName
-        foreach ($s in $shots) { Copy-Item -LiteralPath $s.FullName -Destination $shotDir -Force }
-    }
+    # The last shots, which the run's checks had not moved yet. The client has closed, so none is still being written.
+    Move-Screenshots 0
+    $shotDir = Join-Path $runFolder "screenshots"
+    $shots = @(if (Test-Path -LiteralPath $shotDir) { Get-ChildItem -LiteralPath $shotDir -File | Sort-Object Name })
     $result.screenshots = @($shots | ForEach-Object Name)
     Write-Host "Client joined: $($result.clientJoined). Client RPT: $(if ($clientRpt) { 'kept as client.rpt' } else { 'not found' }). Screenshots: $($shots.Count)."
 }

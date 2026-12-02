@@ -271,7 +271,8 @@ Plays an import or probe run on this PC's `arma3server_x64.exe`, with a local cl
   window on the user's screen; a minimized client fails to create its graphics device. If the client exits before
   the run ends, the outcome is `client exited early` (exit 3).
 - `arma.rpt` is the server's RPT. `client.rpt` is the client's, and `results.json` adds `dedicated`, `clientJoined`,
-  `clientRptPath`, `clientScriptErrors` and `screenshots`. Screenshots the client took are copied to `screenshots\`.
+  `clientRptPath`, `clientScriptErrors` and `screenshots`. Screenshots the client took are moved to `screenshots\`
+  within about 15 seconds of each one, so the client never reaches Arma's 250 MB screenshot folder limit.
 - Import runs with `-Screenshots`: at the end of each instruction's visit, before its directives, the client takes
   one picture of what that instruction spawned: its tagged units and vehicles; for an objective with neither, its
   tagged objects; for a system that tags nothing (traffic, ambushes, ambience), the untagged AI and crewed vehicles
