@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="RTBF Campaign Cast"><Package name="rtbf_campaign_vn_middle"><Container name="Faces">
+<Key ID="STR_RTBF_CC_VN_MIDDLE_01_PLAIN"><Original>[RTBF] Nguyễn Hữu Hạnh - Plain</Original><English>[RTBF] Nguyễn Hữu Hạnh - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_02_PLAIN"><Original>[RTBF] Trần Quốc Khánh - Plain</Original><English>[RTBF] Trần Quốc Khánh - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_03_PLAIN"><Original>[RTBF] Lê Văn Nhuận - Plain</Original><English>[RTBF] Lê Văn Nhuận - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_04_PLAIN"><Original>[RTBF] Phạm Đức Nghiêm - Plain</Original><English>[RTBF] Phạm Đức Nghiêm - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_05_PLAIN"><Original>[RTBF] Võ Thanh Liêm - Plain</Original><English>[RTBF] Võ Thanh Liêm - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_06_PLAIN"><Original>[RTBF] Bùi Quốc Thái - Plain</Original><English>[RTBF] Bùi Quốc Thái - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_07_PLAIN"><Original>[RTBF] Đỗ Văn Tường - Plain</Original><English>[RTBF] Đỗ Văn Tường - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_08_PLAIN"><Original>[RTBF] Hoàng Minh Nhựt - Plain</Original><English>[RTBF] Hoàng Minh Nhựt - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_09_PLAIN"><Original>[RTBF] Ngô Đức Năng - Plain</Original><English>[RTBF] Ngô Đức Năng - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_10_PLAIN"><Original>[RTBF] Phan Văn Hòa - Plain</Original><English>[RTBF] Phan Văn Hòa - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_11_PLAIN"><Original>[RTBF] Đặng Hữu Lễ - Plain</Original><English>[RTBF] Đặng Hữu Lễ - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_12_PLAIN"><Original>[RTBF] Lý Thanh Tùng - Plain</Original><English>[RTBF] Lý Thanh Tùng - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_13_PLAIN"><Original>[RTBF] Trương Văn Sửu - Plain</Original><English>[RTBF] Trương Văn Sửu - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_14_PLAIN"><Original>[RTBF] Hồ Minh Chánh - Plain</Original><English>[RTBF] Hồ Minh Chánh - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_MIDDLE_15_PLAIN"><Original>[RTBF] Mai Quốc Chính - Plain</Original><English>[RTBF] Mai Quốc Chính - Plain</English></Key>
+</Container></Package></Project>

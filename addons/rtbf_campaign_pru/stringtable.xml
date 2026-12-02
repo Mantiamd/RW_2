@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="RTBF Campaign Cast"><Package name="rtbf_campaign_pru"><Container name="Faces">
+<Key ID="STR_RTBF_CC_PRU_01_PLAIN"><Original>[RTBF] Bùi Văn Hảo - Plain</Original><English>[RTBF] Bùi Văn Hảo - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_01_CAMO"><Original>[RTBF] Bùi Văn Hảo - Camo</Original><English>[RTBF] Bùi Văn Hảo - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_02_PLAIN"><Original>[RTBF] Đỗ Quốc Dân - Plain</Original><English>[RTBF] Đỗ Quốc Dân - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_02_CAMO"><Original>[RTBF] Đỗ Quốc Dân - Camo</Original><English>[RTBF] Đỗ Quốc Dân - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_03_PLAIN"><Original>[RTBF] Hoàng Thanh Tiến - Plain</Original><English>[RTBF] Hoàng Thanh Tiến - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_03_CAMO"><Original>[RTBF] Hoàng Thanh Tiến - Camo</Original><English>[RTBF] Hoàng Thanh Tiến - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_04_PLAIN"><Original>[RTBF] Ngô Văn Lành - Plain</Original><English>[RTBF] Ngô Văn Lành - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_04_CAMO"><Original>[RTBF] Ngô Văn Lành - Camo</Original><English>[RTBF] Ngô Văn Lành - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_05_PLAIN"><Original>[RTBF] Phan Minh Tấn - Plain</Original><English>[RTBF] Phan Minh Tấn - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_05_CAMO"><Original>[RTBF] Phan Minh Tấn - Camo</Original><English>[RTBF] Phan Minh Tấn - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_06_PLAIN"><Original>[RTBF] Đặng Quốc Vượng - Plain</Original><English>[RTBF] Đặng Quốc Vượng - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_06_CAMO"><Original>[RTBF] Đặng Quốc Vượng - Camo</Original><English>[RTBF] Đặng Quốc Vượng - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_07_PLAIN"><Original>[RTBF] Lý Văn Hỷ - Plain</Original><English>[RTBF] Lý Văn Hỷ - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_07_CAMO"><Original>[RTBF] Lý Văn Hỷ - Camo</Original><English>[RTBF] Lý Văn Hỷ - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_08_PLAIN"><Original>[RTBF] Trương Hữu Trực - Plain</Original><English>[RTBF] Trương Hữu Trực - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_08_CAMO"><Original>[RTBF] Trương Hữu Trực - Camo</Original><English>[RTBF] Trương Hữu Trực - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_09_PLAIN"><Original>[RTBF] Hồ Đức Trọng - Plain</Original><English>[RTBF] Hồ Đức Trọng - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_09_CAMO"><Original>[RTBF] Hồ Đức Trọng - Camo</Original><English>[RTBF] Hồ Đức Trọng - Camo</English></Key>
+<Key ID="STR_RTBF_CC_PRU_10_PLAIN"><Original>[RTBF] Mai Văn Dĩnh - Plain</Original><English>[RTBF] Mai Văn Dĩnh - Plain</English></Key>
+<Key ID="STR_RTBF_CC_PRU_10_CAMO"><Original>[RTBF] Mai Văn Dĩnh - Camo</Original><English>[RTBF] Mai Văn Dĩnh - Camo</English></Key>
+</Container></Package></Project>

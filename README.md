@@ -174,7 +174,15 @@ objective's Composition field).
 Inventory items and matching ground objects that systems use as intel and mission props: enemy maps, ledgers, officer
 ID cards, infiltration cards, journal pages, cassette tapes, 35 mm film, tin cans for soil samples, PRC-77 batteries,
 death cards, Eldest Son rounds and the SR-71 MADAR box. A dropped item turns into its physical object on the ground and
-can be picked up again.
+can be picked up again. Made by TheDUDE.
+
+### RW Characters (`rtbf_campaign_*` addons)
+
+65 period characters with their own faces, made for RW_2 by TheDUDE: US advisors, South Vietnamese LDNN frogmen and
+PRU, and young, middle-aged and older Vietnamese civilians. LDNN, PRU and advisors also have a camouflage-paint face.
+The faces are meant for named people such as HVTs and POWs, and for players. They are never handed out at random.
+Use the class name in the HVT module's **HVT face** setting, the **Forced faces** list in Player Options, or `setFace`.
+**[Every character and face class name](docs/CHARACTERS.md)**.
 
 ---
 
@@ -198,6 +206,7 @@ commands are also in the ACE self-interaction menu.
 | --- | --- |
 | [`addons/rw_core/`](addons/rw_core/) | The framework: module configs (`config.cpp`), all scripts (`functions/`), sounds and UI. |
 | [`addons/rw_objects/`](addons/rw_objects/) | Intel and prop items, models and textures. |
+| `addons/rtbf_campaign_*/` | Character faces, one addon per set (US advisors, LDNN, PRU, Vietnamese young, middle-aged and older). See [`docs/CHARACTERS.md`](docs/CHARACTERS.md). |
 | [`examples/`](examples/) | Example `rw_import.txt` files: `rw_import_test_all.txt` covers every system, and smaller files show single systems. |
 | [`missions/RW_Test.rtbf_tien_giang/`](missions/RW_Test.rtbf_tien_giang/) | The RW Test mission for trying every system in game. |
 | [`tools/`](tools/) | Build, dev-link, static check, unattended test runner and RPT summary scripts. |
@@ -226,3 +235,11 @@ commands are also in the ACE self-interaction menu.
 ## Credits
 
 Author: **GoonSix**
+
+**TheDUDE** made the characters and objects in RW_2:
+
+- **RW Characters** (`rtbf_campaign_*`): all 65 characters and their 90 faces. The addons keep his `rtbf_` names in
+  his honour.
+- **RW Objects** (`rw_objects`): the intel and prop items and their ground objects, with their models and textures.
+  These are the enemy maps, ledgers, officer ID cards, infiltration cards, journal pages, cassette tapes, film rolls,
+  tin cans, PRC-77 batteries, death cards, Eldest Son rounds and the SR-71 MADAR box.

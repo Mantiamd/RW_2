@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="RTBF Campaign Cast"><Package name="rtbf_campaign_ldnn"><Container name="Faces">
+<Key ID="STR_RTBF_CC_LDNN_01_PLAIN"><Original>[RTBF] Nguyễn Hải Đăng - Plain</Original><English>[RTBF] Nguyễn Hải Đăng - Plain</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_01_CAMO"><Original>[RTBF] Nguyễn Hải Đăng - Camo</Original><English>[RTBF] Nguyễn Hải Đăng - Camo</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_02_PLAIN"><Original>[RTBF] Trần Quang Huy - Plain</Original><English>[RTBF] Trần Quang Huy - Plain</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_02_CAMO"><Original>[RTBF] Trần Quang Huy - Camo</Original><English>[RTBF] Trần Quang Huy - Camo</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_03_PLAIN"><Original>[RTBF] Lê Đức Hoài - Plain</Original><English>[RTBF] Lê Đức Hoài - Plain</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_03_CAMO"><Original>[RTBF] Lê Đức Hoài - Camo</Original><English>[RTBF] Lê Đức Hoài - Camo</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_04_PLAIN"><Original>[RTBF] Phạm Hữu Dật - Plain</Original><English>[RTBF] Phạm Hữu Dật - Plain</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_04_CAMO"><Original>[RTBF] Phạm Hữu Dật - Camo</Original><English>[RTBF] Phạm Hữu Dật - Camo</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_05_PLAIN"><Original>[RTBF] Võ Văn Khoa - Plain</Original><English>[RTBF] Võ Văn Khoa - Plain</English></Key>
+<Key ID="STR_RTBF_CC_LDNN_05_CAMO"><Original>[RTBF] Võ Văn Khoa - Camo</Original><English>[RTBF] Võ Văn Khoa - Camo</English></Key>
+</Container></Package></Project>

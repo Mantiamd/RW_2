@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="RTBF Campaign Cast"><Package name="rtbf_campaign_vn_young"><Container name="Faces">
+<Key ID="STR_RTBF_CC_VN_YOUNG_01_PLAIN"><Original>[RTBF] Nguyễn Thanh Bình - Plain</Original><English>[RTBF] Nguyễn Thanh Bình - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_02_PLAIN"><Original>[RTBF] Trần Văn Đông - Plain</Original><English>[RTBF] Trần Văn Đông - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_03_PLAIN"><Original>[RTBF] Lê Hữu Phong - Plain</Original><English>[RTBF] Lê Hữu Phong - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_04_PLAIN"><Original>[RTBF] Phạm Quốc Bảo - Plain</Original><English>[RTBF] Phạm Quốc Bảo - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_05_PLAIN"><Original>[RTBF] Võ Minh Khôi - Plain</Original><English>[RTBF] Võ Minh Khôi - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_06_PLAIN"><Original>[RTBF] Bùi Đức Hiệp - Plain</Original><English>[RTBF] Bùi Đức Hiệp - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_07_PLAIN"><Original>[RTBF] Đỗ Thanh Long - Plain</Original><English>[RTBF] Đỗ Thanh Long - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_08_PLAIN"><Original>[RTBF] Hoàng Văn Hậu - Plain</Original><English>[RTBF] Hoàng Văn Hậu - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_09_PLAIN"><Original>[RTBF] Ngô Minh Hiếu - Plain</Original><English>[RTBF] Ngô Minh Hiếu - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_10_PLAIN"><Original>[RTBF] Phan Quốc Định - Plain</Original><English>[RTBF] Phan Quốc Định - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_11_PLAIN"><Original>[RTBF] Đặng Văn Triều - Plain</Original><English>[RTBF] Đặng Văn Triều - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_12_PLAIN"><Original>[RTBF] Lý Hữu Nam - Plain</Original><English>[RTBF] Lý Hữu Nam - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_13_PLAIN"><Original>[RTBF] Trương Đức Duy - Plain</Original><English>[RTBF] Trương Đức Duy - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_14_PLAIN"><Original>[RTBF] Hồ Văn Sang - Plain</Original><English>[RTBF] Hồ Văn Sang - Plain</English></Key>
+<Key ID="STR_RTBF_CC_VN_YOUNG_15_PLAIN"><Original>[RTBF] Mai Thanh Tú - Plain</Original><English>[RTBF] Mai Thanh Tú - Plain</English></Key>
+</Container></Package></Project>

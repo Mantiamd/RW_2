@@ -1,6 +1,6 @@
 """Offline checks for RW_2 that need no game: CfgFunctions entries and their files, function names used in code,
 SQF and config bracket/quote balance, macro argument counts (a comma in a tooltip splits a macro argument), in-mod file
-references, the RW Test catalog and the example import files (format, handlers, ids, grids on the map).
+references, the character face addons, the RW Test catalog and the example import files (format, handlers, ids, grids on the map).
 Read-only. Prints FAIL/WARN/INFO/PASS lines and exits 1 when anything fails.
 Usage: python tools/static_check.py [repo root]
        python tools/static_check.py --import <rw_import.txt> [repo root]
@@ -396,6 +396,49 @@ def check_paths():
     for a in glob.glob(os.path.join(ROOT, "addons", "*", "")):
         if not os.path.isfile(os.path.join(a, "$PBOPREFIX$")): out("FAIL", "paths", f"{rel(a)} has no $PBOPREFIX$")
 
+# ---------------------------------------------------------------- 5b. character face addons (TheDUDE's rtbf_campaign_*)
+def check_faces():
+    """Each rtbf_campaign_* face addon: prefix equals the folder name, brackets balance, every texture and material path
+    in config.cpp and the .rvmat files exists, every $STR_ key is in stringtable.xml, every face its README lists is
+    defined, and no face class is defined twice across the addons."""
+    addons = sorted(glob.glob(os.path.join(ROOT, "addons", "rtbf_campaign_*", "")))
+    classes = {}; refs = 0; bad = 0
+    for a in addons:
+        name = os.path.basename(os.path.normpath(a))
+        pf = os.path.join(a, "$PBOPREFIX$")
+        if os.path.isfile(pf) and read(pf).strip().lstrip("\\") != name:
+            bad += 1; out("FAIL", "faces", f"{rel(pf)} is not '{name}'")
+        cfg = os.path.join(a, "config.cpp")
+        if not os.path.isfile(cfg):
+            bad += 1; out("FAIL", "faces", f"{rel(a)} has no config.cpp"); continue
+        text = read(cfg)
+        code, probs = strip_code(text, sqf=False)
+        for line, msg in probs + bracket_problems(code):
+            bad += 1; out("FAIL", "faces", f"{rel(cfg)}:{line} {msg}")
+        for m in re.finditer(r"class\s+(rtbf_cc_\w+)\s*:", text):
+            c = m.group(1).lower()
+            if c in classes:
+                bad += 1; out("FAIL", "faces", f"face {m.group(1)} defined in both {classes[c]} and {name}")
+            classes[c] = name
+        for f in [cfg] + glob.glob(os.path.join(a, "**", "*.rvmat"), recursive=True):
+            for m in re.finditer(r'"\\?(rtbf_campaign_\w+\\[^"]+)"', read(f)):
+                refs += 1
+                if not os.path.isfile(os.path.join(ROOT, "addons", *m.group(1).split("\\"))):
+                    bad += 1; out("FAIL", "faces", f"{rel(f)} references missing file {m.group(1)}")
+        st = os.path.join(a, "stringtable.xml")
+        keys = set(k.lower() for k in re.findall(r'<Key ID="(\w+)"', read(st))) if os.path.isfile(st) else set()
+        for k in set(re.findall(r'"\$(STR_\w+)"', text)):
+            if k.lower() not in keys:
+                bad += 1; out("FAIL", "faces", f"{rel(cfg)} uses {k}, which is not in stringtable.xml")
+        rd = os.path.join(a, "README.txt")
+        if os.path.isfile(rd):
+            for c in re.findall(r"^\s*(?:Plain|Camo):\s*(\w+)", read(rd), re.M):
+                if c.lower() not in classes or classes[c.lower()] != name:
+                    bad += 1; out("FAIL", "faces", f"{rel(rd)} lists {c}, which {name}/config.cpp does not define")
+    if addons:
+        out("PASS" if not bad else "INFO", "faces",
+            f"{len(addons)} face addons, {len(classes)} faces, {refs} texture and material paths checked, {bad} problems")
+
 # ---------------------------------------------------------------- 6. handlers
 def registered_types():
     types = {}
@@ -565,6 +608,7 @@ check_syntax()
 check_version()
 check_macros()
 check_paths()
+check_faces()
 types = registered_types()
 out("INFO", "handlers", f"{len(types)} instruction types registered: " + ", ".join(sorted(types)))
 for t, (fn, f) in types.items():

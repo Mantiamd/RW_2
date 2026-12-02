@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="RTBF Campaign Cast"><Package name="rtbf_campaign_us_advisors"><Container name="Faces">
+<Key ID="STR_RTBF_CC_US_ADVISORS_01_PLAIN"><Original>[RTBF] Rafael Luis Ortega - Plain</Original><English>[RTBF] Rafael Luis Ortega - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_01_CAMO"><Original>[RTBF] Rafael Luis Ortega - Camo</Original><English>[RTBF] Rafael Luis Ortega - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_02_PLAIN"><Original>[RTBF] Walter James Brooks - Plain</Original><English>[RTBF] Walter James Brooks - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_02_CAMO"><Original>[RTBF] Walter James Brooks - Camo</Original><English>[RTBF] Walter James Brooks - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_03_PLAIN"><Original>[RTBF] Samuel Nathaniel Price - Plain</Original><English>[RTBF] Samuel Nathaniel Price - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_03_CAMO"><Original>[RTBF] Samuel Nathaniel Price - Camo</Original><English>[RTBF] Samuel Nathaniel Price - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_04_PLAIN"><Original>[RTBF] Eddie Paul Coleman - Plain</Original><English>[RTBF] Eddie Paul Coleman - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_04_CAMO"><Original>[RTBF] Eddie Paul Coleman - Camo</Original><English>[RTBF] Eddie Paul Coleman - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_05_PLAIN"><Original>[RTBF] Thomas Reed Malloy - Plain</Original><English>[RTBF] Thomas Reed Malloy - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_05_CAMO"><Original>[RTBF] Thomas Reed Malloy - Camo</Original><English>[RTBF] Thomas Reed Malloy - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_06_PLAIN"><Original>[RTBF] Patrick Joseph Keane - Plain</Original><English>[RTBF] Patrick Joseph Keane - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_06_CAMO"><Original>[RTBF] Patrick Joseph Keane - Camo</Original><English>[RTBF] Patrick Joseph Keane - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_07_PLAIN"><Original>[RTBF] Richard Alan Whitcomb - Plain</Original><English>[RTBF] Richard Alan Whitcomb - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_07_CAMO"><Original>[RTBF] Richard Alan Whitcomb - Camo</Original><English>[RTBF] Richard Alan Whitcomb - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_08_PLAIN"><Original>[RTBF] Miguel Antonio Salazar - Plain</Original><English>[RTBF] Miguel Antonio Salazar - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_08_CAMO"><Original>[RTBF] Miguel Antonio Salazar - Camo</Original><English>[RTBF] Miguel Antonio Salazar - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_09_PLAIN"><Original>[RTBF] Peter Kalani Kealoha - Plain</Original><English>[RTBF] Peter Kalani Kealoha - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_09_CAMO"><Original>[RTBF] Peter Kalani Kealoha - Camo</Original><English>[RTBF] Peter Kalani Kealoha - Camo</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_10_PLAIN"><Original>[RTBF] Daniel Iosefa Tuiasosopo - Plain</Original><English>[RTBF] Daniel Iosefa Tuiasosopo - Plain</English></Key>
+<Key ID="STR_RTBF_CC_US_ADVISORS_10_CAMO"><Original>[RTBF] Daniel Iosefa Tuiasosopo - Camo</Original><English>[RTBF] Daniel Iosefa Tuiasosopo - Camo</English></Key>
+</Container></Package></Project>
