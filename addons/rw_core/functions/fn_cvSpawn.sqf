@@ -8,7 +8,7 @@
     time it comes onto the map ("vehicles" empty) it is built as an uncached convoy is. After that it is rebuilt
     from the records it left the map with: each vehicle's damage, fuel and cargo, and each man's loadout and
     seat, so nothing lost or looted comes back. Either way the column first moves clear of any vehicle or wreck on
-    its spots and the terrain objects around them are hidden for 5 minutes. A rebuilt convoy is not counted as a new spawn, its men are not
+    its spots and the terrain objects around them are hidden for 60 seconds. A rebuilt convoy is not counted as a new spawn, its men are not
     rolled for intel again, and RW_fnc_cvCache watches it instead of RW_fnc_cvMonitor.
 */
 params [["_convoy", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_entity", createHashMap, [createHashMap]]];
@@ -37,7 +37,7 @@ private _crewClasses = _settings get "crewClassname";
 // The column is created with CAN_COLLIDE, so nothing may be in the way, both the first time and when a cached convoy
 // comes back mid-route. A wreck or another vehicle on any of its spots moves the whole column on along the road in
 // 15 m steps, or back if the road ends first. Then the trees, rocks, walls and fences around every spot are hidden
-// for 5 minutes (RW_fnc_lrClear, shared with Logistics Route).
+// for 60 seconds (RW_fnc_lrClear, shared with Logistics Route).
 private _count = if (_fresh) then { count _classes } else { count _records };
 private _length = _route get "length";
 private _fnc_free = {
@@ -49,6 +49,9 @@ private _fnc_free = {
     };
     _free
 };
+// The rear vehicles are never laid out before the start of the path: they would all be clamped to its first point,
+// on top of each other, and wreck each other as they spawn.
+_progress = _progress max (((_count - 1) * _spacing) min _length);
 private _start = _progress;
 if !([_progress] call _fnc_free) then {
     private _found = false;
@@ -66,7 +69,7 @@ if !([_progress] call _fnc_free) then {
 };
 private _hidden = 0;
 for "_i" from 0 to (_count - 1) do {
-    _hidden = _hidden + ([([_path, _progress - _i * _spacing] call RW_fnc_lrAlong) select 0, 50, 300] call RW_fnc_lrClear);
+    _hidden = _hidden + ([([_path, _progress - _i * _spacing] call RW_fnc_lrAlong) select 0, 50, 60] call RW_fnc_lrClear);
 };
 if (_settings get "debug") then {
     diag_log format ["RW Convoy '%1': %2 terrain objects hidden along the column; lead moved %3 m to %4 m along the route to stay clear of vehicles.",
@@ -98,8 +101,20 @@ if (_fresh) then {
             } forEach (allTurrets [_vehicle, false]);
             { if (vehicle _x isEqualTo _x) then { deleteVehicle _x } } forEach (units _group);
         };
+        // No seat was filled above (an empty crew config, or a driver order the engine dropped): a driver alone, set
+        // down beside the vehicle and put in its driver seat, so it still drives.
+        if ((crew _vehicle) isEqualTo [] && {alive _vehicle}) then {
+            private _driverClasses = _crewClasses + (_settings get "passengerClassnames");
+            if (_driverClasses isEqualTo []) then { _driverClasses = [getText (configOf _vehicle >> "crew")] select { _x != "" } };
+            if (_driverClasses isNotEqualTo []) then {
+                private _driver = _group createUnit [selectRandom _driverClasses, _vehicle getPos [6, (getDir _vehicle) + 90], [], 0, "NONE"];
+                _driver moveInDriver _vehicle;
+                if (driver _vehicle != _driver) then { deleteVehicle _driver };
+            };
+        };
         if ((crew _vehicle) isEqualTo []) then {
-            [format ["Convoy '%1' vehicle class '%2' has no crew seats, so it was removed.", _id, _class]] call RW_fnc_warn;
+            [format ["Convoy '%1' vehicle class '%2' %3, so it was removed.", _id, _class,
+                ["has no seat a driver can take", "was wrecked as it spawned"] select !alive _vehicle]] call RW_fnc_warn;
             deleteVehicle _vehicle;
         } else {
             _vehicles pushBack _vehicle;

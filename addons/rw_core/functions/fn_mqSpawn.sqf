@@ -119,8 +119,20 @@ private _crewClasses = _settings get "crewClassname";
         } forEach (allTurrets [_vehicle, false]);
         { if (vehicle _x isEqualTo _x) then { deleteVehicle _x } } forEach (units _group);
     };
+    // No seat was filled above (an empty crew config, or a driver order the engine dropped): a driver alone, set
+    // down beside the vehicle and put in its driver seat, so it still drives.
+    if ((crew _vehicle) isEqualTo [] && {alive _vehicle}) then {
+        private _driverClasses = _crewClasses + (_settings get "passengerClassnames");
+        if (_driverClasses isEqualTo []) then { _driverClasses = [getText (configOf _vehicle >> "crew")] select { _x != "" } };
+        if (_driverClasses isNotEqualTo []) then {
+            private _driver = _group createUnit [selectRandom _driverClasses, _vehicle getPos [6, (getDir _vehicle) + 90], [], 0, "NONE"];
+            _driver moveInDriver _vehicle;
+            if (driver _vehicle != _driver) then { deleteVehicle _driver };
+        };
+    };
     if ((crew _vehicle) isEqualTo []) then {
-        [format ["Mounted QRF '%1' vehicle class '%2' has no crew seats, so it was removed.", _id, _class]] call RW_fnc_warn;
+        [format ["Mounted QRF '%1' vehicle class '%2' %3, so it was removed.", _id, _class,
+            ["has no seat a driver can take", "was wrecked as it spawned"] select !alive _vehicle]] call RW_fnc_warn;
         deleteVehicle _vehicle;
     } else {
         _vehicles pushBack _vehicle;
