@@ -3,12 +3,21 @@
     of the trigger side came near. Server only; called by RW_fnc_lrTick.
 
       boat:  a boat on the water with its crew and escorts, steered by the shared RW_fnc_brMove handler. A stash
-             man handed over from the stash before it (load "handover") takes the helm.
-      truck: a truck on the road with its crew and escorts, driving the rest of the road route.
-      carry: a group of disguised mules (RW_fnc_lrMules) walking the rest of the trail.
-      stash: when a carry leg follows, its mules walking in to the stash from 200 m. Each stash's own guard is
+             man handed over from the stash before it (load "handover") takes the helm, and the men who took the
+             packs at the stash board with him. Otherwise the packs go on the men aboard, the driver first.
+      truck: a truck on the road with its crew and escorts, driving the rest of the road route, with the load's
+             supplies loose in its inventory beside its own cargo items.
+      carry: a group of disguised mules (RW_fnc_lrMules) walking the rest of the trail, one pack each.
+      stash: the next leg's carrier waiting there, already holding the supplies. Each stash's own guard is
              RW_fnc_lrGuard's, not the load's.
-      drop:  the truck that brought the load, parked at the end of its road, when the stage before is a truck.
+      drop:  the truck that brought the load, parked at the end of its road with the supplies in its inventory,
+             when the stage before is a truck; otherwise as a stash.
+
+    With _waitIndex the carrier of that stage is spawned instead as the load's receivers ("waiting"): it waits at
+    the start of its leg for the load to be handed over (RW_fnc_lrHandoff) and is kept apart from the load's own
+    carrier until the load enters its stage. Mules stand at the handoff spot, a boat's men wait ashore at the stash
+    one for each pack (the boat comes when the load leaves, so two boats are never seen there at once), and a truck
+    stands on its road held. Without _withPacks they wait empty-handed.
 
     A load waiting at the end of a leg is placed short of the end, so it can drive the last stretch when the next
     stage frees. The spawn point slides back along the path past any wreck or vehicle already there, or on along it
@@ -16,14 +25,15 @@
     5 minutes (RW_fnc_lrClear) so it doesn't come into the world inside one. Every man gets
     the questioning action, intel, kill and capture counting, and contact tracking.
 */
-params [["_route", createHashMap, [createHashMap]], ["_load", createHashMap, [createHashMap]]];
+params [["_route", createHashMap, [createHashMap]], ["_load", createHashMap, [createHashMap]], ["_waitIndex", -1, [0]], ["_withPacks", true, [true]]];
 
 if (!isServer) exitWith {};
 
 private _id = _route get "id";
 private _settings = _route get "settings";
 private _stages = _route get "stages";
-private _index = _load get "stage";
+private _waiting = _waitIndex >= 0;
+private _index = [_load get "stage", _waitIndex] select _waiting;
 private _stage = _stages select _index;
 private _type = _stage get "type";
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "targetSide"));
@@ -110,12 +120,15 @@ private _fnc_escorts = {
 };
 
 private _fnc_vehicle = {
-    params ["_class", "_pos", "_dir"];
+    params ["_class", "_pos", "_dir", ["_packs", []]];
     private _made = createVehicle [_class, _pos, [], 0, "CAN_COLLIDE"];
     _made setDir _dir;
-    // Every vehicle starts empty, so the listed items are its only cargo.
+    // The default inventory always goes, so the vehicle's own stock is never read as the load's supplies. A truck
+    // gets the listed cargo items as its own cargo, with the load's supplies loose beside them; a boat's supplies
+    // are in its men's packs, so it gets none.
     private _cargo = _settings get "cargoItems";
-    if (_cargo isNotEqualTo []) then { [[_made], _cargo] call RW_fnc_fillCargo };
+    [[_made], [_cargo, []] select (_made isKindOf "Ship")] call RW_fnc_fillCargo;
+    if (_packs isNotEqualTo []) then { ["load", _made, _packs] call RW_fnc_lrPacks };
     _made
 };
 
@@ -126,6 +139,76 @@ private _fnc_waypoints = {
         _wp setWaypointType "MOVE";
         _wp setWaypointCompletionRadius _radius;
     } forEach _points;
+};
+
+private _packs = [[], _load getOrDefault ["packs", []]] select _withPacks;
+
+if (_waiting) exitWith {
+    private _path = _stage get "path";
+    // A little way along their own leg, so a truck pulling in stops short of them instead of in them.
+    private _offset = switch (_type) do { case "truck": { 30 }; case "carry": { 10 }; default { 0 } };
+    ([_path, _offset min ((_stage get "length") / 2)] call RW_fnc_lrAlong) params ["_pos", "_dir", "_nextIndex"];
+    private _group = createGroup [_side, true];
+    _groups pushBack _group;
+    switch (_type) do {
+        case "carry": {
+            private _mules = [];
+            for "_i" from 1 to (_settings get "muleCount") do {
+                _mules pushBack (_group createUnit [selectRandom (_settings get "muleClassnames"), _pos, [], 3, "NONE"]);
+            };
+            ["setup", _mules, _settings] call RW_fnc_lrMules;
+            { [_x, "mule"] call _fnc_man } forEach _mules;
+            ["spread", _mules, _packs, objNull] call RW_fnc_lrPacks;
+            _group setBehaviour "CARELESS";
+            _group setCombatMode "BLUE";
+            _group setSpeedMode "LIMITED";
+            _group setFormation "FILE";
+        };
+        case "boat": {
+            private _stash = (_stages select ((_index - 1) max 0)) getOrDefault ["pos", _pos];
+            private _classes = _settings get "escortClassnames";
+            if (_classes isEqualTo []) then { _classes = _settings get "crewClassname" };
+            if (_classes isEqualTo []) then { _classes = _settings get "muleClassnames" };
+            private _hands = [];
+            for "_i" from 1 to ((count (_load getOrDefault ["packs", []])) max 1) do {
+                _hands pushBack (_group createUnit [selectRandom _classes, _stash, [], 4, "NONE"]);
+            };
+            { [_x, "escort"] call _fnc_man } forEach _hands;
+            ["spread", _hands, _packs, objNull] call RW_fnc_lrPacks;
+            _group setBehaviour "SAFE";
+            _group setCombatMode "YELLOW";
+        };
+        case "truck": {
+            _cleared = [_pos, 50, 300] call RW_fnc_lrClear;
+            _vehicle = [selectRandom (_settings get "truckClassnames"), _pos, _dir, _packs] call _fnc_vehicle;
+            if !([_vehicle, _group, _pos, "truck"] call _fnc_crew) exitWith {};
+            [_vehicle] call _fnc_escorts;
+            _group setBehaviour "SAFE";
+            _group setSpeedMode "NORMAL";
+            _group setCombatMode "YELLOW";
+            _vehicle forceFollowRoad true;
+            [_group, _path select [_nextIndex, count _path - _nextIndex], 20] call _fnc_waypoints;
+            // Held until the load is his; RW_fnc_lrLive lets him go once the handoff is done.
+            (driver _vehicle) disableAI "MOVE";
+            (driver _vehicle) setVariable ["RW_lr_hold", true];
+        };
+    };
+    if (!isNull _vehicle && {isNull driver _vehicle}) exitWith {
+        { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);
+        deleteVehicle _vehicle;
+        { deleteVehicle _x } forEach _units;
+        { deleteGroup _x } forEach _groups;
+    };
+    _load set ["waiting", createHashMapFromArray [["stage", _index], ["type", _type], ["units", _units], ["groups", _groups], ["vehicle", _vehicle]]];
+    if (_units isNotEqualTo []) then {
+        [_units, _settings, _label] call RW_fnc_intelDrop;
+        [_route, _groups select { units _x isNotEqualTo [] }, _settings, RW_fnc_lrReport] call RW_fnc_trackContacts;
+    };
+    if (_settings get "debug") then {
+        private _where = ((_units + [_vehicle]) select { !isNull _x }) param [0, objNull];
+        diag_log format ["RW %1: load %2 receivers for stage %3 (%4) wait at grid %5 with %6 men%7.", _label, _load get "n", _stage get "number", _type,
+            [getPosATL _where] call RW_fnc_posToGrid, count _units, ["", " and the supplies"] select (_packs isNotEqualTo [])];
+    };
 };
 
 if ((_stage get "kind") == "leg") then {
@@ -164,13 +247,45 @@ if ((_stage get "kind") == "leg") then {
             _vehicle = [selectRandom (_settings get "boatClassnames"), _pos, _dir] call _fnc_vehicle;
             _vehicle setPosASL [_pos select 0, _pos select 1, 0];
             private _handover = (_load getOrDefault ["handover", []]) select { alive _x };
-            private _helm = if (_handover isNotEqualTo []) then { _handover select 0 } else { objNull };
+            private _helm = _handover param [0, objNull];
             if !([_vehicle, _group, _pos, "boat", _helm] call _fnc_crew) exitWith {};
             if (!isNull _helm) then {
-                _load set ["handover", _handover - [_helm]];
+                _handover = _handover - [_helm];
                 _helm setVariable ["RW_lr_role", "boat"];
             };
+            // The men who took the packs at the stash board too. One who finds no seat leaves his pack's supplies
+            // in the boat's inventory and stays ashore, and the tick sends him off with the leftovers.
+            private _hands = _handover select { !(_x getVariable ["ace_captives_isHandcuffed", false]) };
+            {
+                private _hand = _x;
+                _hand moveInCargo _vehicle;
+                if (isNull objectParent _hand) then { _hand moveInAny _vehicle };
+                if (isNull objectParent _hand) then {
+                    ["load", _vehicle, [["take", _hand] call RW_fnc_lrPacks] select { _x isNotEqualTo [] }] call RW_fnc_lrPacks;
+                } else {
+                    _units pushBack _hand;
+                    _groups pushBackUnique (group _hand);
+                    _handover = _handover - [_hand];
+                };
+            } forEach _hands;
+            _load set ["handover", _handover];
             [_vehicle] call _fnc_escorts;
+            // From data the supplies go on the men aboard, the driver first, and spare packs in the inventory.
+            if (_hands isEqualTo []) then {
+                // One man per pack: a hand for each pack the crew cannot carry, in any free seat. A boat too small for
+                // them keeps the rest in its inventory, and they are handed over at the stash without a walker.
+                private _handClasses = _settings get "escortClassnames";
+                if (_handClasses isEqualTo []) then { _handClasses = _settings get "muleClassnames" };
+                if (_handClasses isNotEqualTo []) then {
+                    for "_i" from 1 to ((count _packs) - (count crew _vehicle)) do {
+                        private _hand = _group createUnit [selectRandom _handClasses, getPosATL _vehicle, [], 0, "CAN_COLLIDE"];
+                        _hand moveInAny _vehicle;
+                        if (isNull objectParent _hand) exitWith { deleteVehicle _hand };
+                        [_hand, "escort"] call _fnc_man;
+                    };
+                };
+                ["spread", [driver _vehicle] + ((crew _vehicle) - [driver _vehicle]), _packs, _vehicle] call RW_fnc_lrPacks;
+            };
 
             _group setBehaviour "AWARE";
             _group setCombatMode "YELLOW";
@@ -223,7 +338,7 @@ if ((_stage get "kind") == "leg") then {
         };
         case "truck": {
             _cleared = [_pos, 50, 300] call RW_fnc_lrClear;
-            _vehicle = [selectRandom (_settings get "truckClassnames"), _pos, _dir] call _fnc_vehicle;
+            _vehicle = [selectRandom (_settings get "truckClassnames"), _pos, _dir, _packs] call _fnc_vehicle;
             if !([_vehicle, _group, _pos, "truck"] call _fnc_crew) exitWith {};
             [_vehicle] call _fnc_escorts;
             _group setBehaviour "SAFE";
@@ -239,6 +354,7 @@ if ((_stage get "kind") == "leg") then {
             };
             ["setup", _mules, _settings] call RW_fnc_lrMules;
             { [_x, "mule"] call _fnc_man } forEach _mules;
+            ["spread", _mules, _packs, objNull] call RW_fnc_lrPacks;
             _group setBehaviour "CARELESS";
             _group setCombatMode "BLUE";
             _group setSpeedMode "LIMITED";
@@ -247,44 +363,23 @@ if ((_stage get "kind") == "leg") then {
         };
     };
 } else {
-    private _group = createGroup [_side, true];
-    _groups pushBack _group;
-    if (_type == "stash") then {
-        // The mules for a carry leg walk in from 200 m while the load waits. Joining late, they start as far out
-        // as they would still be by now.
-        private _next = if (_index < count _stages - 1) then { _stages select (_index + 1) } else { createHashMap };
-        if ((_next getOrDefault ["type", ""]) == "carry") then {
-            private _stash = _stage get "pos";
-            private _left = (200 - (_load get "progress") * ((_settings get "muleSpeed") / 3.6)) max 0;
-            private _from = _stash;
-            if (_left > 10) then {
-                for "_try" from 1 to 12 do {
-                    private _p = _stash getPos [_left, random 360];
-                    if (!surfaceIsWater _p) exitWith { _from = _p };
-                };
-            };
-            private _mules = [];
-            for "_i" from 1 to (_settings get "muleCount") do {
-                _mules pushBack (_group createUnit [selectRandom (_settings get "muleClassnames"), _from, [], 3, "NONE"]);
-            };
-            ["setup", _mules, _settings] call RW_fnc_lrMules;
-            { [_x, "mule"] call _fnc_man } forEach _mules;
-            _group setBehaviour "CARELESS";
-            _group setCombatMode "BLUE";
-            _group setSpeedMode "LIMITED";
-            _group setFormation "FILE";
-            if ((_from distance2D _stash) > 10) then { [_group, [_stash getPos [4, random 360]], 5] call _fnc_waypoints };
-        };
+    private _prev = if (_index > 0) then { _stages select (_index - 1) } else { createHashMap };
+    if (_type == "drop" && {(_prev getOrDefault ["type", ""]) == "truck"}) then {
+        // The truck that brought the load waits at the end of its road with the supplies in its inventory; the next
+        // carrier comes out to it (RW_fnc_lrTick).
+        private _group = createGroup [_side, true];
+        _groups pushBack _group;
+        private _path = _prev get "path";
+        ([_path, _prev get "length"] call RW_fnc_lrAlong) params ["_pos", "_dir"];
+        _cleared = [_pos, 50, 300] call RW_fnc_lrClear;
+        _vehicle = [selectRandom (_settings get "truckClassnames"), _pos, _dir, _packs] call _fnc_vehicle;
+        [_vehicle, _group, _pos, "truck"] call _fnc_crew;
+        _group setBehaviour "SAFE";
+        _group setCombatMode "YELLOW";
     } else {
-        private _prev = if (_index > 0) then { _stages select (_index - 1) } else { createHashMap };
-        if ((_prev getOrDefault ["type", ""]) == "truck") then {
-            private _path = _prev get "path";
-            ([_path, _prev get "length"] call RW_fnc_lrAlong) params ["_pos", "_dir"];
-            _cleared = [_pos, 50, 300] call RW_fnc_lrClear;
-            _vehicle = [selectRandom (_settings get "truckClassnames"), _pos, _dir] call _fnc_vehicle;
-            [_vehicle, _group, _pos, "truck"] call _fnc_crew;
-            _group setBehaviour "SAFE";
-            _group setCombatMode "YELLOW";
+        // At a stash the load waits with the next leg's carrier, who already holds the supplies.
+        if (_index < count _stages - 1 && {((_stages select (_index + 1)) get "kind") == "leg"}) then {
+            [_route, _load, _index + 1, true] call RW_fnc_lrSpawn;
         };
     };
 };

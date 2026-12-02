@@ -6,10 +6,55 @@
     With _release the carrier is done with the load (handed over, arrived, or lost) but players may still be near,
     so it is left in the world and RW_fnc_lrTick deletes it once no trigger-side player is within
     deleteSafeDistance. Wrecks are never deleted.
+
+    The load's receivers waiting for it (load "waiting") go the same way. A handoff still running is finished at
+    once first (RW_fnc_lrHandoff), and going back to data the load's "packs" are read back from whoever holds them,
+    so supplies lost or taken on the map stay lost.
 */
 params [["_route", createHashMap, [createHashMap]], ["_load", createHashMap, [createHashMap]], ["_release", false, [false]]];
 
 if (!isServer) exitWith {};
+
+["finish", _route, _load, !_release] call RW_fnc_lrHandoff;
+private _receivers = _load getOrDefault ["waiting", createHashMap];
+private _receiverUnits = _receivers getOrDefault ["units", []];
+private _receiverVehicle = _receivers getOrDefault ["vehicle", objNull];
+
+if (!_release) then {
+    // At a stash the receivers hold the supplies; on a leg, or at a drop where the truck waits, the carrier does.
+    private _atPoint = (((_route get "stages") select (_load get "stage")) get "kind") == "point"
+        && {!alive (_load getOrDefault ["vehicle", objNull])};
+    private _units = if (_atPoint) then { _receiverUnits } else { _load getOrDefault ["units", []] };
+    private _vehicle = if (_atPoint) then { _receiverVehicle } else { _load getOrDefault ["vehicle", objNull] };
+    private _packs = (_units select {
+        alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} && {!(_x getVariable ["RW_lr_revealed", false])}
+    }) apply { ["read", _x] call RW_fnc_lrPacks };
+    _packs = _packs select { _x isNotEqualTo [] };
+    if (alive _vehicle) then { _packs append (["inventory", _vehicle, _load getOrDefault ["packs", []]] call RW_fnc_lrPacks) };
+    // Nothing on the map means nothing was spawned to hold them, so the list stands.
+    if (_units isNotEqualTo [] || {!isNull _vehicle}) then { _load set ["packs", _packs] };
+};
+
+if (_receiverUnits isNotEqualTo [] || {!isNull _receiverVehicle}) then {
+    if (_release) then {
+        (_route get "leftovers") pushBack createHashMapFromArray [
+            ["units", _receiverUnits],
+            ["vehicles", [[], [_receiverVehicle]] select (!isNull _receiverVehicle)],
+            ["groups", _receivers getOrDefault ["groups", []]],
+            ["after", 0],
+            ["walk", false],
+            ["radius", (_route get "settings") get "deleteSafeDistance"]
+        ];
+    } else {
+        if (alive _receiverVehicle) then {
+            { _receiverVehicle deleteVehicleCrew _x } forEach (crew _receiverVehicle);
+            deleteVehicle _receiverVehicle;
+        };
+        { if (!isNull _x) then { deleteVehicle _x } } forEach _receiverUnits;
+        { if (!isNull _x && {units _x isEqualTo []}) then { deleteGroup _x } } forEach (_receivers getOrDefault ["groups", []]);
+    };
+};
+_load set ["waiting", createHashMap];
 
 // The boat stops being steered either way; a released boat just sits where it is.
 private _column = _load getOrDefault ["column", createHashMap];

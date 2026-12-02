@@ -6,7 +6,8 @@
     _loads:  hashmaps with "n" (load number), "state" (queued or active), "stage" (-1 while queued), "progress"
              (meters along a leg, seconds at a point), "done" and "live".
 
-    A point counts down its time whether or not it is live. A leg moves on the clock only while it is data; a live
+    A point counts down its time whether or not it is live, but not while its supplies are still being handed over
+    (load "pending", RW_fnc_lrHandoff): the time at a stash starts once the packs have changed hands. A leg moves on the clock only while it is data; a live
     leg's progress and "done" are set by RW_fnc_lrLive from its carrier. Each stage holds one load. A done load moves
     on when the next stage is free, otherwise it waits. Loads are moved from the furthest stage back, so a stage
     freed this step can take the load behind it in the same step, and queued loads enter in number order.
@@ -23,6 +24,7 @@ private _last = count _stages - 1;
     if ((_x get "state") != "active") then { continue };
     private _stage = _stages select (_x get "stage");
     if ((_stage get "kind") == "point") then {
+        if (count (_x getOrDefault ["pending", createHashMap]) > 0) then { continue };
         _x set ["progress", (_x get "progress") + _dt];
         if ((_x get "progress") >= (_stage get "duration")) then { _x set ["done", true] };
     } else {

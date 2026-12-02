@@ -38,7 +38,7 @@ private _spec = [
     ["pistolClassname", "PistolClassname", "vn_m1911"],
     ["pistolMagazine", "PistolMagazine", "vn_m1911_mag"],
     ["guardClassname", "GuardClassname", ["O_hssn_nlf68_scout_mat49_localforce", "O_hssn_nlf68_scout_mat49_localforce"]],
-    ["stashTime", "StashTime", 300],
+    ["stashTime", "StashTime", 20],
     ["waitTime", "WaitTime", 120],
     ["crewLingerTime", "CrewLingerTime", 120],
     ["crewLeaveDistance", "CrewLeaveDistance", 300],

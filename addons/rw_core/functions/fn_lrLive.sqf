@@ -8,17 +8,20 @@
     be revealed, and the carry leg is then lost as soon as it starts.
 
     Otherwise progress follows the carrier along the path, the load is done once the carrier reaches the end of the
-    leg, and the carrier holds short of the end while the next stage still has a load in it.
+    leg, and the carrier holds short of the end while the next stage still has a load in it. A truck also holds
+    while the supplies are handed to it or from it (load "pending"); mules are left to RW_fnc_lrHandoff then,
+    because they walk to the truck to take their packs.
 */
 params [["_route", createHashMap, [createHashMap]], ["_load", createHashMap, [createHashMap]]];
 
 private _stages = _route get "stages";
 private _index = _load get "stage";
 private _stage = _stages select _index;
-// Mules waiting at a stash for their carry leg are disguised there too.
+// Mules waiting at a stash or drop for their carry leg are disguised there too.
 if ((_stage get "kind") != "leg") exitWith {
-    if ((_stage get "type") == "stash") then {
-        private _waiting = (_load get "units") select {
+    private _receivers = _load getOrDefault ["waiting", createHashMap];
+    if ((_receivers getOrDefault ["type", ""]) == "carry") then {
+        private _waiting = (_receivers get "units") select {
             alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} && {!(_x getVariable ["RW_lr_revealed", false])}
         };
         ["check", _route, _load, _waiting] call RW_fnc_lrMules;
@@ -87,7 +90,8 @@ if (_arrived) then {
 private _nextBusy = _index < count _stages - 1
     && {(_route get "loads") findIf { (_x get "state") == "active" && {(_x get "stage") == _index + 1} } != -1};
 private _short = switch (_type) do { case "boat": { 80 }; case "truck": { 40 }; default { 20 } };
-private _hold = !(_load get "done") && {_nextBusy} && {(_length - (_load get "progress")) < _short};
+private _handing = count (_load getOrDefault ["pending", createHashMap]) > 0;
+private _hold = _handing || {!(_load get "done") && {_nextBusy} && {(_length - (_load get "progress")) < _short}};
 
 switch (_type) do {
     case "boat": {
@@ -97,8 +101,17 @@ switch (_type) do {
         if (_hold && {_state in ["CRUISE", "FLEE"]}) then { _column set ["state", "STOPPED"] };
         if (!_hold && {_state == "STOPPED"}) then { _column set ["state", "CRUISE"] };
     };
+    case "carry": {
+        if (_handing) exitWith {};
+        {
+            if (alive _x && {(_x getVariable ["RW_lr_hold", false]) isNotEqualTo _hold}) then {
+                _x setVariable ["RW_lr_hold", _hold];
+                if (_hold) then { _x disableAI "MOVE" } else { _x enableAI "MOVE" };
+            };
+        } forEach _carrying;
+    };
     default {
-        private _movers = if (_type == "truck") then { [driver _vehicle] } else { _carrying };
+        private _movers = [driver _vehicle];
         {
             if (alive _x && {(_x getVariable ["RW_lr_hold", false]) isNotEqualTo _hold}) then {
                 _x setVariable ["RW_lr_hold", _hold];

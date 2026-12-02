@@ -1,8 +1,8 @@
 /*
     Probe for tools\test-run.ps1 -Mode probe: does the RW_Test catalog Logistics Route L04_LR_Trail (Tien Giang) run
     through all its stages, and do its mules carry one random load of packItems and go back to data unseen?
-    1. Checks every default packItems class exists, and runs RW_fnc_lrMules "setup" on four test men to log what
-       each pack holds.
+    1. Checks every default packItems class exists, and on four test men runs RW_fnc_lrMules "setup" (which leaves
+       them with no pack) and puts on each a pack from RW_fnc_lrPacks "new" with one item class, to log what it holds.
     2. Sets the date to night and starts the catalog instruction through the real handler with one load, a fast data
        boat and short stash and drop waits. Follows the load by its debug marker ("<id> loads") and logs each stage.
     3. When the load reaches its first carry stage, moves the player 150 m from it so the mules spawn and logs their
@@ -30,8 +30,9 @@ private _testPos = RWT_tp getPos [40, 0];
 private _testGroup = createGroup [east, true];
 {
     private _man = _testGroup createUnit ["vn_c_men_22", _testPos, [], 5, "NONE"];
-    private _settings = createHashMapFromArray [["packClassnames", ["vn_o_pack_01", "vn_o_pack_02"]], ["packItems", [_x]]];
+    private _settings = createHashMapFromArray [["packClassnames", ["vn_o_pack_01", "vn_o_pack_02"]], ["packItems", [_x]], ["muleCount", 1]];
     ["setup", [_man], _settings] call RW_fnc_lrMules;
+    ["wear", _man, (["new", _settings] call RW_fnc_lrPacks) select 0] call RW_fnc_lrPacks;
     format ["setup with %1: pack %2, %3 items %4, weapons %5", _x, backpack _man, count backpackItems _man, (backpackItems _man) arrayIntersect (backpackItems _man), weapons _man] call _log;
     deleteVehicle _man;
 } forEach _defaults;

@@ -4,7 +4,9 @@
     Every few seconds it:
       - sends a new load from the entry every loadInterval seconds while it is night, and stops sending at dawn;
       - updates the live legs from their carriers (RW_fnc_lrLive): progress, arrival, holding short, losses;
-      - moves every load through the stages (RW_fnc_lrAdvance) and plays each handoff;
+      - moves every load through the stages (RW_fnc_lrAdvance) and plays each handoff: the next carrier comes out
+        to the handoff spot empty-handed while the load is still within 300 m of it, and once the load arrives the
+        supplies change hands man to man or through a truck's inventory (RW_fnc_lrHandoff);
       - spawns a stage's carrier where a trigger-side player is within presenceRadius of the load, and turns it
         back into data once none is within presenceRadius + 200, and does the same for each stash guard
         (RW_fnc_lrGuard);
@@ -68,7 +70,8 @@ while { true } do {
             _loadNumber = _loadNumber + 1;
             _loads pushBack createHashMapFromArray [
                 ["n", _loadNumber], ["state", "queued"], ["stage", -1], ["progress", 0], ["done", false], ["live", false],
-                ["units", []], ["groups", []], ["vehicle", objNull]
+                ["units", []], ["groups", []], ["vehicle", objNull],
+                ["packs", ["new", _settings] call RW_fnc_lrPacks], ["pending", createHashMap], ["waiting", createHashMap]
             ];
             _nextDeparture = time + (_settings get "loadInterval");
             if (_debug) then { diag_log format ["RW %1: load %2 is waiting at the entry.", _label, _loadNumber] };
@@ -79,7 +82,12 @@ while { true } do {
         if (_debug) then { diag_log format ["RW %1: dawn, no more loads leave tonight.", _label] };
     };
 
-    { if ((_x get "state") == "active" && {_x get "live"}) then { [_route, _x] call RW_fnc_lrLive } } forEach _loads;
+    {
+        if ((_x get "state") == "active" && {_x get "live"}) then {
+            [_route, _x] call RW_fnc_lrLive;
+            if ((_x get "state") == "active") then { ["tick", _route, _x] call RW_fnc_lrHandoff };
+        };
+    } forEach _loads;
 
     // Losses were recorded by RW_fnc_lrLive; their carriers are already released.
     private _events = [_stages, _loads, _dt] call RW_fnc_lrAdvance;
@@ -98,35 +106,153 @@ while { true } do {
         private _prevType = if (_index > 0) then { (_stages select (_index - 1)) get "type" } else { "" };
         if (_index == 0) then { _route set ["loadsSent", (_route get "loadsSent") + 1] };
 
+        private _hands = [];
         if (_wasLive) then {
-            private _mules = (_load get "units") select {
-                alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} && {!(_x getVariable ["RW_lr_revealed", false])}
+            private _kind = _stage get "kind";
+            private _prevKind = if (_index > 0) then { (_stages select (_index - 1)) get "kind" } else { "" };
+            // The carrier of the leg that takes the load next, waiting at the handoff spot. It is spawned now,
+            // empty-handed, if it did not come out in time.
+            private _receiverIndex = [_index, _index + 1] select (_kind == "point");
+            private _fnc_receivers = {
+                if (((_load get "waiting") getOrDefault ["stage", -1]) != _receiverIndex
+                    && {_receiverIndex < count _stages} && {((_stages select _receiverIndex) get "kind") == "leg"}) then {
+                    [_route, _load, _receiverIndex, false] call RW_fnc_lrSpawn;
+                };
+                private _waiting = _load get "waiting";
+                [createHashMap, _waiting] select ((_waiting getOrDefault ["stage", -1]) == _receiverIndex)
             };
+            // The old carrier is taken off the load and handed to RW_fnc_lrHandoff, which leaves it for the
+            // leftovers once the supplies have changed hands.
+            private _fnc_giver = {
+                private _onFoot = !alive (_load get "vehicle");
+                private _spec = createHashMapFromArray [
+                    ["leftUnits", _load get "units"], ["leftGroups", _load get "groups"], ["leftVehicle", _load get "vehicle"],
+                    ["walk", _onFoot], ["linger", [0, _settings get "crewLingerTime"] select _onFoot]
+                ];
+                if (!_onFoot) then {
+                    _spec set ["giverVehicle", _load get "vehicle"];
+                } else {
+                    _spec set ["givers", _load get "units"];
+                };
+                // Packs a beached boat had nobody to carry ashore are handed over without a walker.
+                _spec set ["spare", _load getOrDefault ["spare", []]];
+                _load set ["spare", []];
+                _load set ["units", []];
+                _load set ["groups", []];
+                _load set ["vehicle", objNull];
+                _spec
+            };
+            private _fnc_takers = {
+                params ["_spec", "_receivers"];
+                if ((_receivers get "type") == "truck") then {
+                    _spec set ["receiverVehicle", _receivers get "vehicle"];
+                } else {
+                    _spec set ["receivers", _receivers get "units"];
+                };
+            };
+            // Nobody could come for the supplies, so they stay with the load as data and the old carrier goes.
+            private _fnc_keep = {
+                private _held = ((_load get "units") select {
+                    alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])}
+                }) apply { ["read", _x] call RW_fnc_lrPacks };
+                _held = _held select { _x isNotEqualTo [] };
+                if (alive (_load get "vehicle")) then { _held append (["inventory", _load get "vehicle", _load get "packs"] call RW_fnc_lrPacks) };
+                _held append (_load getOrDefault ["spare", []]);
+                _load set ["spare", []];
+                _load set ["packs", _held];
+                [_route, _load, true] call RW_fnc_lrDespawn;
+            };
+            private _fnc_adopt = {
+                params ["_receivers"];
+                _load set ["units", _receivers get "units"];
+                _load set ["groups", _receivers get "groups"];
+                _load set ["vehicle", _receivers get "vehicle"];
+                _load set ["waiting", createHashMap];
+                _load set ["live", true];
+            };
+
             switch (true) do {
-                case (_prevType == "boat" && {_type == "stash"}): { [_route, _stage, "beach", _load] call RW_fnc_lrStash };
-                // The truck waits at the drop with the load, so it stays the stage's carrier.
+                // A truck waits at a drop with the load still in its inventory, so it stays the carrier until the load
+                // leaves the drop.
                 case (_prevType == "truck" && {_type == "drop"}): { _load set ["live", true] };
-                // The mules who walked in to the stash pick the load up and carry it on.
-                case (_prevType == "stash" && {_type == "carry"} && {_mules isNotEqualTo []}): {
+                // Leaving a drop where the truck waited: it hands its inventory to the next carrier, which takes the
+                // load on.
+                case (_prevKind == "point" && {alive (_load get "vehicle")}): {
+                    private _receivers = call _fnc_receivers;
+                    if (count _receivers == 0) exitWith { call _fnc_keep };
+                    private _at = getPosATL (_load get "vehicle");
+                    private _spec = call _fnc_giver;
+                    _spec set ["at", _at];
+                    [_spec, _receivers] call _fnc_takers;
+                    if (_type == "carry") then { _spec set ["release", "carry"] };
+                    [_receivers] call _fnc_adopt;
+                    ["start", _route, _load, _spec] call RW_fnc_lrHandoff;
+                };
+                // A leg reaches a stash or drop: its men or truck hand the supplies to the next carrier waiting there.
+                case (_prevKind == "leg" && {_kind == "point"}): {
+                    private _receivers = call _fnc_receivers;
+                    if (_prevType == "boat") then {
+                        ([_route, _stage, "beach", _load] call RW_fnc_lrStash) params ["_crew", "_crewGroups"];
+                        _load set ["units", _crew];
+                        _load set ["groups", _crewGroups];
+                    };
+                    if (count _receivers == 0) exitWith { call _fnc_keep };
+                    private _spec = call _fnc_giver;
+                    _spec set ["at", _stage get "pos"];
+                    [_spec, _receivers] call _fnc_takers;
                     _load set ["live", true];
-                    private _path = _stage get "path";
-                    {
-                        private _group = _x;
-                        while { count waypoints _group > 0 } do { deleteWaypoint ((waypoints _group) select 0) };
-                        {
-                            private _wp = _group addWaypoint [_x, 0];
-                            _wp setWaypointType "MOVE";
-                            _wp setWaypointCompletionRadius 8;
-                        } forEach (_path select [1, count _path - 1]);
-                    } forEach ((_load get "groups") select { !isNull _x });
+                    ["start", _route, _load, _spec] call RW_fnc_lrHandoff;
+                };
+                // Two legs meet: the next carrier, waiting where they meet, takes the load on and the supplies.
+                case (_prevKind == "leg" && {_kind == "leg"}): {
+                    private _receivers = call _fnc_receivers;
+                    if (count _receivers == 0) exitWith { call _fnc_keep };
+                    private _prevPath = (_stages select (_index - 1)) get "path";
+                    private _spec = call _fnc_giver;
+                    _spec set ["at", _prevPath select (count _prevPath - 1)];
+                    [_spec, _receivers] call _fnc_takers;
+                    if (_type == "carry") then { _spec set ["release", "carry"] };
+                    [_receivers] call _fnc_adopt;
+                    ["start", _route, _load, _spec] call RW_fnc_lrHandoff;
+                };
+                // The load leaves a stash or drop with the carrier that took the supplies there.
+                case (_prevKind == "point" && {count (_load get "waiting") > 0} && {((_load get "waiting") get "stage") == _index}): {
+                    private _receivers = _load get "waiting";
+                    switch (_type) do {
+                        // A boat's men board it when it spawns (RW_fnc_lrSpawn), behind the stash man at the helm.
+                        case "boat": {
+                            _hands = (_receivers get "units") select { alive _x };
+                            _load set ["waiting", createHashMap];
+                        };
+                        case "carry": {
+                            [_receivers] call _fnc_adopt;
+                            private _path = _stage get "path";
+                            {
+                                private _group = _x;
+                                while { count waypoints _group > 0 } do { deleteWaypoint ((waypoints _group) select 0) };
+                                {
+                                    private _wp = _group addWaypoint [_x, 0];
+                                    _wp setWaypointType "MOVE";
+                                    _wp setWaypointCompletionRadius 8;
+                                } forEach (_path select [1, count _path - 1]);
+                                // The group may still point past its old waypoints, and its men may hold an order of
+                                // their own.
+                                _group setCurrentWaypoint [_group, 0];
+                                { _x doFollow leader _group } forEach units _group;
+                            } forEach ((_load get "groups") select { !isNull _x });
+                        };
+                        // RW_fnc_lrLive lets the driver go now the load is his.
+                        default { [_receivers] call _fnc_adopt };
+                    };
                 };
                 default { [_route, _load, true] call RW_fnc_lrDespawn };
             };
         };
-        // The stash guard drives the boat that takes the load, if one spawns now.
+        // The stash guard drives the boat that takes the load, if one spawns now, and the men who took the packs
+        // board with him.
         if (_prevType == "stash" && {_type == "boat"}) then {
             private _guard = ["take", _route, _stages select (_index - 1)] call RW_fnc_lrGuard;
-            if (!isNull _guard) then { _load set ["handover", [_guard]] };
+            _load set ["handover", ([_guard] select { !isNull _x }) + _hands];
         };
 
         if (_type == "stash" && {!(_stage get "shown")}) then { [_route, _stage, "show"] call RW_fnc_lrStash };
@@ -169,7 +295,24 @@ while { true } do {
         } else {
             if ([_pos, _presence] call _fnc_near) then { [_route, _x] call RW_fnc_lrSpawn };
         };
-        // A stash man who was not taken aboard is cleaned up like any other spare carrier.
+        // The next carrier comes out to the handoff spot while the load is still on its way, so it is there when
+        // the load arrives. It waits until the load before has moved on from the spot.
+        if ((_x get "live") && {count (_x getOrDefault ["waiting", createHashMap]) == 0}) then {
+            private _index = _x get "stage";
+            private _stage = _stages select _index;
+            if ((_stage get "kind") == "leg" && {_index < count _stages - 1} && {((_stage get "length") - (_x get "progress")) < 300}) then {
+                private _receiverIndex = [_index + 1, _index + 2] select (((_stages select (_index + 1)) get "kind") == "point");
+                if (_receiverIndex < count _stages && {((_stages select _receiverIndex) get "kind") == "leg"} && {!([_index + 1] call _fnc_busy)}) then {
+                    [_route, _x, _receiverIndex, false] call RW_fnc_lrSpawn;
+                };
+            };
+            // A truck waiting at a drop: the next carrier comes out to it while it waits.
+            if ((_stage get "kind") == "point" && {alive (_x get "vehicle")} && {_index < count _stages - 1}
+                && {((_stages select (_index + 1)) get "kind") == "leg"} && {!([_index + 1] call _fnc_busy)}) then {
+                [_route, _x, _index + 1, false] call RW_fnc_lrSpawn;
+            };
+        };
+        // A stash man or boat hand who was not taken aboard is cleaned up like any other spare carrier.
         private _spare = _x getOrDefault ["handover", []];
         if (_spare isNotEqualTo []) then {
             (_route get "leftovers") pushBack createHashMapFromArray [
