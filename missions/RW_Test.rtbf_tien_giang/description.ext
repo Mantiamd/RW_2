@@ -47,6 +47,7 @@ class CfgFunctions {
             class diary {};
             class autorun {};
             class importRun {};
+            class clearView {};
             class mapIndexRun {};
             class probeRun {};
             class endRun {};

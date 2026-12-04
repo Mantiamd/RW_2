@@ -231,12 +231,15 @@ private _fnc_perf = {
 // ---- Screenshots (rwt\screenshots.txt, written by test-run.ps1 -Screenshots): at the end of each instruction's
 // visit the test player's machine takes one picture of what that instruction spawned: its densest group, from a low
 // camera 15 to 30 m off, or a high one 10 to 18 m off and 8 m up, with a clear line where one exists. With nothing
-// tagged as its own, the untagged AI within 150 m of the site; with none of those, the site itself. Every instruction
-// with a grid gets a picture. Logs "RWT SHOT <id> <type> : ...". Night pictures use night vision.
+// tagged as its own, the untagged AI within 150 m of the site; with none of those, the site itself. An instruction with
+// a composition gets its composition instead, whole, from 40 degrees above. Trees and bushes in the way are hidden on
+// the test player's machine for the picture only. Every instruction with a grid gets a picture. Logs
+// "RWT SHOT <id> <type> : ...". Night pictures use night vision.
 private _shotsOn = fileExists "rwt\screenshots.txt";
 private _shotIndex = 0;
+private _shotSeen = [];
 private _fnc_shot = {
-    params ["_id", "_type", "_anchor"];
+    params ["_id", "_type", "_anchor", ["_comp", []]];
     if (!_shotsOn || {isNull _tp}) exitWith {};
     private _units = allUnits select { alive _x && {!isPlayer _x} && {([_x, _unitTags, _id] call _fnc_record) isEqualType createHashMap} };
     private _vehicles = vehicles select {
@@ -263,6 +266,41 @@ private _fnc_shot = {
         _things = _nearUnits + _nearVehicles;
         if (_things isNotEqualTo []) then { _framing = "untagged AI within 150 m of the site" };
     };
+    // An instruction with a composition: its objects, which the systems don't tag. Found by class near the grid; the
+    // cluster with the most of them, nearest the grid on a tie, leaving out objects an earlier picture framed.
+    private _compObjects = [];
+    if (_comp isEqualType [] && {_comp isNotEqualTo []}) then {
+        private _classes = [];
+        private _reach = 0;
+        {
+            if (_x isEqualType [] && {count _x >= 2} && {(_x select 0) isEqualType ""}) then {
+                _classes pushBackUnique (_x select 0);
+                private _o = _x select 1;
+                if (_o isEqualType [] && {count _o >= 2}) then { _reach = _reach max (vectorMagnitude [_o select 0, _o select 1, 0]) };
+            };
+        } forEach _comp;
+        if (_classes isEqualTo []) exitWith {};
+        private _found = (nearestObjects [_anchor, _classes, _reach + 150, true]) select { !(_x in _shotSeen) && {!isObjectHidden _x} };
+        if (_found isEqualTo []) exitWith {};
+        private _span = (_reach * 2) + 5;
+        private _seed = _found select 0;
+        private _bestN = -1;
+        {
+            private _p = _x;
+            private _n = { _x distance2D _p <= _span } count _found;
+            if (_n > _bestN) then { _bestN = _n; _seed = _p };
+        } forEach _found;
+        _compObjects = _found select { _x distance2D _seed <= _span };
+        private _sum = [0, 0, 0];
+        { _sum = _sum vectorAdd (getPosATL _x) } forEach _compObjects;
+        private _mid = _sum vectorMultiply (1 / count _compObjects);
+        _compObjects = _compObjects select { _x distance2D _mid <= _reach + 5 };
+    };
+    if (_compObjects isNotEqualTo []) then {
+        _things = _compObjects;
+        _framing = format ["its composition (%1 object(s) found for %2 entries)", count _compObjects, count _comp];
+        _shotSeen append _compObjects;
+    };
     // Nothing near either (skipped, or spawns only on contact): a picture of the site itself.
     private _siteOnly = _things isEqualTo [];
     if (_siteOnly) then { _framing = "the site only, nothing it spawned was on the map" };
@@ -272,7 +310,16 @@ private _fnc_shot = {
     private _center = +_anchor;
     private _spread = 0;
     private _hasVehicle = false;
-    if (!_siteOnly) then {
+    if (_compObjects isNotEqualTo []) then {
+        // The whole composition: its middle, and its reach including each object's own size.
+        _group = _compObjects;
+        private _sum = [0, 0, 0];
+        { _sum = _sum vectorAdd (getPosATL _x) } forEach _group;
+        _center = _sum vectorMultiply (1 / count _group);
+        { _spread = _spread max ((_x distance2D _center) + (((boundingBoxReal _x select 2) / 2) min 10)) } forEach _group;
+        _hasVehicle = (_group findIf { _x isKindOf "AllVehicles" }) > -1;
+    };
+    if (!_siteOnly && {_compObjects isEqualTo []}) then {
         private _focus = _things select 0;
         private _best = -1;
         {
@@ -296,6 +343,11 @@ private _fnc_shot = {
     private _distLow = (((_spread * 1.5) + ([12, 18] select _hasVehicle)) max 15) min 30;
     private _distHigh = ((_spread + ([8, 12] select _hasVehicle)) max 10) min 18;
     private _rings = [[_distLow, [3, 5] select _hasVehicle, "low"], [_distHigh, [8, 10] select _hasVehicle, "high"]];
+    // A composition is seen whole from one ring 40 degrees above it, far enough out to fit its reach in the picture.
+    if (_compObjects isNotEqualTo []) then {
+        private _slant = ((_spread * 1.8) + 8) min 120;
+        _rings = [[_slant * cos 40, _slant * sin 40, "oblique"]];
+    };
     private _first = if ((_tp distance2D _center) > 5) then { _center getDir _tp } else { random 360 };
     private _target = AGLToASL (_center vectorAdd [0, 0, 1]);
     // Trees and bushes within reach of the 2D line from _p to the group, skipping the last 2 m by the group. Bushes
@@ -352,8 +404,14 @@ private _fnc_shot = {
     _shotIndex = _shotIndex + 1;
     private _file = format ["rw_shot_%1_%2.png", (["", "0"] select (_shotIndex < 10)) + str _shotIndex, _id];
     missionNamespace setVariable ["RWT_shotDone", false];
-    [[_file, _center, _eye], {
-        params ["_file", "_center", "_eye"];
+    missionNamespace setVariable ["RWT_shotHidden", 0];
+    private _clearR = if (_compObjects isNotEqualTo []) then { _spread + 2 } else { 0 };
+    // On the test player's machine only, and only for the picture: the trees and bushes whose crowns stand in the
+    // line from the camera to the group, and with a composition every one over it, are hidden, then shown again.
+    // Ones the site had already hidden (clearRadius) stay hidden.
+    [[_file, _center, _eye, _clearR], {
+        params ["_file", "_center", "_eye", "_clearR"];
+        private _hide = [_eye, [_center select 0, _center select 1, 1], _clearR] call RWT_fnc_clearView;
         private _cam = "camera" camCreate _eye;
         _cam camSetTarget [_center select 0, _center select 1, 1];
         _cam cameraEffect ["internal", "back"];
@@ -365,16 +423,17 @@ private _fnc_shot = {
         camUseNVG false;
         _cam cameraEffect ["terminate", "back"];
         camDestroy _cam;
-        [[], { missionNamespace setVariable ["RWT_shotDone", true] }] remoteExec ["call", 2];
+        { _x hideObject false } forEach _hide;
+        [[count _hide], { missionNamespace setVariable ["RWT_shotHidden", _this select 0]; missionNamespace setVariable ["RWT_shotDone", true] }] remoteExec ["call", 2];
     }] remoteExec ["spawn", _tp];
     private _until = time + 15;
     waitUntil { sleep 0.5; (missionNamespace getVariable ["RWT_shotDone", false]) || {time > _until} };
-    format ["RWT SHOT %1 %2 : %3%4, showing %5; %6 unit(s), %7 vehicle(s), %8 object(s); framed %9 of them, spread %10 m, %11 camera %12 m out and %13 m up, %14",
+    format ["RWT SHOT %1 %2 : %3%4, showing %5; %6 unit(s), %7 vehicle(s), %8 object(s); framed %9 of them, spread %10 m, %11 camera %12 m out and %13 m up, %14; %15 tree(s) or bush(es) hidden for the picture",
         _id, _type, _file, ["", " (no answer from the client)"] select !(missionNamespace getVariable ["RWT_shotDone", false]),
-        _framing, count _units, count _vehicles, _objects, count _group, round _spread, _ringName, round _dist, _height,
+        _framing, count _units, count _vehicles, _objects, count _group, round _spread, _ringName, round _dist, round _height,
         if (_clearFound) then { "clear view" } else {
             format ["no clear view (%1 tree(s) or bush(es) in the way, %2)", _vegBest, ["first surface hit " + str round _clearBest + " m out", "no surface hit"] select (_clearBest >= 1e6)]
-        }] call _log;
+        }, missionNamespace getVariable ["RWT_shotHidden", 0]] call _log;
 };
 // Waits _secs. With perf sampling on, writes a line of _phase every _sampleEvery seconds meanwhile.
 private _fnc_dwell = {
@@ -749,7 +808,8 @@ if (_noPlayer) then {
         [_visit, _id, _type] call _fnc_dwell;
         if (_perfOn) then { ["after", _id, _type, true] call _fnc_perf };
         // Before this instruction's directives, which may kill or destroy what is in the picture.
-        [_id, _type, _pos] call _fnc_shot;
+        private _comp = _ins getOrDefault ["composition", _settings getOrDefault ["composition", []]];
+        [_id, _type, _pos, _comp] call _fnc_shot;
 
         _windows pushBack [_id, _first, count (call _warnings)];
         _status pushBack [_id, _type, "", [], format ["%1 AI within 1500 m, fps %2", count (allUnits select { !isPlayer _x && {_x distance2D _tp < 1500} }), round diag_fps]];
