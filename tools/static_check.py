@@ -421,10 +421,15 @@ def check_faces():
                 bad += 1; out("FAIL", "faces", f"face {m.group(1)} defined in both {classes[c]} and {name}")
             classes[c] = name
         for f in [cfg] + glob.glob(os.path.join(a, "**", "*.rvmat"), recursive=True):
-            for m in re.finditer(r'"\\?(rtbf_campaign_\w+\\[^"]+)"', read(f)):
+            for m in re.finditer(r'"(\\?)(rtbf_campaign_\w+\\[^"]+)"', read(f)):
                 refs += 1
-                if not os.path.isfile(os.path.join(ROOT, "addons", *m.group(1).split("\\"))):
-                    bad += 1; out("FAIL", "faces", f"{rel(f)} references missing file {m.group(1)}")
+                # A face rvmat path that starts with a backslash fails to load in game ("Cannot load texture", probe
+                # probe_faces_ded1), although the same path works in config.cpp. Vanilla rvmats write a3\... too.
+                path = m.group(2)
+                if m.group(1) and f.endswith(".rvmat"):
+                    bad += 1; out("FAIL", "faces", f"{rel(f)}: texture path \\{path} starts with a backslash; rvmat paths must not")
+                if not os.path.isfile(os.path.join(ROOT, "addons", *path.split("\\"))):
+                    bad += 1; out("FAIL", "faces", f"{rel(f)} references missing file {path}")
         st = os.path.join(a, "stringtable.xml")
         keys = set(k.lower() for k in re.findall(r'<Key ID="(\w+)"', read(st))) if os.path.isfile(st) else set()
         for k in set(re.findall(r'"\$(STR_\w+)"', text)):

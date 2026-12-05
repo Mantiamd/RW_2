@@ -408,6 +408,11 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
 
     // A waypoint drives the whole group and is not dropped the way a single doMove can be.
     private _fnc_order = {
+        // A Glass Vices smoker is held in place (PATH off) until his cigarette is out, so put it out first.
+        // gls_vice is Glass's public "something in his mouth" state; without Glass nothing handles the event.
+        {
+            if (!isNil {_x getVariable "gls_vice"}) then { ["gls_vice_stop", [_x, true, false], _x] call CBA_fnc_targetEvent };
+        } forEach units _group;
         call _fnc_clearWaypoints;
         private _wp = _group addWaypoint [_site, 0];
         _wp setWaypointType "MOVE";

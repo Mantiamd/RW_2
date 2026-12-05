@@ -41,6 +41,7 @@ _group setVariable ["lambs_danger_disableGroupAI", true, true];
     _unit setUnitPos "MIDDLE";
     _unit disableAI "PATH";
     _unit setVariable ["lambs_danger_disableAI", true, true];
+    _unit setVariable ["gls_vice_no", true, true];    // a Glass Vices module must never light an ambusher
     if (_forEachIndex == _b40Slot) then { _group setVariable ["RW_wy_b40", _unit] };
     if (_forEachIndex == _autoSlot) then { _group setVariable ["RW_wy_autoRifle", _unit] };
 

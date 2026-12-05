@@ -210,6 +210,15 @@ if (_why isEqualTo "") then {
             // just stands. The light is staggered so the circle doesn't light up in step, and skipped if the break
             // is already over (the flag is cleared below).
             _unit setVariable ["RW_fpBreakSmoke", true];
+            // A man snapped here mid-step finishes that step with ANIM on and ends up 0.1-0.5 m inside the circle
+            // (probe_fpbreakfeature_ded4), so he is put back on his spot once it is done.
+            [{
+                params ["_unit", "_pos", "_dir"];
+                if (!isNull _unit && {alive _unit} && {_unit getVariable ["RW_fpBreakSmoke", false]}) then {
+                    _unit setPosATL [_pos select 0, _pos select 1, 0];
+                    _unit setDir _dir;
+                };
+            }, [_unit, _pos, _pos getDir _face], 2] call CBA_fnc_waitAndExecute;
             ["gls_vice_ai", [_unit, "equip", ""], _unit] call CBA_fnc_targetEvent;
             [{
                 params ["_unit"];

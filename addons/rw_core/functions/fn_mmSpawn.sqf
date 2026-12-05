@@ -13,11 +13,19 @@ private _side = [east, west, independent, civilian] select (["east", "west", "in
 private _group = createGroup [_side, true];
 
 // Bamboo groves and thick brush can box the pathfinder in, so a crew spawned among them never walks to a firing
-// position (Tien Giang 05000162: no soldier got 6 m out until these were hidden within 40 m). Same classes an
-// objective site hides; buildings stay.
-{
-    _x hideObjectGlobal true;
-} forEach (nearestTerrainObjects [_pos, ["TREE", "SMALL TREE", "BUSH", "ROCK", "ROCKS", "HIDE", "FENCE", "WALL"], 40, false]);
+// position (Tien Giang 05000162: no soldier got 6 m out until these were hidden within 40 m; cut to 20 m since).
+// Same classes an objective site hides; buildings stay. They come back 60 seconds later, by when the crew has
+// walked out; any a firing spot has hidden in the meantime stay hidden until that spot lets them go.
+private _spawnHidden = nearestTerrainObjects [_pos, ["TREE", "SMALL TREE", "BUSH", "ROCK", "ROCKS", "HIDE", "FENCE", "WALL"], 20, false];
+{ _x hideObjectGlobal true } forEach _spawnHidden;
+[_objective, _spawnHidden] spawn {
+    params ["_objective", "_spawnHidden"];
+    sleep 60;
+    private _spotHidden = _objective getOrDefault ["cleared", []];
+    {
+        if (!isNull _x && {!(_x in _spotHidden)}) then { _x hideObjectGlobal false };
+    } forEach _spawnHidden;
+};
 
 private _crew = [];
 {

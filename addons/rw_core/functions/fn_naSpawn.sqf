@@ -36,6 +36,7 @@ _group setVariable ["lambs_danger_disableGroupAI", true, true];
     _unit setUnitPos "DOWN";
     _unit disableAI "PATH";
     _unit setVariable ["lambs_danger_disableAI", true, true];
+    _unit setVariable ["gls_vice_no", true, true];    // a Glass Vices module must never light an ambusher
     if (_forEachIndex == _autoSlot) then { _group setVariable ["RW_na_autoRifle", _unit] };
 
     // Killed fires where the unit is local. Ambushers stay on the server, so the count is kept here.
