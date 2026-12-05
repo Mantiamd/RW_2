@@ -99,6 +99,8 @@ _boat addEventHandler ["Hit", _fnc_contact];
     _x addEventHandler ["FiredNear", _fnc_contact];
 } forEach (crew _boat);
 
+[_id, [_group, _boat]] call RW_fnc_tagFrom;
+
 // Killed fires where the unit or boat is local. Boats stay on the server, so the counts are kept here.
 {
     _x setVariable ["RW_waterway_lane", _lane];

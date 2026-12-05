@@ -19,6 +19,7 @@ if (_targetIndex == -1) then {
 // The target keeps its simulation so it can still be destroyed.
 private _objects = [_entries, _pos, _settings get "direction", _settings, _targetIndex] call RW_fnc_objectiveSite;
 private _target = _objects select _targetIndex;
+[_id, [_target]] call RW_fnc_tagFrom;
 
 if (_destroyed) then { _target setDamage [1, false] };
 
@@ -46,6 +47,8 @@ if (!_destroyed) then {
         private _by = ["", groupId group _shooter] select (isPlayer _shooter);
 
         [_target getVariable "RW_destroy", _by] call RW_fnc_objectiveComplete;
+        // A building-type target may not raise EntityKilled, so the air kill check runs from here too.
+        _this call RW_fnc_airKilled;
     }];
 
     _objective set ["status", "spawned"];

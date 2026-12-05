@@ -431,8 +431,23 @@ Each result is keyed by the system's ID. Common fields:
 | `enemyKilled` | Players or friendlies the system killed. |
 | `contacts` | Grids of its latest contacts. |
 
-Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `sensors`, `smarterAA`, `radio`, `eldestSon` and
-`psychWarfare`.
+Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `sensors`, `smarterAA`, `radio`, `eldestSon`,
+`psychWarfare`, `air` and `prisoners`.
+
+`air` reports what aircraft killed or destroyed among the men, vehicles, guns and targets RW_2 systems spawned. It counts
+only kills made from an aircraft whose crew is on a player's side, while the shooter is alive and in the aircraft, so a
+crash is not a strike. Weapon releases are not tracked. RETRO Fire Support's Arc Light, Daisy Cutter and gunship
+credit their rounds to the player who called them, so a kill by that player, or with no killer, inside one of those
+strikes' areas while it is running counts too, credited to the caller's group. `men` has one row per system with `from` (its ID), `count` and
+`by` (the crews' group callsigns). `destroyed` has one row per vehicle, gun or target with `from`, `class`, `grid`,
+`seconds` (mission time), `aircraft` (its class) and `by`. Each system's own losses still count in its own result as
+well. The result is left out until something is destroyed from the air.
+
+`prisoners` lists, in order, each enemy soldier brought alive and handcuffed into a Home Base's exclusion area. Civilians
+and HVT or POW captives are left out, because their objectives report them. Each row has `class`, `side`, `from` (the ID
+of the system that spawned him, or empty for an Eden unit), `takenGrid` (where he was first seen handcuffed), `base`,
+`broughtAt` (mission time) and `by` (the group callsign credited). A man stays listed if he dies afterwards. The result
+appears once the first prisoner is brought in.
 
 Each Home Base reports a `homeBase` result under its ID with its `grid`, `turnInRadius`, `exclusionRadius` and
 `height`, so the backend knows where every base is. `referenceObject` is the variable name of its intel turn-in

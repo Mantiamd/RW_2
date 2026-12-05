@@ -24,6 +24,10 @@ private _side = [east, west, independent, civilian] select (["east", "west", "in
 _tracked set ["enemySide", _side];
 _tracked set ["report", _report];
 
+// Every system that tracks contacts passes its groups here, so this tags their men and vehicles for the air and
+// prisoner results in one place. The crews are already mounted when the spawners call this.
+[_tracked getOrDefault ["id", ""], _groups] call RW_fnc_tagFrom;
+
 // One handler for every module: a kill is credited by looking up the killer's group. The victims are enemy units
 // the module never spawned, so there is no per-unit Killed handler to hang the count on.
 if (isNil "RW_contacts_killHandler") then {

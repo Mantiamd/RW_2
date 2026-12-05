@@ -36,6 +36,7 @@ private _spawned = 0;
             if (!isNull _unit) then {
                 _unit setPosATL _at;
                 _resident set ["unit", _unit];
+                [_village get "id", [_unit]] call RW_fnc_tagFrom;
 
                 // They are bystanders: nobody shoots them for being there, and they do not fight or look for fights.
                 // They walk until RW_fnc_caWalk lets them run. forceWalk is local, and these units stay on the server.

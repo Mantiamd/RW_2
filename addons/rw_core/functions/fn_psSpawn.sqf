@@ -20,6 +20,7 @@ if (_targetIndex == -1) then {
 // The gun keeps its simulation so it can fire and be destroyed.
 private _objects = [_entries, _pos, _settings get "direction", _settings, _targetIndex] call RW_fnc_objectiveSite;
 private _gun = _objects select _targetIndex;
+[_id, [_gun]] call RW_fnc_tagFrom;
 
 if ((_objective get "status") == "destroyed") exitWith {
     _gun setDamage [1, false];
@@ -84,6 +85,8 @@ _gun addEventHandler ["Killed", {
     private _by = ["", groupId group _shooter] select (isPlayer _shooter);
 
     [_gun getVariable "RW_objective", _by] call RW_fnc_objectiveComplete;
+    // Counted once even when EntityKilled also reports it.
+    _this call RW_fnc_airKilled;
 }];
 
 _objective set ["status", "spawned"];

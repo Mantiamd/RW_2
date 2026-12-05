@@ -114,6 +114,7 @@ _group allowFleeing 0;
     _x setVariable ["RW_civilianTraffic", _id];
 } forEach (units _group);
 _vehicle setVariable ["RW_civilianTraffic", _id];
+[_id, [_group, _vehicle]] call RW_fnc_tagFrom;
 _vehicle engineOn true;
 _vehicle limitSpeed (_settings get "speedLimit");
 _vehicle forceFollowRoad true;

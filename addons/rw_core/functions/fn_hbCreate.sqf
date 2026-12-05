@@ -21,6 +21,12 @@ RW_hb_areas pushBack [
     _settings get "height"
 ];
 
+// The first base starts the prisoner watch, which checks every base's exclusion cylinder.
+if (isNil "RW_pr_rows" && {["prisoners", "Prisoners"] call RW_fnc_claimId}) then {
+    RW_pr_rows = [];
+    [{ call RW_fnc_prTick }, 2] call CBA_fnc_addPerFrameHandler;
+};
+
 // Shared with Tracker. A Home Base has a ceiling; a Tracker's own grids pass -1 and have none.
 if (isNil "RW_tracker_quietZones") then { RW_tracker_quietZones = [] };
 RW_tracker_quietZones pushBack [_pos, _settings get "exclusionRadius", _settings get "height"];
