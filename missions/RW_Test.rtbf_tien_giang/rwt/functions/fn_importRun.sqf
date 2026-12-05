@@ -386,18 +386,34 @@ private _fnc_shot = {
     private _clearBest = -1;
     private _vegBest = 1e6;
     private _clearFound = false;
+    private _hitWhat = "";
     {
         _x params ["_rDist", "_rHeight", "_rName"];
+        // From the oblique ring the trees and bushes in the way are hidden anyway (RWT_fnc_clearView), so there the
+        // spot whose first surface in the line is farthest out wins: a tall stalk right by the camera (hvt_1_5) is
+        // something the hiding may not catch.
+        private _oblique = _rName isEqualTo "oblique";
         for "_k" from 0 to 7 do {
             private _p = _center getPos [_rDist, _first + _k * 45];
             _p set [2, _rHeight];
             private _hits = (lineIntersectsSurfaces [AGLToASL _p, _target, objNull, objNull, true, 8, "VIEW", "FIRE"]) select { !((_x select 2) in _group) && {!((_x select 3) in _group)} };
             private _clear = if (_hits isEqualTo []) then { 1e6 } else { (AGLToASL _p) distance ((_hits select 0) select 0) };
             private _veg = [_p] call _fnc_foliage;
-            if (_veg < _vegBest || {_veg == _vegBest && {_clear > _clearBest}}) then {
-                _vegBest = _veg; _clearBest = _clear; _eye = _p; _dist = _rDist; _height = _rHeight; _ringName = _rName;
+            private _better = if (_oblique) then {
+                _clear > _clearBest || {_clear == _clearBest && {_veg < _vegBest}}
+            } else {
+                _veg < _vegBest || {_veg == _vegBest && {_clear > _clearBest}}
             };
-            if (_hits isEqualTo [] && {_veg == 0}) exitWith { _clearFound = true };
+            if (_better) then {
+                _vegBest = _veg; _clearBest = _clear; _eye = _p; _dist = _rDist; _height = _rHeight; _ringName = _rName;
+                // What the first surface belongs to, for the log: its class, or a terrain object's model.
+                _hitWhat = if (_hits isEqualTo []) then { "" } else {
+                    private _h = (_hits select 0) select 3;
+                    if (isNull _h) then { _h = (_hits select 0) select 2 };
+                    if (isNull _h) then { "?" } else { [typeOf _h, (getModelInfo _h) select 0] select (typeOf _h isEqualTo "") }
+                };
+            };
+            if (_hits isEqualTo [] && {_veg == 0 || {_oblique}}) exitWith { _clearFound = true };
         };
         if (_clearFound) exitWith {};
     } forEach _rings;
@@ -406,12 +422,20 @@ private _fnc_shot = {
     missionNamespace setVariable ["RWT_shotDone", false];
     missionNamespace setVariable ["RWT_shotHidden", 0];
     private _clearR = if (_compObjects isNotEqualTo []) then { _spread + 2 } else { 0 };
-    // On the test player's machine only, and only for the picture: the trees and bushes whose crowns stand in the
-    // line from the camera to the group, and with a composition every one over it, are hidden, then shown again.
-    // Ones the site had already hidden (clearRadius) stay hidden.
-    [[_file, _center, _eye, _clearR], {
-        params ["_file", "_center", "_eye", "_clearR"];
-        private _hide = [_eye, [_center select 0, _center select 1, 1], _clearR] call RWT_fnc_clearView;
+    // The composition's own trees and bushes (a camp built as a tree island, say). The picture shows them as built;
+    // when there are any, a second picture, _layout, hides them as well, so what stands under them shows.
+    private _ownVeg = _compObjects select {
+        private _c = toLowerANSI typeOf _x;
+        !(_c regexMatch ".*(_prop_|burned|embers|wreck).*")
+        && {(_c regexMatch "^land_vn_[tb]_.*") || {_c regexMatch ".*(tree|bush|bamboo|palm|arundo).*"}}
+    };
+    private _layout = if (_ownVeg isEqualTo []) then { "" } else { (_file select [0, count _file - 4]) + "_layout.png" };
+    // On the test player's machine only, and only for the pictures: the trees and bushes in the camera's view, and
+    // with a composition every one over it, are hidden (RWT_fnc_clearView), then shown again. Ones the site had
+    // already hidden (clearRadius) stay hidden.
+    [[_file, _center, _eye, _clearR, _layout, _ownVeg], {
+        params ["_file", "_center", "_eye", "_clearR", "_layout", "_ownVeg"];
+        private _hide = [_eye, [_center select 0, _center select 1, 1], _clearR, _ownVeg] call RWT_fnc_clearView;
         private _cam = "camera" camCreate _eye;
         _cam camSetTarget [_center select 0, _center select 1, 1];
         _cam cameraEffect ["internal", "back"];
@@ -420,20 +444,30 @@ private _fnc_shot = {
         sleep 2;
         screenshot _file;
         sleep 1;
+        if (_layout isNotEqualTo "") then {
+            private _own = _ownVeg select { !isNull _x && {!isObjectHidden _x} };
+            { _x hideObject true } forEach _own;
+            sleep 1;
+            screenshot _layout;
+            sleep 1;
+            { _x hideObject false } forEach _own;
+        };
         camUseNVG false;
         _cam cameraEffect ["terminate", "back"];
         camDestroy _cam;
         { _x hideObject false } forEach _hide;
         [[count _hide], { missionNamespace setVariable ["RWT_shotHidden", _this select 0]; missionNamespace setVariable ["RWT_shotDone", true] }] remoteExec ["call", 2];
     }] remoteExec ["spawn", _tp];
-    private _until = time + 15;
+    private _until = time + 20;
     waitUntil { sleep 0.5; (missionNamespace getVariable ["RWT_shotDone", false]) || {time > _until} };
-    format ["RWT SHOT %1 %2 : %3%4, showing %5; %6 unit(s), %7 vehicle(s), %8 object(s); framed %9 of them, spread %10 m, %11 camera %12 m out and %13 m up, %14; %15 tree(s) or bush(es) hidden for the picture",
+    format ["RWT SHOT %1 %2 : %3%4, showing %5; %6 unit(s), %7 vehicle(s), %8 object(s); framed %9 of them, spread %10 m, %11 camera %12 m out and %13 m up, %14; %15 tree(s) or bush(es) hidden for the picture%16",
         _id, _type, _file, ["", " (no answer from the client)"] select !(missionNamespace getVariable ["RWT_shotDone", false]),
         _framing, count _units, count _vehicles, _objects, count _group, round _spread, _ringName, round _dist, round _height,
-        if (_clearFound) then { "clear view" } else {
-            format ["no clear view (%1 tree(s) or bush(es) in the way, %2)", _vegBest, ["first surface hit " + str round _clearBest + " m out", "no surface hit"] select (_clearBest >= 1e6)]
-        }, missionNamespace getVariable ["RWT_shotHidden", 0]] call _log;
+        // Counted before any are hidden: how the view would be without RWT_fnc_clearView.
+        if (_clearFound) then { "clear view before hiding" } else {
+            format ["before hiding %1 tree(s) or bush(es) in the way, %2", _vegBest, ["first surface hit " + str round _clearBest + " m out (" + _hitWhat + ")", "no surface hit"] select (_clearBest >= 1e6)]
+        }, missionNamespace getVariable ["RWT_shotHidden", 0],
+        if (_layout isEqualTo "") then { "" } else { format ["; layout picture %1 also hides the composition's own %2 tree(s) or bush(es)", _layout, count _ownVeg] }] call _log;
 };
 // Waits _secs. With perf sampling on, writes a line of _phase every _sampleEvery seconds meanwhile.
 private _fnc_dwell = {
