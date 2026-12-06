@@ -85,6 +85,7 @@ private _fnc_release = {
 
 private _fnc_delete = {
     params ["_entity"];
+    ["cache", _entity get "vehicleObjects"] call RW_fnc_tagGone;
     {
         private _boat = _x;
         if (!isNull _boat) then {
@@ -134,6 +135,7 @@ private _fnc_despawn = {
     private _column = _entity get "column";
     _entity set ["fled", (_column get "state") == "FLEE"];
     [_entity] call _fnc_release;
+    ["cache", _usable] call RW_fnc_tagGone;
     {
         private _boat = _x;
         _boat setVariable ["RW_boatRoute_deleting", true];

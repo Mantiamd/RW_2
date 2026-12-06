@@ -10,6 +10,7 @@ if (alive _vehicle) then {
 };
 
 private _group = _vehicle getVariable ["RW_ac_group", grpNull];
+["acRelease", _vehicle getVariable ["RW_ac_crew", []]] call RW_fnc_tagGone;
 {
     if (!isNull _x) then { deleteVehicle _x };
 } forEach (_vehicle getVariable ["RW_ac_crew", []]);

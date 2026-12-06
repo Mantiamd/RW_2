@@ -11,6 +11,7 @@ if (!isServer) exitWith {};
     private _unit = _resident get "unit";
     if (!isNull _unit) then {
         remoteExec ["", _unit];
+        ["caDespawn", [_unit]] call RW_fnc_tagGone;
         deleteVehicle _unit;
     };
     private _mat = _resident get "mat";

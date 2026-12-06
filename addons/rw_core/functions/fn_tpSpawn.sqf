@@ -128,6 +128,7 @@ if (!_cached && {_settings get "leaveAfterHours"} && {(_settings get "activeTime
         };
         private _men = call _fnc_men;
         if (_men isEqualTo []) exitWith {};
+        ["leave", _men] call RW_fnc_tagGone;
         { deleteVehicle _x } forEach _men;
         if (_settings get "debug") then { diag_log format ["RW Civilian Trail Patrol '%1': a group left after hours (walked off).", _id] };
     };

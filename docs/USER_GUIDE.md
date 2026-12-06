@@ -398,11 +398,49 @@ Most of RW_2 shows up for players as ACE interactions:
 
 ## 7. Export the results
 
-Export at the end of the session, before the mission ends. The results only exist while the mission is running.
+Export at the end of the session, before the mission ends. The results only exist while the mission is running, though the server also keeps a copy in its RPT (see below).
 
 1. As a logged-in admin, type `#rwexport` in chat.
 2. A window opens with the export text already selected. Press **Ctrl+C** to copy it.
 3. Paste it into a text file, for example `rw_export_cycle1.txt`, or straight into the campaign backend.
+
+**The export is also kept in the server's RPT log.** With Campaign Core placed, the server writes the export to its
+RPT as `RW EXPORT` lines: about 15 seconds after results change, every ten minutes even with no change, and when a
+player leaves. It may write one more when the mission ends, but not when the server is shut down, so don't count on
+that one. A host who shuts down within 15 seconds of the last result, with nobody leaving first, can still lose that
+result from the log, so typing `#rwexport` before ending is safest. `#rwexport` writes a copy there too, marked `admin`. If nobody exported, or the server
+crashed or restarted, the latest copy is still in the RPT, and the backend can read it from the log file in place of
+a paste. On a dedicated server the RPT is in the server's `-profiles` folder. A server started with `-noLogs` writes
+no RPT, so there `#rwexport` is the only way. Every copy reads every grid and the mission clock when it is written,
+so the newest complete copy is the one to use, whatever wrote it.
+
+Each copy in the RPT is one block of lines:
+
+```
+RW EXPORT begin <n> <source> <cycle> <lines> <chars> <campaignId>
+RW EXPORT line <n> <i> <up to 900 characters of the export>
+RW EXPORT end <n> <chars>
+```
+
+`<n>` counts the copies written this mission, from 1. `<source>` is `admin`, `auto`, `leave` or `end`. The `line` texts, joined in
+order, are exactly the text `#rwexport` shows. A block without its `end` line was cut off and should be skipped.
+
+**Spawn and despawn lines for replay checks.** The RPT also gets one line each time a system spawns men or vehicles,
+and one when RW_2 deletes them, so a replay recording (for example the Drewski Replay Mod's) can be tied to the
+instruction behind each unit by its netId:
+
+```
+RW Spawn "<campaignId>" <cycle> "<instructionId>" <netId>,<netId>,...
+RW Despawn "<campaignId>" <cycle> "<instructionId>" <reason> <netId>,...
+```
+
+Both IDs are in double quotes because they may contain spaces. A long list is split over several lines with the same
+start. Only men and vehicles (static guns, aircraft and boats included) are listed: every system's men and vehicles,
+the Brightlight pilot, HVT and POW captives, Kit Carson, AI Crew gunners and each Mobile Mortar tube. A respawned group
+gives a new `RW Spawn` line. The despawn reason is `cache`, `leave`, `arrived`, `handoff`, `caDespawn`, `lrDespawn`,
+`acRelease`, `pack` (a mortar tube taken down), `unsprung` (a Near Ambush nobody walked into), `leftover` (Logistics
+Route men and vehicles cleared once players are away), `guard` (a Logistics Route stash guard), a Civilian Traffic reason (`despawn`, `done`, `stuckFar`), `deleted`
+for any other delete of a living unit, or `corpse` when the dead are cleaned up.
 
 The export looks like this:
 

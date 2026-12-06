@@ -161,7 +161,10 @@ private _fnc_pack = {
     call _fnc_restore;
     private _mortar = _objective getOrDefault ["mortar", objNull];
     if (isNull _mortar) exitWith {};
-    if (alive _mortar) then { deleteVehicle _mortar };
+    if (alive _mortar) then {
+        ["pack", [_mortar]] call RW_fnc_tagGone;
+        deleteVehicle _mortar;
+    };
     _objective set ["mortar", objNull];
 };
 
@@ -495,6 +498,8 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
     }];
     _objective set ["mortar", _mortar];
     _objective set ["lastSite", _site];
+    // Logged for replay checks. Each new position places a new tube, so each gives its own RW Spawn line.
+    [_id, [_mortar]] call RW_fnc_tagLog;
     _objective set ["grid", [_site] call RW_fnc_posToGrid];
     [_objective] call RW_fnc_mmReport;
     if (_debug) then {

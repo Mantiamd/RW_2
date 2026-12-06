@@ -26,4 +26,7 @@ publicVariable "RW_core_active";
 // Set even when the import fails, so modules waiting on settings don't hang.
 RW_core_importDone = true;
 
+// Keeps a current copy of the export in the RPT from here on, for the backend to read instead of a pasted #rwexport.
+[] call RW_fnc_exportAuto;
+
 true

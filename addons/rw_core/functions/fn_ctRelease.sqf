@@ -40,6 +40,7 @@ if (_reason == "commandeered") then {
 
 private _delete = _reason in ["despawn", "done", "stuckFar"];
 if (_delete) exitWith {
+    [_reason, [_vehicle, _group]] call RW_fnc_tagGone;
     if (!isNull _vehicle) then {
         { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);
         deleteVehicle _vehicle;

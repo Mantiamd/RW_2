@@ -13,6 +13,9 @@
 #   -World <name>: map for an import, mapindex or probe run (default rtbf_tien_giang), e.g. rtbf_november_seven. An
 #                 import run without -World takes the map from the import header's "map".
 #   -PerfFile <path>: import mode only. Longer visits and RWT PERF load lines (tools\TEST_HARNESS.md section 10).
+#   -MissionHook <path>: a script run on the mission copy before the launch, with the copy's folder as its only
+#                 argument (a .ps1 runs in Windows PowerShell, anything else runs as given). It may change the copy,
+#                 for example install a recorder. A non-zero exit stops the run with exit 4. Works with -PrepareOnly.
 #   -Dedicated: import or probe mode on a local dedicated server (arma3server_x64.exe, port -Port) with a local client
 #                 that joins in a BLUFOR slot as the test player. The client opens a game window. The mission copy goes
 #                 into Arma 3\MPMissions for the run and is removed afterwards. arma.rpt is the server's RPT, and
@@ -20,6 +23,7 @@
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tools\test-run.ps1 [-Mode catalog|import|mapindex|probe]
 #        [-ImportFile <path>] [-DirectivesFile <path>] [-PerfFile <path>] [-ProbeFile <path>] [-World <name>] [-RunId <id>] [-NoBuild]
+#        [-MissionHook <path>]
 #        [-Preset <name>] [-StartTimeoutMin <n>] [-TimeoutMin <n>]
 # Output: %TEMP%\RW_test_run\<RunId>\ with results.json, arma.rpt, the mission copy, and rw_export.txt (import mode),
 #         map_index.txt (mapindex mode) or probe.txt (probe mode).
@@ -32,6 +36,8 @@ param(
     [string]$DirectivesFile = "",
     [string]$PerfFile = "",
     [string]$ProbeFile = "",
+    # A script run on the mission copy before the launch (see the header).
+    [string]$MissionHook = "",
     # Map to run on, as its CfgWorlds name. Import, mapindex and probe runs can use another map; the catalog tour
     # visits Tien Giang grids. An import run takes the import header's map unless -World is given. The map's mod must
     # be in the preset or -ExtraMods.
@@ -104,6 +110,10 @@ try {
         if (-not $ProbeFile) { throw "-Mode probe needs -ProbeFile." }
         if (-not (Test-Path -LiteralPath $ProbeFile)) { throw "Probe file not found: $ProbeFile" }
     } elseif ($ProbeFile) { throw "-ProbeFile needs -Mode probe." }
+    if ($MissionHook) {
+        if (-not (Test-Path -LiteralPath $MissionHook -PathType Leaf)) { throw "Mission hook not found: $MissionHook" }
+        $MissionHook = (Resolve-Path -LiteralPath $MissionHook).Path
+    }
     if ($World -notmatch '^[A-Za-z0-9_]{1,64}$') { throw "-World must be a CfgWorlds name such as rtbf_tien_giang." }
     if ($World -ne "rtbf_tien_giang" -and $Mode -eq "catalog") { throw "-World does not work with -Mode catalog: the catalog sites are on Tien Giang." }
     $result.world = $World
@@ -188,6 +198,26 @@ try {
     [IO.File]::WriteAllText((Join-Path $mission "rwt\autorun.txt"), $Mode, $utf8)
     # Logged as "RWT RUN ID <id>" before "RWT AUTO start", so one run can be cut out of a shared server RPT.
     [IO.File]::WriteAllText((Join-Path $mission "rwt\runid.txt"), $RunId, $utf8)
+    # Last, so the hook sees the finished copy. Before the MPMissions copy of a -Dedicated run, so that copy has its changes.
+    if ($MissionHook) {
+        Write-Host "RWT HOOK start $MissionHook"
+        # A native program's stderr would stop the script under ErrorActionPreference Stop, so it is relaxed here.
+        $ErrorActionPreference = "Continue"
+        if ($MissionHook -like "*.ps1") {
+            $hookOut = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $MissionHook $mission 2>&1
+        } else {
+            $hookOut = & $MissionHook $mission 2>&1
+        }
+        $hookCode = $LASTEXITCODE
+        $ErrorActionPreference = "Stop"
+        foreach ($l in @($hookOut)) { if ($null -ne $l) { Write-Host "RWT HOOK out $l" } }
+        $result.missionHook = [ordered]@{ path = $MissionHook; exitCode = $hookCode }
+        if ($hookCode -ne 0) {
+            Write-Host "RWT HOOK FAILED exit $hookCode"
+            throw "Mission hook failed with exit code ${hookCode}: $MissionHook"
+        }
+        Write-Host "RWT HOOK done"
+    }
     if ($PrepareOnly) {
         Write-Host "Prepared $mission"
         Finish 0 "prepared"

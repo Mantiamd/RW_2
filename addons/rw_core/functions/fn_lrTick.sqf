@@ -365,6 +365,7 @@ while { true } do {
             && {_alive findIf { (_x getVariable ["ace_captives_isHandcuffed", false]) || {(_x distance2D _to) < 15} } == -1}) then { continue };
         private _things = _alive + ((_entry get "vehicles") select { alive _x });
         if (_things findIf { [getPosATL _x, _entry get "radius"] call _fnc_near } != -1) then { continue };
+        ["leftover", _things] call RW_fnc_tagGone;
         {
             private _vehicle = _x;
             { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);

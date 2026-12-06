@@ -1,5 +1,5 @@
 /*
-    Server-side handler for #rwexport. Builds the export and sends it to the requesting logged-in admin.
+    Server-side handler for #rwexport. Builds the export, writes it to the RPT and sends it to the requesting logged-in admin.
 */
 if (!isServer) exitWith {};
 
@@ -13,32 +13,7 @@ if (!_isHost && {admin _owner != 2}) exitWith {
     ["RW Core: Export requires being logged in as admin."] remoteExec ["systemChat", _owner];
 };
 
-// Munitions that went off since the last change are dropped here, and each claymore's owner is read from the clacker lists.
-if (missionNamespace getVariable ["RW_em_ready", false]) then {
-    [] call RW_fnc_emCapture;
-};
-
-// Sensors are physics objects, so each position is read again here, and recovered ones are dropped.
-if (missionNamespace getVariable ["RW_sn_ready", false]) then {
-    [] call RW_fnc_snReport;
-};
-
-// The pilot keeps moving after the last state change, so his grid is read again here.
-[] call RW_fnc_blCapture;
-
-// The mission clock keeps running after the last weather or time change, so the date and time are read again here.
-[] call RW_fnc_wxReport;
-
-private _export = [
-    ["header", [
-        ["type", "export"],
-        ["campaignId", missionNamespace getVariable ["RW_core_campaignId", ""]],
-        ["map", worldName],
-        ["cycle", missionNamespace getVariable ["RW_core_cycle", -1]],
-        ["formatVersion", RW_core_formatVersion]
-    ]],
-    ["rwVersion", getText (configFile >> "CfgPatches" >> "rw_core" >> "rwVersion")],
-    ["results", (missionNamespace getVariable ["RW_core_results", createHashMap]) toArray false]
-];
+// Also written to the RPT, marked "admin", so the copy the admin pasted is in the log as well.
+private _export = ["admin"] call RW_fnc_exportLog;
 
 [str _export] remoteExec ["RW_fnc_exportReceive", _owner];

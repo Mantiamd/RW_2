@@ -23,7 +23,10 @@ if (_mode == "take") exitWith {
 };
 
 if (_mode == "remove") exitWith {
-    if (_able) then { deleteVehicle _guard };
+    if (_able) then {
+        ["guard", [_guard]] call RW_fnc_tagGone;
+        deleteVehicle _guard;
+    };
     _stage set ["guard", objNull];
     _stage set ["guardLost", true];
     objNull
@@ -40,6 +43,7 @@ if (!isNull _guard && {!_able}) exitWith {
 if (!isNull _guard) exitWith {
     if (_far) then {
         private _group = group _guard;
+        ["guard", [_guard]] call RW_fnc_tagGone;
         deleteVehicle _guard;
         deleteGroup _group;
         _stage set ["guard", objNull];

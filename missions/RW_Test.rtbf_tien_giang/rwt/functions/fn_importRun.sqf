@@ -348,7 +348,14 @@ private _fnc_shot = {
         private _slant = ((_spread * 1.8) + 8) min 120;
         _rings = [[_slant * cos 40, _slant * sin 40, "oblique"]];
     };
-    private _first = if ((_tp distance2D _center) > 5) then { _center getDir _tp } else { random 360 };
+    // A composition is looked at from the south first, then clockwise (south-west, west...), the same every run, so
+    // runs can be compared; facing the player first changed its pictures from run to run with the same code
+    // (compshots_reframe_ded8 and ded9). Anything else is looked at from the player's side first.
+    private _first = call {
+        if (_compObjects isNotEqualTo []) exitWith { 180 };
+        if ((_tp distance2D _center) > 5) exitWith { _center getDir _tp };
+        random 360
+    };
     private _target = AGLToASL (_center vectorAdd [0, 0, 1]);
     // Trees and bushes within reach of the 2D line from _p to the group, skipping the last 2 m by the group. Bushes
     // count only where the line passes lower than 3 m above the ground.
@@ -379,6 +386,45 @@ private _fnc_shot = {
         } forEach (nearestTerrainObjects [_mid, ["TREE", "SMALL TREE", "BUSH"], (_len / 2) + 3, false, true]);
         _n
     };
+    // The composition's own trees and bushes (a camp built as a tree island, say). The picture shows them as built;
+    // when there are any, a second picture, _layout, hides them as well, so what stands under them shows.
+    private _ownVeg = _compObjects select {
+        private _c = toLowerANSI typeOf _x;
+        !(_c regexMatch ".*(_prop_|burned|embers|wreck).*")
+        && {(_c regexMatch "^land_vn_[tb]_.*") || {_c regexMatch ".*(tree|bush|bamboo|palm|arundo).*"}}
+    };
+    // With its own trees, the as-built picture is taken from the side where most of the rest of the composition shows
+    // past their crowns (compshots_reframe_ded6: hvt_1_7's two big trees hid its whole camp from the side it got).
+    // The hit test above skips the composition's objects and leaves are mostly missing from the view geometry, so
+    // each crown is taken as a ball in the upper part of the tree's bounding box. Bigger objects count for more.
+    private _crowns = _ownVeg apply {
+        private _bb = boundingBoxReal _x;
+        _bb params ["_mn", "_mx"];
+        private _h = (_mx select 2) - (_mn select 2);
+        [_x modelToWorldWorld [((_mn select 0) + (_mx select 0)) / 2, ((_mn select 1) + (_mx select 1)) / 2, (_mn select 2) + (_h * 0.65)],
+            ((((_mx select 0) - (_mn select 0)) max ((_mx select 1) - (_mn select 1))) / 2) * 0.9]
+    };
+    private _others = (_compObjects - _ownVeg) apply { [_x modelToWorldWorld [0, 0, 0], (((boundingBoxReal _x) select 2) min 10) max 0.5] };
+    private _othersAll = 0;
+    { _othersAll = _othersAll + (_x select 1) } forEach _others;
+    private _fnc_seen = {
+        params ["_p"];
+        private _a = AGLToASL _p;
+        private _n = 0;
+        {
+            _x params ["_q", "_w"];
+            private _ab = _q vectorDiff _a;
+            private _ll = _ab vectorDotProduct _ab;
+            private _blocked = _ll > 0.01 && {(_crowns findIf {
+                _x params ["_c", "_r"];
+                private _t = (((_c vectorDiff _a) vectorDotProduct _ab) / _ll) max 0 min 1;
+                (_t < 0.98) && {((_a vectorAdd (_ab vectorMultiply _t)) distance _c) < _r}
+            }) > -1};
+            if (!_blocked) then { _n = _n + _w };
+        } forEach _others;
+        _n
+    };
+    private _seenBest = -1;
     private _eye = [];
     private _dist = 0;
     private _height = 0;
@@ -417,25 +463,40 @@ private _fnc_shot = {
         };
         if (_clearFound) exitWith {};
     } forEach _rings;
+    // With its own trees, the side picked above is kept unless another side with nothing at all in its line shows
+    // clearly more of the rest of the composition past those trees (at least a fifth of it, by size, more). Moving
+    // on every small gain or tie brought near bamboo stalks and worse framings into other pictures
+    // (compshots_reframe_ded7).
+    private _seenFirst = -1;
+    if (_crowns isNotEqualTo [] && {_ringName isEqualTo "oblique"}) then {
+        _seenFirst = [_eye] call _fnc_seen;
+        _seenBest = _seenFirst;
+        private _alt = [];
+        for "_k" from 0 to 7 do {
+            private _p = _center getPos [_dist, _first + _k * 45];
+            _p set [2, _height];
+            private _hits = (lineIntersectsSurfaces [AGLToASL _p, _target, objNull, objNull, true, 8, "VIEW", "FIRE"]) select { !((_x select 2) in _group) && {!((_x select 3) in _group)} };
+            if (_hits isEqualTo []) then {
+                private _seen = [_p] call _fnc_seen;
+                if (_seen >= _seenFirst + (_othersAll * 0.2) && {_seen > _seenBest}) then { _seenBest = _seen; _alt = _p };
+            };
+        };
+        if (_alt isNotEqualTo []) then { _eye = _alt; _clearFound = true; _hitWhat = "" };
+    };
     _shotIndex = _shotIndex + 1;
     private _file = format ["rw_shot_%1_%2.png", (["", "0"] select (_shotIndex < 10)) + str _shotIndex, _id];
     missionNamespace setVariable ["RWT_shotDone", false];
     missionNamespace setVariable ["RWT_shotHidden", 0];
     private _clearR = if (_compObjects isNotEqualTo []) then { _spread + 2 } else { 0 };
-    // The composition's own trees and bushes (a camp built as a tree island, say). The picture shows them as built;
-    // when there are any, a second picture, _layout, hides them as well, so what stands under them shows.
-    private _ownVeg = _compObjects select {
-        private _c = toLowerANSI typeOf _x;
-        !(_c regexMatch ".*(_prop_|burned|embers|wreck).*")
-        && {(_c regexMatch "^land_vn_[tb]_.*") || {_c regexMatch ".*(tree|bush|bamboo|palm|arundo).*"}}
-    };
     private _layout = if (_ownVeg isEqualTo []) then { "" } else { (_file select [0, count _file - 4]) + "_layout.png" };
     // On the test player's machine only, and only for the pictures: the trees and bushes in the camera's view, and
     // with a composition every one over it, are hidden (RWT_fnc_clearView), then shown again. Ones the site had
     // already hidden (clearRadius) stay hidden.
-    [[_file, _center, _eye, _clearR, _layout, _ownVeg], {
-        params ["_file", "_center", "_eye", "_clearR", "_layout", "_ownVeg"];
-        private _hide = [_eye, [_center select 0, _center select 1, 1], _clearR, _ownVeg] call RWT_fnc_clearView;
+    // Every object of the composition is kept: its grass clumps and logs belong in the as-built picture as much as
+    // its trees (compshots_reframe_ded5 lost them when only the trees were kept).
+    [[_file, _center, _eye, _clearR, _layout, _ownVeg, _compObjects], {
+        params ["_file", "_center", "_eye", "_clearR", "_layout", "_ownVeg", "_compObjects"];
+        private _hide = [_eye, [_center select 0, _center select 1, 1], _clearR, _compObjects] call RWT_fnc_clearView;
         private _cam = "camera" camCreate _eye;
         _cam camSetTarget [_center select 0, _center select 1, 1];
         _cam cameraEffect ["internal", "back"];
@@ -460,14 +521,14 @@ private _fnc_shot = {
     }] remoteExec ["spawn", _tp];
     private _until = time + 20;
     waitUntil { sleep 0.5; (missionNamespace getVariable ["RWT_shotDone", false]) || {time > _until} };
-    format ["RWT SHOT %1 %2 : %3%4, showing %5; %6 unit(s), %7 vehicle(s), %8 object(s); framed %9 of them, spread %10 m, %11 camera %12 m out and %13 m up, %14; %15 tree(s) or bush(es) hidden for the picture%16",
+    format ["RWT SHOT %1 %2 : %3%4, showing %5; %6 unit(s), %7 vehicle(s), %8 object(s); framed %9 of them, spread %10 m, %11 camera %12 m out and %13, %14; %15 tree(s) or bush(es) hidden for the picture%16",
         _id, _type, _file, ["", " (no answer from the client)"] select !(missionNamespace getVariable ["RWT_shotDone", false]),
-        _framing, count _units, count _vehicles, _objects, count _group, round _spread, _ringName, round _dist, round _height,
+        _framing, count _units, count _vehicles, _objects, count _group, round _spread, _ringName, round _dist, format ["%1 m up, on bearing %2 from it (180 = south)", round _height, round (_center getDir _eye)],
         // Counted before any are hidden: how the view would be without RWT_fnc_clearView.
         if (_clearFound) then { "clear view before hiding" } else {
             format ["before hiding %1 tree(s) or bush(es) in the way, %2", _vegBest, ["first surface hit " + str round _clearBest + " m out (" + _hitWhat + ")", "no surface hit"] select (_clearBest >= 1e6)]
         }, missionNamespace getVariable ["RWT_shotHidden", 0],
-        if (_layout isEqualTo "") then { "" } else { format ["; layout picture %1 also hides the composition's own %2 tree(s) or bush(es)", _layout, count _ownVeg] }] call _log;
+        if (_layout isEqualTo "") then { "" } else { format ["; %1 percent of the rest of the composition (by size) shows past its own trees%4; layout picture %2 also hides the composition's own %3 tree(s) or bush(es)", round (100 * _seenBest / (_othersAll max 0.01)), _layout, count _ownVeg, if (_seenBest > _seenFirst) then { format [" (moved from the first side, where %1 percent shows)", round (100 * _seenFirst / (_othersAll max 0.01))] } else { "" }] }] call _log;
 };
 // Waits _secs. With perf sampling on, writes a line of _phase every _sampleEvery seconds meanwhile.
 private _fnc_dwell = {
@@ -922,21 +983,8 @@ if (!isNil "RWT_emWatch") then {
     } forEach _targets;
 };
 
-// ---- Export: the same content as fn_exportRequest, without the admin check and the dialog.
-if (missionNamespace getVariable ["RW_em_ready", false]) then { [] call RW_fnc_emCapture };
-[] call RW_fnc_blCapture;
-[] call RW_fnc_wxReport;
-private _export = [
-    ["header", [
-        ["type", "export"],
-        ["campaignId", missionNamespace getVariable ["RW_core_campaignId", ""]],
-        ["map", worldName],
-        ["cycle", missionNamespace getVariable ["RW_core_cycle", -1]],
-        ["formatVersion", missionNamespace getVariable ["RW_core_formatVersion", 1]]
-    ]],
-    ["rwVersion", getText (configFile >> "CfgPatches" >> "rw_core" >> "rwVersion")],
-    ["results", (missionNamespace getVariable ["RW_core_results", createHashMap]) toArray false]
-];
+// ---- Export: built by the same function as #rwexport (RW_fnc_exportBuild), without the admin check and the dialog.
+private _export = [] call RW_fnc_exportBuild;
 // Chunked by character (toArray), so a multi-byte letter is never cut in half.
 private _codes = toArray (str _export);
 private _chars = count _codes;

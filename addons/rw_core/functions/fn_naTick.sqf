@@ -102,6 +102,7 @@ private _fnc_travelDir = {
 
             if (time - (_site get "spawnTime") > 60
                 && {_players findIf { _x distance2D _pos < (_settings get "triggerRadius") + 100 } == -1}) then {
+                ["unsprung", [_group]] call RW_fnc_tagGone;
                 { deleteVehicle _x } forEach units _group;
                 deleteGroup _group;
                 _site set ["group", grpNull];

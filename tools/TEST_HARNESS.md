@@ -9,13 +9,19 @@ stable. Anything marked **not yet** is planned but not built.
 
 ```
 powershell -ExecutionPolicy Bypass -File "<RW_2>\tools\test-run.ps1" -Mode import -ImportFile <path>
-    [-DirectivesFile <path>] [-PerfFile <path>] [-RunId <id>] [-NoBuild] [-Preset RW2_testing]
+    [-DirectivesFile <path>] [-PerfFile <path>] [-MissionHook <path>] [-RunId <id>] [-NoBuild] [-Preset RW2_testing]
     [-StartTimeoutMin 6] [-TimeoutMin <n>]
 ```
 
 - `-ImportFile`: an `rw_import.txt` anywhere. It is copied, never edited in place.
 - `-DirectivesFile`: optional, see section 6.
 - `-PerfFile`: optional, see section 10. Also works with `-PrepareOnly`.
+- `-MissionHook`: optional. A script run on the mission copy after the runner has finished it (import, directives,
+  campaign ID, flags) and before anything launches or is copied to MPMissions. Its only argument is the copy's folder.
+  A `.ps1` runs in Windows PowerShell; anything else runs as given. It may change the copy, for example install a replay
+  recorder. Its output is echoed as `RWT HOOK out <line>` between `RWT HOOK start <path>` and `RWT HOOK done`. A
+  non-zero exit prints `RWT HOOK FAILED exit <code>` and stops the run with exit 4. `results.json` gets
+  `missionHook: {path, exitCode}`. Works with every mode and with `-PrepareOnly`.
 - `-RunId`: `[A-Za-z0-9_-]{1,64}`. Default `yyyyMMdd_HHmmss`. A run folder that already exists is refused (exit 4).
 - `-NoBuild`: skip `tools\build.ps1`. Use it only when `Finished\RW_2` matches the RW_2 code you mean to test.
 - `-TimeoutMin`: default `10 + ceil(0.5 * instructions)`, plus the extra time a `-PerfFile` asks for (section 10).
@@ -87,12 +93,15 @@ RWT AUTO done at <s> s
   name no id) is a `GLOBALWARN`.
 - `<source>` is a heuristic: the text before the first ` '` in the warning (for example `Logistics Route`), else `RW`.
 - `PASS` detail is free text (currently `<n> AI within 1500 m, fps <n>`). Don't parse it.
-- Export: built from the same data as `#rwexport` (`fn_exportRequest`), after the tour and the directives. It is a
+- Export: built by the same function as `#rwexport` (`fn_exportBuild`), after the tour and the directives. It is a
   single line, `str` of `[["header", [...]], ["results", [[id, [[key, value], ...]], ...]]]`, with strings in SQF form
   (`""` doubling). It is logged in parts of 900 characters. Rebuild it by concatenating the `<text>` of every
   `line 1 <part>` in order, verbatim including leading spaces, and check the length against `<chars>`. `<chars>`
   counts UTF-16 code units (JS `String.length`, .NET `String.Length`). Vietnamese letters are all in the BMP, so this
   equals the number of characters.
+- The RPT of an import run also holds `RW EXPORT begin/line/end` blocks. Campaign Core writes these in every mission
+  (see the export section of `docs/USER_GUIDE.md`), and one may follow the `RWT EXPORT` block when the mission ends.
+  The runner reads only `RWT EXPORT`, so match that prefix exactly.
 
 ## 4. Exit codes
 
@@ -102,7 +111,7 @@ RWT AUTO done at <s> s
 | 1 | Finished, but with script errors, an IMPORT ERROR, a WARN, a DIRECTIVE FAIL, or no usable export. |
 | 2 | The mission did not start within `-StartTimeoutMin`. |
 | 3 | Arma exited before `RWT AUTO done`, or the run hit `-TimeoutMin`. |
-| 4 | Setup error: bad arguments or RunId, file not found, preset or mods missing, Arma or its launcher already running, build failed. |
+| 4 | Setup error: bad arguments or RunId, file not found, preset or mods missing, Arma or its launcher already running, build failed, mission hook failed. |
 
 Script errors are counted as `Error in expression` anywhere in the RPT, so other mods' errors count too. The last line
 of stdout is always `RWT RUN FOLDER <absolute path>`, for every exit code, once the run folder exists.

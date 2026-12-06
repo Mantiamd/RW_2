@@ -190,7 +190,7 @@ Use the class name in the HVT module's **HVT face** setting, the **Forced faces*
 
 | Command | Who | What it does |
 | --- | --- | --- |
-| `#rwexport` | Logged-in admin | Opens the campaign export in a copyable text box. |
+| `#rwexport` | Logged-in admin | Opens the campaign export in a copyable text box and writes it to the server RPT. The server also keeps an automatic copy there (`RW EXPORT` lines). |
 | `#rwdebug` | Logged-in admin | Shows or hides RW debug markers on your own map. |
 | `#rwperf` / `#rwperf snap` | Logged-in admin | Live performance view, or a one-off snapshot. |
 | `#rwwipe <name or UID>` | Logged-in admin | Deletes one player's RON save. |

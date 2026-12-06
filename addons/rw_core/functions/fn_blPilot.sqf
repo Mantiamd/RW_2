@@ -20,6 +20,8 @@ private _sides = ["east", "west", "independent", "civilian"];
 private _group = createGroup [[east, west, independent, civilian] select (_sides find (_settings get "pilotSide")), true];
 private _unit = _group createUnit [_person get "class", _pilotPos, [], 0, "CAN_COLLIDE"];
 _unit setPosATL _pilotPos;
+// Logged for replay checks, but not tagged with RW_fnc_tagFrom: the air and prisoner results must not count him.
+[_objective getOrDefault ["id", ""], [_unit]] call RW_fnc_tagLog;
 _unit setDir random 360;
 
 removeHeadgear _unit;

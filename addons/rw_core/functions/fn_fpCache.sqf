@@ -132,6 +132,7 @@ private _fnc_despawn = {
     _entity set ["wp", _wp];
     _entity set ["along", 0];
     _entity set ["pause", 0];
+    ["cache", _men] call RW_fnc_tagGone;
     { deleteVehicle _x } forEach _men;
     if ((units _group) isEqualTo []) then { deleteGroup _group };
     _entity set ["live", false];
@@ -209,6 +210,7 @@ while { true } do {
             private _unseen = _men findIf { [_x, _radius + 200, _side] call RW_fnc_cacheNear } == -1;
             if (_entity getOrDefault ["leaving", false]) then {
                 if (_unseen || {((leader _group) distance2D (_entity get "leaveEnd")) < 15 && {_men findIf { [_x, 300, _side] call RW_fnc_cacheNear } == -1}}) then {
+                    ["leave", _men] call RW_fnc_tagGone;
                     { deleteVehicle _x } forEach _men;
                     if ((units _group) isEqualTo []) then { deleteGroup _group };
                     _entity set ["live", false];

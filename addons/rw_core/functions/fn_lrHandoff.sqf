@@ -199,6 +199,7 @@ private _leftUnits = (_pending get "leftUnits") select { !isNull _x };
 private _leftVehicle = _pending get "leftVehicle";
 private _delete = _mode == "finish" && {param [3, false]};
 if (_delete) then {
+    ["handoff", [_leftVehicle] + _leftUnits] call RW_fnc_tagGone;
     if (alive _leftVehicle) then {
         _leftVehicle setVariable ["RW_boatRoute_deleting", true];
         { _leftVehicle deleteVehicleCrew _x } forEach (crew _leftVehicle);

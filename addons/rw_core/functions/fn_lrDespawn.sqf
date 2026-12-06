@@ -46,6 +46,7 @@ if (_receiverUnits isNotEqualTo [] || {!isNull _receiverVehicle}) then {
             ["radius", (_route get "settings") get "deleteSafeDistance"]
         ];
     } else {
+        ["lrDespawn", [_receiverVehicle] + _receiverUnits] call RW_fnc_tagGone;
         if (alive _receiverVehicle) then {
             { _receiverVehicle deleteVehicleCrew _x } forEach (crew _receiverVehicle);
             deleteVehicle _receiverVehicle;
@@ -77,6 +78,7 @@ if (_release) then {
         ["radius", (_route get "settings") get "deleteSafeDistance"]
     ];
 } else {
+    ["lrDespawn", [_vehicle] + _units] call RW_fnc_tagGone;
     if (alive _vehicle) then {
         _vehicle setVariable ["RW_boatRoute_deleting", true];
         { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);

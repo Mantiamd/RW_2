@@ -15,3 +15,10 @@ if (isNil "_results") then {
 };
 
 _results set [_id, _result];
+
+// Marks the export changed for the automatic RPT copy (RW_fnc_exportAuto). The refreshes RW_fnc_exportBuild runs
+// record results too, and those are part of the copy being built, so they don't count.
+if !(missionNamespace getVariable ["RW_core_exportBuilding", false]) then {
+    RW_core_exportDirtyAt = diag_tickTime;
+    if ((missionNamespace getVariable ["RW_core_exportDirtySince", -1]) < 0) then { RW_core_exportDirtySince = diag_tickTime };
+};

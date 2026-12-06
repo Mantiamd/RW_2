@@ -80,6 +80,10 @@ private _pending = [];
     };
 } forEach _paths;
 
+// Logged for replay checks, but not tagged with RW_fnc_tagFrom: they crew a player's vehicle, so the air result
+// must not count them.
+[_vehicle getVariable ["RW_ac_id", ""], _pending apply { _x select 0 }] call RW_fnc_tagLog;
+
 if (_pending isEqualTo []) exitWith {
     deleteGroup _group;
     _vehicle setVariable ["RW_ac_processing", false];

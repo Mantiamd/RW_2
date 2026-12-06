@@ -35,6 +35,9 @@ private _spawnPos = if (_positions isEqualTo []) then {
 private _group = createGroup [_side, true];
 private _unit = _group createUnit [_class, _spawnPos, [], 0, "CAN_COLLIDE"];
 _unit setPosATL _spawnPos;
+// Logged for replay checks, but not tagged with RW_fnc_tagFrom: the objective counts its own captives, and the
+// air and prisoner results must not count them again.
+[_objective getOrDefault ["id", ""], [_unit]] call RW_fnc_tagLog;
 
 private _loadout = _captive get "loadout";
 if (_loadout isNotEqualTo []) then {

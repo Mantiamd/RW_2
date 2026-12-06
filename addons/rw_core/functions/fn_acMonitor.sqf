@@ -17,6 +17,7 @@ private _keep = [];
     _x params ["_vehicle", "_group"];
     if (isNull _vehicle) then {
         if (!isNull _group) then {
+            ["acRelease", [_group]] call RW_fnc_tagGone;
             { if (!isNull _x) then { deleteVehicle _x } } forEach units _group;
             if (local _group) then { deleteGroup _group } else { [_group] remoteExec ["deleteGroup", groupOwner _group] };
         };
@@ -43,6 +44,7 @@ private _keep = [];
                         private _path = _unit getVariable ["RW_ac_turret", []];
                         if (_path isNotEqualTo []) then { _vehicle lockTurret [_path, false] };
                     };
+                    ["acRelease", [_unit]] call RW_fnc_tagGone;
                     deleteVehicle _unit;
                 };
                 _changed = true;

@@ -32,6 +32,7 @@ private _triggerSide = [east, west, independent, civilian] select (["east", "wes
 
     // Deleting in view of players would look like vehicles vanishing, so it waits until none are near.
     if (_reached && {allPlayers findIf { alive _x && {side group _x isEqualTo _side} && {(_x distance2D _lead) < _safeDistance} } == -1}) then {
+        ["arrived", _vehicles] call RW_fnc_tagGone;
         {
             private _vehicle = _x;
             { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);

@@ -82,6 +82,7 @@ private _triggerSide = [east, west, independent, civilian] select (["east", "wes
         private _player = _x;
         alive _player && {side group _player isEqualTo _side} && {_boats findIf { (_x distance2D _player) < _safeDistance } != -1}
     } == -1}) then {
+        ["arrived", _boats] call RW_fnc_tagGone;
         {
             private _boat = _x;
             _boat setVariable ["RW_boatRoute_deleting", true];

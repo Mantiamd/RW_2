@@ -141,6 +141,7 @@ private _fnc_despawn = {
         ];
     } forEach _order;
 
+    ["cache", _usable] call RW_fnc_tagGone;
     {
         private _vehicle = _x;
         // Everyone aboard is the convoy's: a player near enough to be in it would have kept it on the map.
@@ -217,6 +218,7 @@ while { true } do {
             if (_entity get "reached") then {
                 // Deleting in view of players would look like vehicles vanishing, so it waits until none are near.
                 if (_things findIf { [_x, _safeDistance, _side] call RW_fnc_cacheNear } == -1) then {
+                    ["arrived", _vehicles + [_group] + (_entity get "passengerGroups")] call RW_fnc_tagGone;
                     {
                         private _vehicle = _x;
                         { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);

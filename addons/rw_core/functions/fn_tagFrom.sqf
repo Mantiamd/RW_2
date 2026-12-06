@@ -5,6 +5,7 @@
     in or assigned to; a man tags the vehicle he is in or assigned to; any other object tags itself. A thing that
     already has a tag keeps it, so a man riding another system's truck doesn't take the truck over.
     The first call starts the mission-wide air kill handler, so a mission with no RW_2 systems runs none.
+    Each man or vehicle tagged for the first time is also logged for replay checks (RW_fnc_tagLog).
     Server only.
 */
 params [["_id", "", [""]], ["_things", [], [[]]]];
@@ -23,9 +24,14 @@ if (isNil "RW_air_handler") then {
     };
 };
 
+// Men and vehicles tagged by this call, for the RW Spawn lines.
+private _logged = [];
+
 private _fnc_tag = {
     if (!isNull _this && {(_this getVariable ["RW_from", ""]) isEqualTo ""}) then {
         _this setVariable ["RW_from", _id];
+        // RW_fnc_tagLog keeps only men and vehicles.
+        if (_this isEqualType objNull) then { _logged pushBack _this };
     };
 };
 
@@ -45,3 +51,5 @@ private _fnc_man = {
         if (_x isKindOf "CAManBase") then { _x call _fnc_man } else { _x call _fnc_tag };
     };
 } forEach _things;
+
+[_id, _logged] call RW_fnc_tagLog;

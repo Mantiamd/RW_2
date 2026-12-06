@@ -41,6 +41,9 @@ if (isNull _unit) then {
 
 if (isNull _unit) exitWith {};
 
+// Logged for replay checks, but not tagged with RW_fnc_tagFrom: the air and prisoner results must not count him.
+[_id, [_unit]] call RW_fnc_tagLog;
+
 // Weapons go after the loadout so neither the class gear nor a custom loadout arms him. Magazines, binoculars and
 // rangefinders stay. He joins a civilian group when he was not already one, and he is captive so the side he left
 // does not shoot him for leaving it. Movement AI stays off so he remains at the composition.
