@@ -438,7 +438,7 @@ Both IDs are in double quotes because they may contain spaces. A long list is sp
 start. Only men and vehicles (static guns, aircraft and boats included) are listed: every system's men and vehicles,
 the Brightlight pilot, HVT and POW captives, Kit Carson, AI Crew gunners and each Mobile Mortar tube. A respawned group
 gives a new `RW Spawn` line. The despawn reason is `cache`, `leave`, `arrived`, `handoff`, `caDespawn`, `lrDespawn`,
-`acRelease`, `pack` (a mortar tube taken down), `unsprung` (a Near Ambush nobody walked into), `leftover` (Logistics
+`acRelease`, `pack` (a mortar tube taken down), `unsprung` (a Near Ambush nobody walked into), `stash` (a Logistics Route boat left at the stash), `leftover` (Logistics
 Route men and vehicles cleared once players are away), `guard` (a Logistics Route stash guard), a Civilian Traffic reason (`despawn`, `done`, `stuckFar`), `deleted`
 for any other delete of a living unit, or `corpse` when the dead are cleaned up.
 

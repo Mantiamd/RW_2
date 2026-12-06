@@ -75,7 +75,10 @@ _load set ["column", createHashMap];
     };
     { if (alive _x && {!isNull objectParent _x}) then { moveOut _x } } forEach _crew;
     sleep 1;
-    if (alive _boat) then { deleteVehicle _boat };
+    if (alive _boat) then {
+        ["stash", [_boat]] call RW_fnc_tagGone;
+        deleteVehicle _boat;
+    };
     { if (!isNull _x) then { _x hideObjectGlobal false } } forEach _objects;
 };
 
