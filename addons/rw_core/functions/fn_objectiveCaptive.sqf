@@ -26,8 +26,21 @@ if (!isServer) exitWith {};
 
 private _class = _captive get "class";
 private _spawnPos = if (_positions isEqualTo []) then {
+    // Without a list, beside _pos but clear of anyone already standing there: findEmptyPosition doesn't count a
+    // captive placed a moment before, so two prisoners of a site without a composition got the same spot, one inside
+    // the other (probe_backendfaces_ded4).
+    private _taken = (_pos nearEntities ["CAManBase", 25]) apply { getPosATL _x };
+    private _fnc_clear = { params ["_c"]; (_taken findIf { (_x distance2D _c) < 1.5 }) == -1 };
     private _free = _pos findEmptyPosition [2, 15, _class];
-    [_free, _pos getPos [3, random 360]] select (_free isEqualTo [])
+    if (_free isNotEqualTo [] && {[_free] call _fnc_clear}) exitWith { _free };
+    // Rings 3, 5 and 7 m out, eight spots each, the first one clear of the others.
+    private _ring = [];
+    for "_i" from 0 to 23 do {
+        private _c = _pos getPos [3 + (2 * floor (_i / 8)), (_i * 45) + (floor (_i / 8) * 22.5)];
+        if ([_c] call _fnc_clear) exitWith { _ring = _c };
+    };
+    if (_ring isEqualTo []) then { _ring = _pos getPos [3 + random 5, random 360] };
+    _ring
 } else {
     _positions deleteAt (floor random count _positions)
 };
