@@ -604,6 +604,24 @@ private _fnc_applyDirective = {
                 };
                 case "sr71": { _record set ["boxFound", true] };
                 case "wiretap": { { _x setVariable ["RW_wiretap_state", "retrieved", true] } forEach (_record getOrDefault ["poles", []]) };
+                // A rescue means the people were brought out: the pilot, the HVT and every living prisoner are marked
+                // extracted, so the report doesn't say a completed rescue left them behind (SOG campaign e2e
+                // 20261206_175418, brightlight_3_1). Their own checks stop once they're extracted.
+                case "brightlight": { _record set ["pilotState", "extracted"] };
+                case "hvt": { _record set ["hvtState", "extracted"] };
+            };
+            if ((_record get "type") in ["brightlight", "hvt", "pow"]) then {
+                private _by = groupId group _tp;
+                {
+                    if ((_x get "state") != "dead") then { _x set ["state", "extracted"]; _x set ["extractedBy", _by] };
+                } forEach (_record getOrDefault ["prisoners", []]);
+                {
+                    private _c = _x getVariable ["RW_captive", []];
+                    if (_c isNotEqualTo [] && {(((_c select 0) get "id") isEqualTo (_record get "id"))} && {((_c select 1) get "state") != "dead"}) then {
+                        (_c select 1) set ["state", "extracted"];
+                        (_c select 1) set ["extractedBy", _by];
+                    };
+                } forEach allUnits;
             };
             [_record, groupId group _tp] call RW_fnc_objectiveComplete;
             sleep 1;
