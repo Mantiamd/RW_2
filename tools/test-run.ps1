@@ -450,14 +450,22 @@ try {
             $client.Refresh()
             # A mod config warning at client start ("No entry 'bin\config.bin/CfgWeapons/ItemInfo.scope'") opens a
             # modal box that blocks the join until someone clicks CLOSE; single player's -autotest suppresses it.
-            # While the client has a warning in its RPT, hasn't joined, and its RPT has stopped growing (the box blocks
-            # it), CLOSE is clicked, at most once per check and only with the client's window in front.
+            # While the client hasn't joined, its RPT has stopped growing (the box blocks it) and it holds more
+            # "Warning Message:" lines than when CLOSE was last clicked, CLOSE is clicked, only with the client's window
+            # in front, and at most 3 times a run. Once a box is closed the old lines stay in the RPT and a client idling
+            # on the menu also stops writing, so clicking on the old lines alone walked a client into Game Options on a
+            # second PC and it never joined (7 Dec 2026). Several warning lines at once make one box.
             if (-not $script:joined -and -not $client.HasExited) {
                 $cliRpt = Get-ChildItem -LiteralPath $clientProfiles -Filter *.rpt -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
                 $cliSize = if ($cliRpt) { $cliRpt.Length } else { -1 }
                 $cliText = if ($cliRpt) { Read-Rpt $cliRpt.FullName } else { $null }
-                if ($cliText -and $cliText -match "Warning Message:" -and $cliSize -eq $script:cliSize) {
-                    if (Close-ClientWarning $client) { Write-Host "Clicked CLOSE on a client warning box." } else { Write-Host "Client warning box: couldn't bring the client window to the front, will retry." }
+                $cliWarns = if ($cliText) { [regex]::Matches($cliText, "Warning Message:").Count } else { 0 }
+                if ($null -eq $script:warnsAtClick) { $script:warnsAtClick = 0; $script:closeClicks = 0 }
+                if ($cliWarns -gt $script:warnsAtClick -and $cliSize -eq $script:cliSize -and $script:closeClicks -lt 3) {
+                    if (Close-ClientWarning $client) {
+                        $script:warnsAtClick = $cliWarns; $script:closeClicks++
+                        Write-Host "Clicked CLOSE on a client warning box ($cliWarns warning lines, click $($script:closeClicks) of at most 3)."
+                    } else { Write-Host "Client warning box: couldn't bring the client window to the front, will retry." }
                 }
                 $script:cliSize = $cliSize
             }
