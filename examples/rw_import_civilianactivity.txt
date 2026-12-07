@@ -10,19 +10,20 @@
   ["instructions", [
     [
       ["type", "civilianActivity"],
-      ["id", "L05_CA_Village"],
-      ["grid", "05900650"],
+      ["id", "L16_CA_Village"],
+      ["grid", "04140450"],
       ["radius", 150],
       ["maxCivilians", 16],
       ["peoplePerHome", 2],
       ["fieldWorkerShare", 60],
       ["fishermanShare", 30],
       ["wandererShare", 10],
+      ["wanderRange", 2000],
       ["fields", [
-        [["pos", [5820, 6460]], ["size", [120, 60]], ["dir", 80]],
-        [["pos", [5990, 6580]], ["size", [90, 45]], ["dir", 10]]
+        [["pos", [3990, 4329]], ["size", [182, 68]], ["dir", 86]],
+        [["pos", [3951, 4243]], ["size", [261, 83]], ["dir", 92]]
       ]],
-      ["fishingSpots", ["05960653"]],
+      ["fishingSpots", ["04130448"]],
       ["spawnFishingObjects", true],
       ["fishingObjectCount", 4],
       ["sleepAnimations", ["AinjPpneMstpSnonWnonDnon_injuredHealed"]],
@@ -45,10 +46,16 @@
     ],
     [
       ["type", "civilianActivity"],
-      ["id", "L05_CA_Hamlet"],
-      ["grid", "05260606"],
+      ["id", "L16_CA_Hamlet"],
+      ["grid", "02450478"],
+      ["radius", 150],
       ["maxCivilians", 8],
-      ["wanderRange", 3000],
+      ["peoplePerHome", 2],
+      ["fieldWorkerShare", 0],
+      ["fishermanShare", 40],
+      ["wandererShare", 60],
+      ["wanderRange", 2000],
+      ["fishingSpots", ["02480485"]],
       ["spawnFishingObjects", true],
       ["fishingObjectCount", 4],
       ["sleepAnimations", ["AinjPpneMstpSnonWnonDnon_injuredHealed"]],
@@ -58,7 +65,16 @@
         "AinvPknlMstpSlayWnonDnon_medic",
         "Acts_carFixingWheel"
       ]],
-      ["fishingAnimations", ["AinvPknlMstpSlayWnonDnon_medic"]]
+      ["fishingAnimations", ["AinvPknlMstpSlayWnonDnon_medic"]],
+      ["triggerSide", "west"],
+      ["activateRadius", 2000],
+      ["deactivateRadius", 2500],
+      ["talkChance", 60],
+      ["refuseChance", 15],
+      ["intelRange", 1500],
+      ["intelPrecision", 200],
+      ["opforSide", "east"],
+      ["debug", true]
     ]
   ]],
   ["settings", []]
