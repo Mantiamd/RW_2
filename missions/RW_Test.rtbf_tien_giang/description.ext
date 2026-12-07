@@ -34,6 +34,7 @@ class CfgFunctions {
             class allowed {};
             class spawn {};
             class props {};
+            class importProps { preInit = 1; };
             class replaceNames {};
             class startHub {};
             class healthCheck {};
