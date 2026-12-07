@@ -36,7 +36,7 @@ class Stage2
 };
 class Stage3
 {
-	texture="\rtbf_campaign_vn_older\data\vn_older_05\vn_older_05_plain_hl_co.paa";
+	texture="rtbf_campaign_vn_older\data\vn_older_05\vn_older_05_plain_hl_co.paa";
 	uvSource="tex";
 	class uvTransform
 	{

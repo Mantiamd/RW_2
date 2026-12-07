@@ -36,7 +36,7 @@ class Stage2
 };
 class Stage3
 {
-	texture="\rtbf_campaign_us_advisors\data\us_advisors_08\us_advisors_08_plain_hl_co.paa";
+	texture="rtbf_campaign_us_advisors\data\us_advisors_08\us_advisors_08_plain_hl_co.paa";
 	uvSource="tex";
 	class uvTransform
 	{
