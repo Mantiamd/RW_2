@@ -1,7 +1,7 @@
 /*
     Sets up one Static Defense: records its initial export result, then starts the spawn of its guns. In "timer"
     and "trigger" spawn mode each gun runs its own RW_fnc_spawnScheduler, so only the guns the enemy comes near
-    exist; in "detected" mode RW_fnc_sdWatch spawns them all at once. Server only.
+    exist; in "detected" mode RW_fnc_sdWatch spawns them all, one a second. Server only.
 
     Unlike the other systems a defense has no single position: its guns carry their own, so it takes no _pos.
 */
