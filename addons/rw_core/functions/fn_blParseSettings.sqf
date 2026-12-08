@@ -122,6 +122,8 @@ private _spec = [
     ["seatMaxDistance", "SeatMaxDistance", 300],
     ["pilotClass", "PilotClass", "vn_b_men_aircrew_05"],
     ["pilotName", "PilotName", ""],
+    ["pilotFace", "PilotFace", ""],
+    ["pilotSpeaker", "PilotSpeaker", ""],
     ["pilotSide", "PilotSide", "west", _sides],
     ["pilotMinDistance", "PilotMinDistance", 50],
     ["pilotMaxDistance", "PilotMaxDistance", 100],
@@ -207,7 +209,9 @@ private _pilotClass = _settings get "pilotClass";
 if (_pilotClass isEqualTo "") then { _pilotClass = _typePilot };
 private _pilot = [createHashMapFromArray [
     ["class", _pilotClass],
-    ["name", _settings get "pilotName"]
+    ["name", _settings get "pilotName"],
+    ["face", _settings get "pilotFace"],
+    ["speaker", _settings get "pilotSpeaker"]
 ], format ["%1 pilot", _label]] call RW_fnc_objectivePerson;
 if (isNil "_pilot") exitWith { nil };
 _settings set ["pilot", _pilot];

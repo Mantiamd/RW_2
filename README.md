@@ -181,7 +181,7 @@ can be picked up again. Made by TheDUDE.
 65 period characters with their own faces, made for RW_2 by TheDUDE: US advisors, South Vietnamese LDNN frogmen and
 PRU, and young, middle-aged and older Vietnamese civilians. LDNN, PRU and advisors also have a camouflage-paint face.
 The faces are meant for named people such as HVTs and POWs, and for players. They are never handed out at random.
-Use the class name in the HVT module's **HVT face** setting, the **Forced faces** list in Player Options, or `setFace`.
+Use the class name in the HVT module's **HVT face** setting, the Brightlight module's **Pilot face**, the **Forced faces** list in Player Options, or `setFace`.
 **[Every character and face class name](docs/CHARACTERS.md)**.
 
 ---

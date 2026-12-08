@@ -4,7 +4,7 @@ Character faces made for RW_2 by **TheDUDE**. They keep his `rtbf_` names in his
 
 Each face is a texture and material set on a vanilla Arma 3 head, so it needs no other mod. The faces are never
 handed out at random (`identityTypes[]` is empty). A unit only gets one when something sets it by class name, for example
-the HVT module's **HVT face** setting, the **Forced faces** list in Player Options, or `setFace` in a script. In Eden and the
+the HVT module's **HVT face** setting, the Brightlight module's **Pilot face**, the **Forced faces** list in Player Options, or `setFace` in a script. In Eden and the
 Arsenal they are listed as `[RTBF] <name> - Plain` or `- Camo`.
 
 LDNN, PRU and US Advisor characters have a plain face and a camouflage-paint face (`_camo`). The Vietnamese

@@ -23,6 +23,8 @@
       ["direction", 45],
       ["crashType", "f4"],
       ["pilotName", "Capt. Hal Mercer"],
+      ["pilotFace", "rtbf_cc_us_advisors_05"],
+      ["pilotSpeaker", "Male01ENG"],
       ["seatMinDistance", 100],
       ["seatMaxDistance", 300],
       ["pilotMinDistance", 50],
