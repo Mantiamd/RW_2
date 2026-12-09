@@ -4,8 +4,9 @@
     Each layout is 8 guns (DShK, ZGU-1, ZPU-4) on a 150 m ring, each with a ring of 6 sandbags and the default 20 m
     terrain clearing. The test player stands 400 m south of the ring centre, 250 to 550 m from the guns.
     1. Detected: the 8 guns plus a 9th 120 m from the player, inside the 200 m safety radius. Checks that nothing
-       spawns for 20 s while the crew side knows nothing, then has an east spotter reveal the player (the player is
-       made non-captive after 20 s if that has not tripped it). Expected: every gun about 1 s apart, nearest the player
+       spawns for 20 s while the crew side knows nothing. Then an east spotter about 3 km from the guns reveals the
+       player for 15 s, which must not trip it (only a group within 2 km of a gun counts). Then an east spotter 80 m
+       from the player reveals the player (the player is made non-captive after 20 s if that has not tripped it). Expected: every gun about 1 s apart, nearest the player
        first, and the 9th "skipped".
     2. Burst: the same 8 guns 2.5 km or more away in "timer" mode with no delay, so every gun spawns at once. This is
        the baseline.
@@ -14,7 +15,7 @@
     and, per gun, how long after the server it saw the gun. A local server has no real network delay, so the
     comparison is of load and order, not of the desync players saw on a remote server.
     Logs "RWT PROBE ..." lines and one "sdstagger <phase>: ..." summary per phase. Runs scheduled on the server; the
-    mission ends when it returns. About 4 minutes plus start-up.
+    mission ends when it returns. About 5 minutes plus start-up.
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
 format ["multiplayer %1, dedicated %2, test player %3", isMultiplayer, isDedicated, name player] call _log;
@@ -198,6 +199,25 @@ format ["detected: east knowsAbout player %1 at creation", east knowsAbout playe
 sleep 20;
 private _early = (["sd_detected"] call _fnc_states) select { (_x select 1) != "pending" };
 format ["detected: gate held 20 s with nobody spotting: %1 (%2 of %3 guns left pending early)", _early isEqualTo [], count _early, count _sitesB] call _log;
+
+// A spotter beyond 2 km of every gun must not bring them up.
+private _farPos = [];
+for "_b" from 0 to 330 step 30 do {
+    private _p = _cB getPos [3000, _b];
+    if (!(surfaceIsWater _p) && {(_p select 0) > 100} && {(_p select 0) < worldSize - 100} && {(_p select 1) > 100} && {(_p select 1) < worldSize - 100}) exitWith { _farPos = _p };
+};
+if (_farPos isEqualTo []) then {
+    "detected: far spotter: no dry spot 3 km from the guns, so the check is not done" call _log;
+} else {
+    private _farGroup = createGroup [east, true];
+    private _far = _farGroup createUnit ["vn_o_men_nva_01", _farPos, [], 0, "CAN_COLLIDE"];
+    _far disableAI "PATH";
+    for "_i" from 1 to 15 do { _farGroup reveal [player, 4]; sleep 1 };
+    private _farEarly = (["sd_detected"] call _fnc_states) select { (_x select 1) != "pending" };
+    format ["detected: far spotter %1 m from the nearest gun, group knowsAbout player %2 after 15 s of reveals, guns held: %3 (%4 left pending)",
+        round selectMin (_sitesB apply { (_x select 1) distance2D _far }), _farGroup knowsAbout player, _farEarly isEqualTo [], count _farEarly] call _log;
+    deleteVehicle _far;
+};
 
 private _srvB = createHashMap;
 ["sd_detected", 75, _srvB, _fnc_states] spawn _fnc_monitor;

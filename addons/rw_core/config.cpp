@@ -2085,7 +2085,7 @@ class RW_sb_Harness: ThingX {
             class SpawnMode: Combo {
                 property = RW_PROP(SpawnMode);
                 displayName = "Spawn mode";
-                tooltip = "Timer spawns every gun after the spawn delay. Trigger spawns each gun when the trigger side comes within the trigger radius of it. Detected spawns every gun one a second, nearest first, when the crew side spots a trigger side unit within the trigger radius of any gun and below the trigger height.";
+                tooltip = "Timer spawns every gun after the spawn delay. Trigger spawns each gun when the trigger side comes within the trigger radius of it. Detected spawns every gun one a second, nearest first, when a crew side unit within 2 km of a gun spots a trigger side unit within the trigger radius of any gun and below the trigger height.";
                 typeName = "STRING";
                 defaultValue = """trigger""";
                 class Values {
