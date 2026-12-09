@@ -1,9 +1,9 @@
 /*
-    "detected" spawn mode of a Static Defense: waits until a crew-side group with a living unit within 2 km of any of
-    the defense's guns has spotted a unit of the trigger side that is within the "triggerRadius" setting of any gun
-    and no higher than the "triggerHeight" setting, then spawns every gun, one a second, nearest the spotted unit
-    first. A gun with a trigger-side unit within the "safetyRadius" setting as its turn comes is "skipped" for the
-    mission, so no gun appears in front of the enemy. Server only; run scheduled.
+    "detected" spawn mode of a Static Defense: waits until a crew-side group with a living unit within the
+    "spotterRange" setting of any of the defense's guns has spotted a unit of the trigger side that is within the
+    "triggerRadius" setting of any gun and no higher than the "triggerHeight" setting, then spawns every gun, one a
+    second, nearest the spotted unit first. A gun with a trigger-side unit within the "safetyRadius" setting as its
+    turn comes is "skipped" for the mission, so no gun appears in front of the enemy. Server only; run scheduled.
 */
 params [["_defense", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]]];
 
@@ -22,7 +22,7 @@ private _positions = _guns apply { (_x get "site") select 0 };
 
 // Only the enemy near the guns can alert them, as in Recondo Wars: a spot made by a patrol across the map does not
 // bring the guns up when the spotted team later walks near them.
-private _spotRange = 2000;
+private _spotRange = _settings get "spotterRange";
 
 // The jitter keeps several defenses from sweeping, and so from spawning, on the same tick.
 sleep (random 4);

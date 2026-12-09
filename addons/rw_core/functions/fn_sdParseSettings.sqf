@@ -31,6 +31,7 @@ private _spec = [
     ["triggerHeight", "TriggerHeight", 20],
     ["spawnDelay", "SpawnDelay", 0],
     ["safetyRadius", "SafetyRadius", 200],
+    ["spotterRange", "SpotterRange", 2000],
     ["detectionThreshold", "DetectionThreshold", 1.5],
     ["detectAi", "DetectAI", false]
 ];
@@ -42,6 +43,7 @@ _settings set ["clearRadius", (_settings get "clearRadius") max 0];
 _settings set ["triggerRadius", (_settings get "triggerRadius") max 10];
 _settings set ["spawnDelay", (_settings get "spawnDelay") max 0];
 _settings set ["safetyRadius", (_settings get "safetyRadius") max 0];
+_settings set ["spotterRange", (_settings get "spotterRange") max 0];
 
 // Each gun spawns once; the backend leaves destroyed guns out of the next cycle instead.
 _settings set ["repeat", false];
