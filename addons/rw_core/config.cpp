@@ -319,6 +319,7 @@ class CfgFunctions {
             class tagGone {};
             class tagLog {};
             class airKilled {};
+            class airHits { postInit = 1; };
             class prTick {};
         };
         class Cargo {
@@ -2099,8 +2100,8 @@ class RW_sb_Harness: ThingX {
             RW_A_NUM(TriggerHeight,Trigger height,"Meters. Raise it to let aircraft spawn AA guns. In detected mode only units below this height are watched.",20)
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before timer guns spawn.",0)
             RW_A_NUM(SafetyRadius,Safety radius,"Detected mode only. A gun with a trigger side unit this many meters from it is not spawned for the rest of the mission.",200)
-
             RW_A_NUM(SpotterRange,Spotter range,"Detected mode only. Meters. Only crew side units this close to a gun can spot for it. A sighting made farther away does not spawn the guns.",2000)
+
             RW_HEADING(HeadingDetection,Detection)
             RW_A_NUM(DetectionThreshold,Detection threshold,"How well the crew side must know about an enemy for it to count as spotted. The scale is 0 to 4; higher needs a clearer sighting. Also used for the contacts in the export.",1.5)
             RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)

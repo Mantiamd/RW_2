@@ -33,6 +33,21 @@ if (isNull _shooter || {_shooter isEqualTo _victim}) then {
     _shooter = _victim getVariable ["ace_medical_lastInstigator", objNull];
     if (isNull _shooter) then { _shooter = _victim getVariable ["ace_medical_lastDamageSource", objNull] };
 };
+// ACE's last damage is often a fall or a knock with no shooter after the bomb that put him down: the last aircraft
+// that wounded him stands in (RW_fnc_airHits), if it was within the last 10 minutes.
+private _hit = _victim getVariable ["RW_air_hit", []];
+if ((isNull _shooter || {_shooter isEqualTo _victim}) && {_hit isNotEqualTo []} && {serverTime - (_hit param [1, 0]) < 600}) then {
+    _shooter = _hit param [0, objNull];
+};
+// A man an ACE frag fragment killed outright, with no shooter at all: the burst near him in the last 5 s
+// (RW_fnc_airHits), the newest first, stands in.
+if ((isNull _shooter || {_shooter isEqualTo _victim}) && {(missionNamespace getVariable ["RW_air_blasts", []]) isNotEqualTo []}) then {
+    private _pos = getPosASL _victim;
+    private _recent = +RW_air_blasts;
+    reverse _recent;
+    private _at = _recent findIf { serverTime - (_x select 1) < 5 && {(_pos distance (_x select 0)) <= (_x select 3)} };
+    if (_at != -1) then { _shooter = (_recent select _at) select 2 };
+};
 private _aircraftClass = "";
 private _by = "";
 private _counted = false;

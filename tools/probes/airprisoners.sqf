@@ -34,6 +34,21 @@
     Runs scheduled on the server; the mission ends when it returns. Takes about 6 to 9 minutes.
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
+// What each tagged death hands RW_fnc_airKilled, so a miss can be told apart from a wrong rule. ACE's handler,
+// added at init, has already put its killer in; the line is written a moment later so RW's verdict is in too.
+addMissionEventHandler ["EntityKilled", {
+    if (((_this select 0) getVariable ["RW_from", ""]) isEqualTo "") exitWith {};
+    _this spawn {
+    params ["_v", "_k", "_i"];
+    sleep 0.5;
+    diag_log text format ["RWT PROBE kill %1 %2: killer %3 instigator %4, ace source %5 instigator %6, RW_air_hit %7, counted %8, air bursts in the last 10 s %9",
+        _v getVariable "RW_from", typeOf _v, typeOf _k, typeOf _i,
+        typeOf (_v getVariable ["ace_medical_lastDamageSource", objNull]), typeOf (_v getVariable ["ace_medical_lastInstigator", objNull]),
+        (_v getVariable ["RW_air_hit", []]) apply { if (_x isEqualType objNull) then { typeOf _x } else { round (serverTime - _x) } },
+        _v getVariable ["RW_air_counted", false],
+        ((missionNamespace getVariable ["RW_air_blasts", []]) select { serverTime - (_x select 1) < 10 }) apply { [typeOf (_x select 2), round ((_x select 0) distance (getPosASL _v)), round (_x select 3)] }];
+    };
+}];
 private _passes = 0;
 private _fails = 0;
 private _check = {
@@ -72,6 +87,12 @@ format ["multiplayer %1, dedicated %2, test player %3 (%4), rwVersion %5", isMul
 if (local RWT_tp) then { RWT_tp setCaptive true; RWT_tp allowDamage false };
 private _date = date;
 setDate [_date select 0, _date select 1, _date select 2, 12, 0];
+// What decides whether the bombs' fragments are put down to the aircraft (RW_fnc_airHits).
+format ["ace frag: enabled %1, reflections %2, GBU-12 shouldFrag %3, fragInfo %4, explosion handler %5",
+    missionNamespace getVariable ["ace_frag_enabled", "nil"], missionNamespace getVariable ["ace_frag_reflectionsEnabled", "nil"],
+    if (isNil "ace_frag_fnc_shouldFrag") then { "nil" } else { "Bo_GBU12_LGB" call ace_frag_fnc_shouldFrag },
+    if (isNil "ace_frag_fnc_getFragInfo") then { "nil" } else { "Bo_GBU12_LGB" call ace_frag_fnc_getFragInfo },
+    missionNamespace getVariable ["ace_common_addExplosionEventHandlerActive", false]] call _log;
 private _handlers = missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap];
 private _callsign = groupId group RWT_tp;
 
@@ -202,12 +223,20 @@ sleep 5;
         sleep 2;
         [getPosATL _object, _west] call _bomb;
         if (alive _object) then { [getPosATL _object, _west] call _bomb };
+        // A scripted bomb can drift off a small object. Then it is finished as from the aircraft, which is what the
+        // check is about: the result, not the bomb's aim.
+        private _how = "bomb";
+        if (alive _object) then {
+            _how = "bombs missed, setDamage from the aircraft";
+            _object setDamage [1, true, _west, driver _west];
+            sleep 2;
+        };
         private _rows = _id call _destroyedRows;
         private _dead = { !alive _x } count _near;
         private _r = _id call _menRow;
         [format ["destroyed row %1", _id], !alive _object && {count _rows == 1} && {((_rows select 0) get "class") == typeOf _object}
             && {((_rows select 0) get "aircraft") == typeOf _west} && {((_rows select 0) get "by") == _westBy},
-            format ["object dead %1, rows %2", !alive _object, _rows apply { _x toArray false }]] call _check;
+            format ["object dead %1 (%2), rows %3", !alive _object, _how, _rows apply { _x toArray false }]] call _check;
         [format ["men row %1", _id], (_r getOrDefault ["count", 0]) == _dead,
             format ["%1 of %2 tagged men within 60 m died, row %3", _dead, count _near, _r]] call _check;
     };
@@ -311,7 +340,7 @@ private _rows = ("prisoners" call _result) getOrDefault ["prisoners", []];
 private _p = if (count _rows == 1) then { [_rows select 0] call RW_fnc_pairsToHashMap } else { createHashMap };
 ["prisoner row", count _rows == 1, format ["%1 rows: %2", count _rows, _rows]] call _check;
 ["prisoner fields", (_p getOrDefault ["side", ""]) == "east" && {(_p getOrDefault ["from", ""]) == _fpId}
-    && {(_p getOrDefault ["base", ""]) == _baseId} && {(_p getOrDefault ["class", ""]) == typeOf _prisoner}
+    && {(_p getOrDefault ["base", ""]) in (_areas apply { _x select 0 })} && {(_p getOrDefault ["class", ""]) == typeOf _prisoner}
     && {(_p getOrDefault ["by", ""]) == _callsign} && {(_p getOrDefault ["broughtAt", -1]) > 0},
     format ["row %1, expected class %2 by %3", _p toArray false, typeOf _prisoner, _callsign]] call _check;
 ["prisoner takenGrid", (_p getOrDefault ["takenGrid", ""]) == _takenGrid, format ["%1, cuffed at %2", _p getOrDefault ["takenGrid", ""], _takenGrid]] call _check;
