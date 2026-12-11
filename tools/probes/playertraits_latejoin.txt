@@ -1,0 +1,31 @@
+Player Options traits: late joiner check (manual dedicated session, 2 players)
+==========================================================================
+
+What it checks: a player who joins after the mission has started gets the Player Options camo and audible
+values on the server, on their own machine and on the other player's machine. Also checks them after the late
+joiner respawns, and after they leave and join again. Fix under test: fef94f0.
+
+Expected values: 0.2 camo / 0.2 audible for everyone (RW_Test's module has its defaults; the compositions import
+has no playerOptions section). If the session uses another mission, expect that module's values instead.
+
+Steps
+1. Player A (GoonSix) joins at the start and logs in as admin (#login rwtadmin in chat).
+2. Wait about 2 minutes after the mission has started, then player B joins (the late joiner).
+3. Wait 30 s. Player A opens the debug console (Esc), pastes the code below into the box and presses LOCAL EXEC.
+4. Player B respawns (Esc > Respawn). Wait 30 s. Player A runs the code again.
+5. Player B leaves to the lobby and joins again. Wait 30 s. Player A runs the code again.
+
+Each run prints one chat line per machine: SERVER, and one for each player's machine. Each line lists every
+player as name camo/audible. PASS: every value on every line is 0.2/0.2 (or the module's values).
+A line missing for a machine means that machine didn't answer. Try again before calling it a fail.
+The same lines are also written to each machine's RPT, starting "RW TRAITS CHECK".
+
+Code (paste all of it):
+
+[[], {
+    private _who = ["client " + profileName, "SERVER"] select isServer;
+    private _rows = allPlayers apply { format ["%1 %2/%3", name _x, _x getUnitTrait "camouflageCoef", _x getUnitTrait "audibleCoef"] };
+    private _line = format ["%1 sees: %2", _who, _rows joinString ", "];
+    diag_log text ("RW TRAITS CHECK " + _line);
+    [_line] remoteExec ["systemChat", -2];
+}] remoteExec ["call", 0];
