@@ -7,8 +7,8 @@
     inside any Home Base turn-in cylinder.
 
     He spawns without headgear, facewear, a backpack, guns or throwables apart from one purple smoke, crouched or prone, and never fights.
-    While free, he crawls away from any defender-side AI within the evade radius, and once the smoke delay has passed
-    he throws his smoke if he still has it. Progress is staged: 0 of 2 while
+    While free, he crawls away from any defender-side AI within the evade radius, and every time the smoke delay passes
+    he throws a smoke if he still carries his. Progress is staged: 0 of 2 while
     free, 1 of 2 while handcuffed, 2 of 2 once extracted.
 */
 params [["_objective", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_pilotPos", [], [[]]]];
@@ -92,7 +92,7 @@ _unit addEventHandler ["Killed", {
 [{
     params ["_args", "_handle"];
     _args params ["_unit", "_objective", "_fnc_state", "_debug", "_pilotOwner", "_enemySide", "_rescueSide", "_evadeRadius", "_lastDir",
-        "_smokeAt", "_smokeClass", "_smokeAmmo"];
+        "_smokeAt", "_smokeClass", "_smokeAmmo", "_smokeEvery"];
 
     if (isNull _unit || {!alive _unit} || {(_objective get "pilotState") in ["extracted", "dead"]}) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
@@ -112,17 +112,18 @@ _unit addEventHandler ["Killed", {
     };
 
     if (!_restrained) exitWith {
-        // The grenade is spawned rather than thrown, because a frozen or prone AI may never complete a throw. It is
-        // tried once: a pilot whose smoke a player took does not get another.
+        // The grenade is spawned rather than thrown, because a frozen or prone AI may never complete a throw. He
+        // throws again every smoke delay and keeps the one he carries, so a player who takes it stops his smokes. A
+        // smoke that falls due while he is handcuffed waits until he is free.
         if (_smokeAt >= 0 && {time >= _smokeAt}) then {
-            _args set [9, -1];
-            if !(_smokeClass in magazines _unit) exitWith {};
-            _unit removeMagazine _smokeClass;
+            if !(_smokeClass in magazines _unit) exitWith { _args set [9, -1] };
+            _args set [9, time + _smokeEvery];
 
             private _smokePos = _unit getPos [3 + random 2, random 360];
             if (surfaceIsWater _smokePos) then { _smokePos = _unit getPos [1, random 360] };
             _smokePos set [2, 0.3];
             createVehicle [_smokeAmmo, _smokePos, [], 0, "CAN_COLLIDE"];
+            _objective set ["smokeCount", (_objective getOrDefault ["smokeCount", 0]) + 1];
 
             private _hours = floor dayTime;
             private _minutes = floor ((dayTime - _hours) * 60);
@@ -134,7 +135,7 @@ _unit addEventHandler ["Killed", {
             ]];
             [_objective] call RW_fnc_blReport;
             if (_debug) then {
-                diag_log format ["RW Brightlight '%1': pilot threw his smoke at grid %2.", _objective get "id", [_smokePos] call RW_fnc_posToGrid];
+                diag_log format ["RW Brightlight '%1': pilot threw smoke %2 at grid %3.", _objective get "id", _objective get "smokeCount", [_smokePos] call RW_fnc_posToGrid];
             };
         };
 
@@ -198,7 +199,8 @@ _unit addEventHandler ["Killed", {
     -1,
     [-1, time + (_settings get "smokeDelay") * 60] select ((_settings get "smokeDelay") > 0 && {(_settings get "smokeAmmo") isNotEqualTo ""}),
     _settings get "smokeClass",
-    _settings get "smokeAmmo"
+    _settings get "smokeAmmo",
+    (_settings get "smokeDelay") * 60
 ]] call CBA_fnc_addPerFrameHandler;
 
 if (_debug) then {

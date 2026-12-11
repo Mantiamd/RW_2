@@ -128,7 +128,7 @@ private _spec = [
     ["pilotMinDistance", "PilotMinDistance", 50],
     ["pilotMaxDistance", "PilotMaxDistance", 100],
     ["evadeRadius", "EvadeRadius", 50],
-    ["smokeDelay", "SmokeDelay", 45],
+    ["smokeDelay", "SmokeDelay", 30],
     ["spawnMode", "SpawnMode", "timer", ["trigger", "timer"]],
     ["triggerSide", "TriggerSide", "west", _sides],
     ["triggerRadius", "TriggerRadius", 800],

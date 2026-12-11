@@ -17,5 +17,6 @@ if (!isNull _unit) then {
     ["killedBy", _objective get "killedBy"],
     ["seatGrid", _objective get "seatGrid"],
     ["pilotGrid", _objective get "pilotGrid"],
-    ["smokeThrown", _objective get "smokeThrown"]
+    ["smokeThrown", _objective get "smokeThrown"],
+    ["smokeCount", _objective getOrDefault ["smokeCount", 0]]
 ]] call RW_fnc_setResult;

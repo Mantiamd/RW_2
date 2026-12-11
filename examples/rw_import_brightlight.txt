@@ -30,7 +30,7 @@
       ["pilotMinDistance", 50],
       ["pilotMaxDistance", 100],
       ["evadeRadius", 50],
-      ["smokeDelay", 45],
+      ["smokeDelay", 30],
       ["spawnMode", "timer"],
       ["spawnDelay", 0],
       ["triggerSide", "west"],

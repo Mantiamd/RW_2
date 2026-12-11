@@ -40,6 +40,7 @@ private _objective = createHashMapFromArray [
     ["seatGrid", ""],
     ["pilotGrid", ""],
     ["smokeThrown", []],
+    ["smokeCount", 0],
     ["report", RW_fnc_blReport]
 ];
 if (_settings get "debug") then { _objective set ["debugDraw", [_pos, _settings]] };
