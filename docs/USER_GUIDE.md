@@ -139,7 +139,7 @@ That's the basic pattern for every system: place the module, set its attributes,
 ### Mission-wide settings modules
 
 These are **placed once** (AI Tweaks once per side) and affect the whole mission: Player Options, RON System, Emplaced Munitions,
-Sensor System, AI Tweaks, Smarter AA, Ignore Aircraft, Eldest Son, Psychological Warfare, Radio, Time, Date & Weather, Side Chat
+Sensor System, Remains, AI Tweaks, Smarter AA, Ignore Aircraft, Eldest Son, Psychological Warfare, Radio, Time, Date & Weather, Side Chat
 Control and Covert Disguise. If one isn't placed, that feature is off.
 
 **Sensor System** needs the Glass mod. It records each Glass MINISID or relay sensor that players plant, and
@@ -148,6 +148,18 @@ them (`plantedBy`, `plantedByUid`; `zeus` for a Zeus placement). Sensors recover
 listed under `removed` with `how`, `by` and when. RW_2 gives no
 sensor intel itself: the backend decides what each sensor picked up, so the module turns off Glass's own sensor
 reports to receivers and the relay log. Planting and recovering still work. Sensors placed in Eden are not recorded.
+
+**Remains** keeps the players' fallen in the field between sessions. When a player dies outside every Home Base's
+exclusion area, it records his unit class, loadout and face, and keeps his body from the garbage collector. An ACE body
+bag made from that body keeps the same record and the same `id`. `#rwexport` lists each body and bag still in the field
+under `remains`, with `id`, `kind` (`body` or `bag`), `class`, `unitClass`, `loadout`, `face`, `pos`, `dir`, `diedDate`
+and `diedTime`. There is no player name or UID in it: the team says who it was. A body or bag that a player carries,
+drags or loads into a vehicle counts where that player or vehicle is. Once it is inside a Home Base's exclusion area it
+is listed under `removed` with `how` `recovered`, the `base`, and when. One that no longer exists, or is buried in an ACE
+grave, is listed as `gone`. Next session each one comes back where it lay: a body dead, in the same class, loadout and
+face, and a bag as the same bag. If ACE's "Remove bodies of disconnected players" deletes the body of a player who
+leaves before respawning, Remains lays an identical body back in its place. A player who dies inside a Home Base's
+exclusion area is not recorded.
 
 ---
 
@@ -316,6 +328,7 @@ The section only changes its values. A section for a module that isn't placed is
 | `ron` | RON System |
 | `emplacedMunitions` | Emplaced Munitions |
 | `sensorSystem` | Sensor System |
+| `remains` | Remains |
 | `aiTweaks` | AI Tweaks |
 | `smarterAA` | Smarter AA |
 | `ignoreAircraft` | Ignore Aircraft |
@@ -469,8 +482,8 @@ Each result is keyed by the system's ID. Common fields:
 | `enemyKilled` | Players or friendlies the system killed. |
 | `contacts` | Grids of its latest contacts. |
 
-Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `sensors`, `smarterAA`, `radio`, `eldestSon`,
-`psychWarfare`, `air` and `prisoners`.
+Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `sensors`, `remains`, `smarterAA`, `radio`,
+`eldestSon`, `psychWarfare`, `air` and `prisoners`.
 
 `air` reports what aircraft killed or destroyed among the men, vehicles, guns and targets RW_2 systems spawned. It counts
 only kills made from an aircraft whose crew is on a player's side, while the shooter is alive and in the aircraft, so a
@@ -523,6 +536,8 @@ the parts to carry over:
    - `emplacedMunitions`: copy the `munitions` list from the `emplaced` result into `munitions`.
    - `sensorSystem`: copy the `sensors` list (not `removed`) from the `sensors` result into `sensors`. Leave out any sensor the
      enemy found, so it doesn't come back. Keep each `id` as it is: it stays the same across sessions.
+   - `remains`: copy the `remains` list (not `removed`) from the `remains` result into `remains`. Keep each row and its
+     `id` as they are. A row whose class isn't loaded is reported again unchanged, so it isn't lost.
    - `eldestSon`: copy `chance` from the `eldestSon` result into `chance`.
    - `psychWarfare`: copy `planted` from the `psychWarfare` result into `planted`.
    - `radio`: copy `batteries` from the `radio` result into `batteries`, so radio batteries keep their charge.

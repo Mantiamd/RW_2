@@ -25,6 +25,11 @@ isNil {
         [] call RW_fnc_snReport;
     };
 
+    // Bodies and bags are carried, dragged and loaded, so each position is read again here, and recovered ones are dropped.
+    if (missionNamespace getVariable ["RW_rm_ready", false]) then {
+        [true] call RW_fnc_rmTick;
+    };
+
     // The pilot keeps moving after the last state change, so his grid is read again here.
     [] call RW_fnc_blCapture;
 

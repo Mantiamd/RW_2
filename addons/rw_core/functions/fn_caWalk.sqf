@@ -14,6 +14,8 @@ if (isNil "RW_ca_killedEh") then {
     RW_ca_killedEh = addMissionEventHandler ["EntityKilled", {
         params ["_killed"];
         if (isNil "RW_ca_villages") exitWith {};
+        // A body Remains lays back in the field is killed as it is made; that is no fight.
+        if (!isNil { _killed getVariable "RW_rm_id" } && {!isPlayer _killed}) exitWith {};
         private _pos = getPosATL _killed;
         {
             private _place = _x;
