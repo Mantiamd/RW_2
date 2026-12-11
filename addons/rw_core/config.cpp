@@ -178,6 +178,7 @@ class CfgFunctions {
             class initPlayerOptions { postInit = 1; };
             class poViewLimits {};
             class poTraits {};
+            class poSetTraits {};
             class poFaces {};
             class poRations {};
             class poPainSounds {};

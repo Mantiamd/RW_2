@@ -12,6 +12,8 @@
     4. The client respawns (forceRespawn). The Respawn handler should give the new unit 0.35 / 0.45.
     5. Override: the server republishes with the test player's class in traitOverrideUnits and override 0.55 / 0.65,
        and the client calls RW_fnc_poTraits as init does. The unit should get 0.55 / 0.65.
+    6. Information only: the server sets camo 0.77 on the player's unit itself; the probe logs what the server and
+       the client read afterwards, to show whether the engine takes a trait set from another machine.
     Logs "RWT PROBE ..." lines, with "PASS" or "FAIL" on each check and a summary at the end.
     The runner rewrites the word player to RWT_tp, which after the respawn is the corpse, so client code reaches the
     live unit through a compiled string, and remote calls go to the client's owner id saved at the start.
@@ -177,6 +179,21 @@ private _class = if (isNull _unit) then { typeOf _old } else { typeOf _unit };
 [[["TraitOverrideUnits", _class], ["OverrideCamouflageCoef", 0.55], ["OverrideAudibleCoef", 0.65]]] call _fnc_republish;
 sleep 2;
 ["override", true] call _fnc_check;
+
+// 6. Information only: does a trait set on the server for the player's (remote) unit take, there and on the client?
+if (!isNull _unit) then {
+    _unit setUnitTrait ["camouflageCoef", 0.77];
+    format ["info: server set camo 0.77 on the remote unit; server now reads %1", _unit getUnitTrait "camouflageCoef"] call _log;
+    sleep 3;
+    missionNamespace setVariable ["RWP_answer", nil];
+    [[], {
+        private _u = call compile "player";
+        [[_u getUnitTrait "camouflageCoef"], { RWP_answer = _this select 0 }] remoteExec ["call", 2];
+    }] remoteExec ["spawn", _clientId];
+    _t = time;
+    waitUntil { sleep 0.5; !isNil "RWP_answer" || {time - _t > 20} };
+    format ["info: client reads camo %1 after the server's set", missionNamespace getVariable ["RWP_answer", "no answer"]] call _log;
+};
 
 format ["summary: %1 of %2 checks failed", _fails, _checks] call _log;
 "done" call _log;
