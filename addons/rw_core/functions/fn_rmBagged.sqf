@@ -31,8 +31,11 @@ private _fnc_take = {
     _entry set ["kind", "bag"];
     _entry set ["class", typeOf _bag];
     _bag setVariable ["RW_rm_id", _entry get "id", true];
+    // A bag made on a client can reach the server before its position does, reading near [0,0,0] (remains probe
+    // 20261211_232556: RM1-1 at [1,1,0]). ACE puts the bag where the body lay, so the body's last position stays
+    // unless the bag already reads close to it; RW_fnc_rmTick reads the bag again 2 s later.
     ([_bag, _entry] call RW_fnc_rmPos) params ["_pos", "_dir", "_ok"];
-    if (_ok) then { _entry set ["pos", _pos]; _entry set ["dir", _dir] };
+    if (_ok && {(_pos distance2D (_entry get "pos")) < 10}) then { _entry set ["pos", _pos]; _entry set ["dir", _dir] };
     if (RW_rm_debug) then {
         diag_log format ["RW Remains: %1 is now a %2 at %3.", _entry get "id", typeOf _bag, (_entry get "pos") apply { round _x }];
     };
