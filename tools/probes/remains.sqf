@@ -1,7 +1,7 @@
 /*
-    Probe for tools\test-run.ps1 -Mode probe -Dedicated: the Remains module (RW_Core_Remains). RW_Test has no
-    Remains module placed, so the probe starts one itself with Debug on. It uses RW_Test's Home Base (RWT_HB_Eden)
-    and its BASE respawn. Every ACE action (body bag, drag, drop) is called on the test player's own machine, as the
+    Probe for tools\test-run.ps1 -Mode probe -Dedicated: the Remains module (RW_Core_Remains). RW_Test places one
+    (for the die and bag import directives); the probe starts its own only when it is missing, and turns Debug on
+    either way. It uses RW_Test's Home Base (RWT_HB_Eden) and its BASE respawn. Every ACE action (body bag, drag, drop) is called on the test player's own machine, as the
     ACE menu would. Lines are "RWT PROBE PASS|FAIL|INFO <case> : <detail>".
 
     A. The module is ready and the remains result is there, both lists empty.
@@ -118,11 +118,16 @@ private _field = [];
 format ["INFO setup : Home Base %1 at %2, exclusion %3 m; field spot %4", _hbId, _hbPos, _hbRadius, _field] call _log;
 
 // ---- A. Start the module.
-private _logic = (createGroup [sideLogic, true]) createUnit ["Logic", [0, 0, 0], [], 0, "NONE"];
-_logic setVariable ["Debug", true];
-[_logic, [], true] spawn RW_fnc_moduleRemains;
+// RW_Test now has a Remains module placed (for the die and bag import directives). The probe starts its own only
+// when that one isn't there, and turns debug on either way, so the "RW Remains:" lines are in the server's RPT.
+if !(missionNamespace getVariable ["RW_rm_active", false]) then {
+    private _logic = (createGroup [sideLogic, true]) createUnit ["Logic", [0, 0, 0], [], 0, "NONE"];
+    _logic setVariable ["Debug", true];
+    [_logic, [], true] spawn RW_fnc_moduleRemains;
+};
 _t = time;
 waitUntil { sleep 0.5; (missionNamespace getVariable ["RW_rm_ready", false]) || {time - _t > 60} };
+RW_rm_debug = true;
 private _res = [] call _fnc_result;
 ["A ready", missionNamespace getVariable ["RW_rm_ready", false], "RW_rm_ready"] call _fnc_check;
 ["A result", (_res getOrDefault ["type", ""]) isEqualTo "remains" && {(_res getOrDefault ["remains", -1]) isEqualTo []} && {(_res getOrDefault ["removed", -1]) isEqualTo []},

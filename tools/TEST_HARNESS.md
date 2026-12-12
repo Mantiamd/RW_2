@@ -172,6 +172,8 @@ items of a WARN line, and `detail` is everything after ` : `. With `-PerfFile` i
 | contact | 8- or 10-digit grid | Moves the player next to the grid and reveals them to every OPFOR group within 800 m, then waits 25 s (or `contactDwell`, section 10). Use it to trigger Mounted QRF and Reinforcements. | at least one OPFOR group was within 800 m |
 | emplace | 8- or 10-digit grid | Moves the player near the grid. On the player's own machine, places a claymore on a Command trigger (linked to the player's clacker, which is added if missing) and an APERS pressure-plate mine through `ace_explosives_fnc_placeExplosive`, so RW Emplaced Munitions records them as player-placed. Each placement logs `RWT EMPLACE ...`. | two new tracked munitions, and the claymore has an owner. The export's `emplaced` row carries them to the next import. |
 | sensor | 8- or 10-digit grid | Moves the player near the grid. From the player's own machine, plants a Glass MINISID, a relay MINISID and a second MINISID with the same `GLS_sensorCreate` server event Glass's Plant action sends (`fn_sensor.sqf`), then, standing beside it, recovers the second MINISID with Glass's `GLS_sensorRecover` event. Each plant logs `RWT SENSOR ...`. Needs Glass and the Sensor System module. | three new recorded sensors; the other two are in the export's `sensors` list with `plantedBy` the test player; the recovered one is not, and is in `removed` with `how` `recovered` and `by` the test player; Glass registered both; Glass's sensor loop is off. The two carry to the next import's `sensorSystem` section. |
+| die | 8- or 10-digit grid | Multiplayer only (`-Dedicated`); FAILs at once in single player, where the death would end the mission. Moves the player near the grid and kills him there, with his protection taken off first. FAILs without killing when that spot is inside a Home Base's exclusion area. Waits up to 60 s for his respawn, protects the new unit and logs `RWT IMPORT TESTPLAYER <name> (<callsign>) again after the die directive`, so the next move does not log `TESTPLAYER DIED`. Needs the Remains module (RW_Test places one). | he respawned; the Remains module tracks his old body as a `body` row within 5 m of where he died; the export's `remains` list has that row. The detail gives its id and grid. The row carries to the next import's `remains` section. |
+| bag | the grid of an earlier `die`, or `-` for the last one | Multiplayer only. Moves the player beside that body and, from his own machine, puts it in an ACE body bag where it lies (`ace_medical_treatment_fnc_placeInBodyBagOrGrave`, as the ACE action does). Waits up to 30 s for ACE to delete the corpse. | the corpse is gone; the row is now a `bag` with the same id, on an `ACE_bodyBagObject` that carries the id; the export row says `bag`; nothing in `removed`. |
 | ron | 8- or 10-digit grid | Moves the player near the grid, makes them their group's leader, and from their own machine sends the same request as the ACE action "RON Here?" > "Are You Sure? YES" (`RW_fnc_roTake`). Needs the RON System module. | the player has a RON save within 5 m of where they stand, and the export's `ron` result has their row. That row carries to the next import's `ron` section. |
 | ronmove | `-`, or the grid the RON was set at (only reported) | Day 2: makes the player their group's leader and sends "Move Team to RON?" > "Yes, move team to RON" (`RW_fnc_roMove`). FAILs at once when the import carried no RON save for the player. | the player is within 5 m of the saved spot, wearing the saved loadout (the live one compared after the same ACRE filter the save went through), and the save is used up. |
 
@@ -179,8 +181,10 @@ When they run:
 
 - `destroy`, `kill` and `complete` run right after their instruction's 25-second visit, while the player is still there,
   so trigger-spawned systems exist. Several directives for one id run in file order.
-- `contact`, `emplace`, `sensor`, `ron` and `ronmove` directives run after the whole tour, in file order. Put `ron` last on day 1,
-  since it leaves the player standing at the RON.
+- `contact`, `emplace`, `sensor`, `die`, `bag`, `ron` and `ronmove` directives run after the whole tour, in file order. Put `ron` last on day 1,
+  since it leaves the player standing at the RON. Put `die` before `emplace` and `ron`: the respawned player has the
+  respawn loadout, so he may no longer hold the clacker the claymore's owner is read from, or the gear a RON saves.
+  Put each `bag` after its `die`.
 - Each `emplace` target gets a second line just before the export, `emplacecheck`: every munition it placed is
   watched once a second until then. `RWT DIRECTIVE OK emplacecheck <target> : 2 of 2 placed munition(s) still in place
   before the export` when all are there; `RWT DIRECTIVE WARN emplacecheck <target> : 1 of 2 ...; gone: <class> at
@@ -191,6 +195,11 @@ When they run:
   put back (class, trigger, grid, owner, armed), whether or not its debug is on.
 - On the next day's import, `RWT IMPORT SENSORS <n> sensor(s) in place at load: ...` lists what Sensor System put
   back (id, type, grid, planted date and time, planter, and whether Glass registered it) and whether Glass's loop is off.
+- On the next day's import, `RWT IMPORT REMAINS <n> body/bag(s) in place at load: <id> <kind> <class> at <grid>[ dead
+  <true|false>], ...` lists what the Remains module put back (the `dead` part only for bodies). A row it could not
+  create shows as `<id> <kind> <class> not placed (row kept at grid <grid>)` and is not counted in `<n>`. The line
+  follows `RWT IMPORT SENSORS` and waits up to 30 s for the module; `RWT IMPORT REMAINS - : the Remains module was
+  not ready after 30 s` when it never got there.
 - A directive whose id was never visited (not in the import, SKIPped, or the import was rejected) logs
   `FAIL <verb> <target> : no visited instruction has this id`.
 - Something that only spawns on detection (for example Static Defense with spawn mode `detected`) has nothing to act on
@@ -205,7 +214,8 @@ Scripted outcomes test the export and the next-day carry-over, not whether the i
 ## 7. Timing
 
 About 3 minutes to start, then 25 seconds per instruction visited, plus about 3 seconds per destroy, kill or complete
-directive and 25 seconds per contact. A 9-instruction import takes about 7 minutes.
+directive and 25 seconds per contact, about 20 to 75 seconds per die (most of it the respawn) and 15 to 40
+seconds per bag. A 9-instruction import takes about 7 minutes.
 
 ## 9. Dedicated server
 

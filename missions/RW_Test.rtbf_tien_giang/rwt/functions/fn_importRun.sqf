@@ -153,7 +153,7 @@ private _windows = [];  // [id, firstWarningIndex, lastWarningIndexExclusive]
 
 // ---- Directives (rwt\directives.txt): scripted outcomes applied during the tour, so the export carries hits.
 // Each is [verb, target]. destroy/kill/complete act on an instruction id right after its visit; contact acts on a
-// grid after the tour, as do emplace, sensor, ron and ronmove. Every directive logs one DIRECTIVE OK or FAIL line, checked against the instruction's result.
+// grid after the tour, as do emplace, sensor, die, bag, ron and ronmove. Every directive logs one DIRECTIVE OK or FAIL line, checked against the instruction's result.
 private _directives = [];
 if (fileExists "rwt\directives.txt") then {
     private _parsedDirectives = parseSimpleArray loadFile "rwt\directives.txt";
@@ -559,6 +559,19 @@ private _fnc_askAsTp = {
     [[_tp, _fn], { params ["_u", "_fn"]; [_u] remoteExec [_fn, 2] }] remoteExec ["spawn", _tp];
     sleep 4;
 };
+// The bodies the die directive left: [target, remains id, body]. The bag directive bags one of them.
+private _died = [];
+// The remains result's row for an id as a hashmap, or an empty one.
+private _fnc_remainsRow = {
+    params ["_id", ["_list", "remains"]];
+    private _rows = ("remains" call _fnc_result) getOrDefault [_list, []];
+    private _i = _rows findIf {
+        private _m = [_x] call RW_fnc_pairsToHashMap;
+        !isNil "_m" && {(_m getOrDefault ["id", ""]) isEqualTo _id}
+    };
+    if (_i < 0) exitWith { createHashMap };
+    [_rows select _i] call RW_fnc_pairsToHashMap
+};
 private _fnc_applyDirective = {
     params ["_verb", "_target"];
     private _ok = false;
@@ -830,6 +843,98 @@ private _fnc_applyDirective = {
                 if (_gp isNotEqualTo []) then { _detail = _detail + format [", %1 m from grid %2", round (_gp distance2D _savePos), _target] };
             };
         };
+        case "die": {
+            // The test player is killed next to the grid, outside every Home Base, so the Remains module records his
+            // body (fn_rmKilled.sqf). This directive waits for his respawn and protects the new unit itself, so the
+            // next move does not log TESTPLAYER DIED. Multiplayer only: in single player the death ends the mission.
+            if (!isMultiplayer) exitWith { _detail = "needs a multiplayer run (-Dedicated): in single player the death would end the mission" };
+            private _grid = _target;
+            if (count _grid == 10) then { _grid = (_grid select [0, 4]) + (_grid select [5, 4]) };
+            private _pos = if (count _grid == 8) then { [_grid] call RW_fnc_gridToPos } else { [] };
+            if (_pos isEqualTo []) exitWith { _detail = "not an 8- or 10-digit grid on this map" };
+            if !(missionNamespace getVariable ["RW_rm_ready", false]) exitWith { _detail = "the Remains module is not running in this mission" };
+            private _safe = [_pos, 20] call _fnc_dryNear;
+            if (_safe isEqualTo []) exitWith { _detail = "no dry ground within 600 m to die on" };
+            private _base = [_safe] call RW_fnc_rmBase;
+            if (_base isNotEqualTo "") exitWith { _detail = format ["the spot near the grid is inside Home Base %1's exclusion area, where a death is not recorded", _base] };
+            [_safe] call _fnc_moveTo;
+            sleep 3;
+            private _old = _tp;
+            private _spot = getPosATL _old;
+            // Undo _fnc_protect on his machine, then kill him from here, as the remains probe does.
+            [_old, true] remoteExec ["allowDamage", _old];
+            _old setVariable ["RWT_god", false, true];
+            _old setVariable ["ace_medical_allowDamage", true, true];
+            sleep 1;
+            _old setDamage 1;
+            private _until = time + 10;
+            waitUntil { sleep 0.5; !alive _old || {time > _until} };
+            if (alive _old) exitWith {
+                call _fnc_protect;
+                _detail = "the test player was still alive 10 s after setDamage 1";
+            };
+            // His respawn is a new unit with the same UID.
+            _until = time + 60;
+            waitUntil {
+                sleep 1;
+                private _new = allPlayers select { alive _x && {_x != _old} && {getPlayerUID _x isEqualTo _tpUid} };
+                if (_new isNotEqualTo []) then { _tp = _new select 0 };
+                _tp != _old || {time > _until}
+            };
+            private _respawned = _tp != _old;
+            if (_respawned) then {
+                call _fnc_protect;
+                format ["RWT IMPORT TESTPLAYER %1 (%2) again after the die directive", name _tp, groupId group _tp] call _log;
+            };
+            sleep 3;
+            [true] call RW_fnc_rmTick;
+            private _i = RW_rm_tracked findIf { (_x get "obj") isEqualTo _old };
+            private _entry = if (_i > -1) then { RW_rm_tracked select _i } else { createHashMap };
+            private _id = _entry getOrDefault ["id", ""];
+            private _off = if (_i > -1) then { (_entry get "pos") distance2D _spot } else { -1 };
+            private _row = [_id] call _fnc_remainsRow;
+            if (_id isNotEqualTo "") then { _died pushBack [_target, _id, _old] };
+            _ok = _respawned && {_id isNotEqualTo ""} && {(_entry get "kind") isEqualTo "body"} && {_off >= 0} && {_off < 5}
+                && {(_row getOrDefault ["id", ""]) isEqualTo _id};
+            _detail = if (_id isEqualTo "") then {
+                format ["died at grid %1, but no remains row was recorded for the body (%2 tracked)", [_spot] call RW_fnc_posToGrid, count RW_rm_tracked]
+            } else {
+                format ["died at grid %1; remains row %2 %3 %4 at grid %5, %6 m from the death spot, in the export %7; respawned %8",
+                    [_spot] call RW_fnc_posToGrid, _id, _entry get "kind", _entry get "unitClass", [_entry get "pos"] call RW_fnc_posToGrid,
+                    round _off, count _row > 0, _respawned]
+            };
+        };
+        case "bag": {
+            // The test player puts a body an earlier die directive left into an ACE body bag where it lies, from his
+            // own machine, as the ACE action does. The target is that die's grid, or "-" for the last one. The row
+            // must become a bag with the same id, and stay tracked after ACE deletes the corpse.
+            if (!isMultiplayer) exitWith { _detail = "needs a multiplayer run (-Dedicated), as die does" };
+            if !(missionNamespace getVariable ["RW_rm_ready", false]) exitWith { _detail = "the Remains module is not running in this mission" };
+            private _match = _died select { _target isEqualTo "-" || {(_x select 0) isEqualTo _target} };
+            if (_match isEqualTo []) exitWith { _detail = "no earlier die directive left a body for it" };
+            (_match select (count _match - 1)) params ["", "_id", "_body"];
+            if (isNull _body) exitWith { _detail = format ["the body of %1 is gone", _id] };
+            if ((RW_rm_tracked findIf { (_x get "id") isEqualTo _id }) < 0) exitWith { _detail = format ["%1 is no longer tracked", _id] };
+            [(getPosATL _body) vectorAdd [1, 0, 0]] call _fnc_moveTo;
+            sleep 2;
+            [[_tp, _body], { params ["_u", "_b"]; [[_u, _b], "ACE_bodyBagObject"] call ace_medical_treatment_fnc_placeInBodyBagOrGrave }] remoteExec ["spawn", _tp];
+            // ACE deletes the corpse on its next cleanup pass once nobody controls it.
+            private _until = time + 30;
+            waitUntil { sleep 1; isNull _body || {time > _until} };
+            sleep 3;
+            [true] call RW_fnc_rmTick;
+            private _i = RW_rm_tracked findIf { (_x get "id") isEqualTo _id };
+            private _entry = if (_i > -1) then { RW_rm_tracked select _i } else { createHashMap };
+            private _bag = _entry getOrDefault ["obj", objNull];
+            private _row = [_id] call _fnc_remainsRow;
+            private _gone = [_id, "removed"] call _fnc_remainsRow;
+            _ok = isNull _body && {(_entry getOrDefault ["kind", ""]) isEqualTo "bag"} && {!isNull _bag} && {_bag isKindOf "ACE_bodyBagObject"}
+                && {(_bag getVariable ["RW_rm_id", ""]) isEqualTo _id} && {(_row getOrDefault ["kind", ""]) isEqualTo "bag"} && {count _gone == 0};
+            _detail = format ["%1: corpse deleted %2; row kind %3, bag %4 at grid %5; export row kind %6; in removed %7",
+                _id, isNull _body, _entry getOrDefault ["kind", "-"], typeOf _bag,
+                if (isNull _bag) then { "-" } else { [getPosATL _bag] call RW_fnc_posToGrid },
+                _row getOrDefault ["kind", "-"], count _gone > 0];
+        };
         default { _detail = "unknown verb" };
     };
     format ["RWT DIRECTIVE %1 %2 %3 : %4", ["FAIL", "OK"] select _ok, _verb, _target, _detail] call _log;
@@ -858,6 +963,23 @@ if (_noPlayer) then {
                 [getPosATL _x] call RW_fnc_posToGrid, _x getVariable ["RW_sn_date", "-"], _x getVariable ["RW_sn_time", "-"],
                 _x getVariable ["RW_sn_by", "-"], _x in _glass]
         }, (missionNamespace getVariable ["gls_sensor_pfh", -1]) isEqualTo -1] call _log;
+    };
+
+    // What the Remains module put back from the import's remains section: each body or bag with its id, kind, class
+    // and grid, or "not placed" for a row it could not create (kept and reported unchanged).
+    if (missionNamespace getVariable ["RW_rm_active", false]) then {
+        private _until = time + 30;
+        waitUntil { sleep 0.5; (missionNamespace getVariable ["RW_rm_ready", false]) || {time > _until} };
+        if !(missionNamespace getVariable ["RW_rm_ready", false]) exitWith { "RWT IMPORT REMAINS - : the Remains module was not ready after 30 s" call _log };
+        format ["RWT IMPORT REMAINS %1 body/bag(s) in place at load: %2", { !(_x getOrDefault ["missing", false]) } count RW_rm_tracked, RW_rm_tracked apply {
+            private _obj = _x get "obj";
+            if (_x getOrDefault ["missing", false] || {isNull _obj}) then {
+                format ["%1 %2 %3 not placed (row kept at grid %4)", _x get "id", _x get "kind", _x get "class", [_x get "pos"] call RW_fnc_posToGrid]
+            } else {
+                format ["%1 %2 %3 at %4%5", _x get "id", _x get "kind", typeOf _obj, [getPosATL _obj] call RW_fnc_posToGrid,
+                    if ((_x get "kind") isEqualTo "body") then { format [" dead %1", !alive _obj] } else { "" }]
+            }
+        }] call _log;
     };
 
     // Warnings raised while the import was being loaded are attributed by id later, or go to _global.
@@ -929,14 +1051,14 @@ if (_noPlayer) then {
 
         // This instruction's directives, while the player is still at its site and it has spawned.
         {
-            if ((_x select 1) isEqualTo _id && {!((_x select 0) in ["contact", "emplace", "sensor", "ron", "ronmove"])}) then {
+            if ((_x select 1) isEqualTo _id && {!((_x select 0) in ["contact", "emplace", "sensor", "die", "bag", "ron", "ronmove"])}) then {
                 [_x select 0, _x select 1] call _fnc_applyDirective;
                 _x set [2, true];
             };
         } forEach _directives;
     } forEach _instructions;
 
-    { if ((_x select 0) in ["contact", "emplace", "sensor", "ron", "ronmove"]) then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
+    { if ((_x select 0) in ["contact", "emplace", "sensor", "die", "bag", "ron", "ronmove"]) then { [_x select 0, _x select 1] call _fnc_applyDirective; _x set [2, true] } } forEach _directives;
 
     _visiting = "-";
     call _fnc_testPlayer;
