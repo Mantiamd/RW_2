@@ -169,9 +169,36 @@ RW_cd_settings = _s;
 publicVariable "RW_cd_settings";
 sleep 3;
 format ["client cooldown after republish: %1", ["RW_cd_settings get 'cooldown'"] call _fnc_ask] call _log;
-private _fired = ["RWP_fired = 0; private _eh = player addEventHandler ['FiredMan', { RWP_fired = RWP_fired + 1 }]; player forceWeaponFire [currentMuzzle player, currentWeaponMode player]; sleep 1; player removeEventHandler ['FiredMan', _eh]; RWP_fired"] call _fnc_ask;
-format ["client fired %1 shot(s)", _fired] call _log;
-if (isNil "_fired" || {_fired isEqualTo 0}) then {
+// A real shot from the client's own weapon. forceWeaponFire alone fired nothing in run 20261211_233007, so the client
+// tries several ways in turn, stops at the first that raises FiredMan, and reports which one and the weapon's state.
+private _fired = ["
+    RWP_fired = 0;
+    private _u = player;
+    private _eh = _u addEventHandler ['FiredMan', { RWP_fired = RWP_fired + 1 }];
+    private _state = format ['weaponState %1, lowered %2, anim %3, magazine ammo %4', weaponState _u, weaponLowered _u, animationState _u, _u ammo currentMuzzle _u];
+    if (_u ammo currentMuzzle _u == 0) then { reload _u; sleep 4 };
+    if (weaponLowered _u) then { _u action ['WeaponInHand', _u]; sleep 1 };
+    private _how = 'none';
+    {
+        _x params ['_name', '_code'];
+        call _code;
+        sleep 1.5;
+        if (RWP_fired > 0) exitWith { _how = _name };
+    } forEach [
+        ['forceWeaponFire', { _u forceWeaponFire [currentMuzzle _u, currentWeaponMode _u] }],
+        ['forceWeaponFire first mode', { _u forceWeaponFire [currentMuzzle _u, (getArray (configFile >> 'CfgWeapons' >> currentWeapon _u >> 'modes')) param [0, 'Single']] }],
+        ['fire', { _u fire currentMuzzle _u }],
+        ['BIS_fnc_fire', { [_u, currentMuzzle _u] call BIS_fnc_fire }],
+        ['action UseWeapon', { _u action ['UseWeapon', _u, _u, 0] }]
+    ];
+    _u removeEventHandler ['FiredMan', _eh];
+    [RWP_fired, _how, _state]
+"] call _fnc_ask;
+if (isNil "_fired") then { _fired = [0, "no answer", ""] };
+format ["client fired %1 shot(s) with %2; before: %3", _fired select 0, _fired select 1, _fired select 2] call _log;
+["a real shot fired from the client's weapon", (_fired select 0) > 0, _fired select 1] call _fnc_check;
+_fired = _fired select 0;
+if (_fired isEqualTo 0) then {
     "the forced shot did not fire; sending the fired event directly" call _log;
     ["['fired', player] call RW_fnc_cdApply; 0"] call _fnc_ask;
 };
