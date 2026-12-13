@@ -248,7 +248,23 @@ private _fnc_canWalk = {
     if (!isNull _agent) then { deleteVehicle _agent };
     if (_path isEqualTo []) exitWith { false };
     private _end = _path select (count _path - 1);
-    (_end distance2D _to) < 50
+    if ((_end distance2D _to) >= 50) exitWith { false };
+    // The engine's path for a man can cross water that a walking group then won't enter: crews stopped for good on
+    // canal banks short of their spot (Tien Giang probe 20261212_124817). A path with water on it, checked every 4 m
+    // along each leg, is refused, so another spot is tried.
+    private _wet = false;
+    private _prev = _path select 0;
+    {
+        private _legLen = _prev distance2D _x;
+        private _steps = (ceil (_legLen / 4)) max 1;
+        for "_s" from 1 to _steps do {
+            private _p = (_prev vectorMultiply (1 - (_s / _steps))) vectorAdd (_x vectorMultiply (_s / _steps));
+            if (surfaceIsWater [_p select 0, _p select 1]) exitWith { _wet = true };
+        };
+        if (_wet) exitWith {};
+        _prev = _x;
+    } forEach _path;
+    !_wet
 };
 
 call _fnc_scripted;
