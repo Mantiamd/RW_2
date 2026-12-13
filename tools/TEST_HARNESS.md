@@ -310,6 +310,10 @@ Plays an import or probe run on this PC's `arma3server_x64.exe`, with a local cl
   player). It makes the test player captive and unhurt on its own machine. The runner rewrites `player` in the probe
   to `RWT_tp` (outside comments and strings), so a probe written for single player runs too; work that needs the
   player's machine (a camera, screenshots, ACE actions) has to be sent there with `remoteExec`.
+- `-ClientModPath <folder>` gives the client a different RW_2 build from the server, which keeps `Finished\RW_2`. The
+  folder needs `addons\rw_core.pbo`. Make one with `tools\build.ps1 -Root <source tree> -Out <folder>`, for example
+  from a git worktree of an older commit. The local server has `verifySignatures = 0`, so the build needs no key.
+  `results.json` adds `clientModPath`. Used by `tools\probes\versioncheck.sqf`, the RW_2 version check probe.
 - The runner adds 5 minutes to the default timeout for the server and client to start.
 
 ## 10. Performance samples

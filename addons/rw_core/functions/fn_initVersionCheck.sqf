@@ -18,22 +18,23 @@ if (isServer) exitWith {
     publicVariable "RW_core_serverVersion";
     diag_log format ["RW Version: server runs RW_2 %1", _mine];
 
-    // owner id -> reported version, filled by RW_fnc_versionReport.
+    // owner id -> reported version, filled by RW_fnc_versionReport. Owner ids flagged for never reporting go in
+    // RW_core_versionFlagged (server only), which the version probe watches.
     if (isNil "RW_core_versionReported") then { RW_core_versionReported = createHashMap };
+    RW_core_versionFlagged = [];
     if (!isMultiplayer) exitWith {};
 
     [_mine] spawn {
         params ["_mine"];
         private _firstSeen = createHashMap; // owner id -> diag_tickTime the server first saw its unit
-        private _flagged = [];
         while { true } do {
             sleep 15;
             {
                 private _id = owner _x;
-                if (_id > 2 && {!(_id in _flagged)}) then {
+                if (_id > 2 && {!(_id in RW_core_versionFlagged)}) then {
                     private _seen = _firstSeen getOrDefaultCall [_id, { diag_tickTime }, true];
                     if (diag_tickTime - _seen > 90 && {!(_id in RW_core_versionReported)}) then {
-                        _flagged pushBack _id;
+                        RW_core_versionFlagged pushBack _id;
                         private _hc = _x isKindOf "HeadlessClient_F";
                         private _who = if (_hc) then { format ["headless client %1", _id] } else { name _x };
                         private _text = format ["RW Core: %1 did not report an RW_2 version (an RW_2 build without the version check, or no RW_2). The server runs %2.", _who, _mine];

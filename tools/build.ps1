@@ -1,11 +1,16 @@
 # Packs every addon under addons\ into Finished\RW_2, rebuilding that folder from scratch each run.
-# Usage: powershell -ExecutionPolicy Bypass -File tools\build.ps1
+# Usage: powershell -ExecutionPolicy Bypass -File tools\build.ps1 [-Root <RW_2 source>] [-Out <folder>]
+#   -Root: another RW_2 source tree, such as a git worktree of an older commit (default: this one).
+#   -Out: the build folder (default Finished\RW_2 beside RW_2). Used for side builds, such as an older client build for
+#         test-run.ps1 -ClientModPath. Rebuilt from scratch like the default.
+
+param([string]$Root = "", [string]$Out = "")
 
 $ErrorActionPreference = "Stop"
 
-$root    = Split-Path $PSScriptRoot -Parent
+$root    = if ($Root) { (Resolve-Path -LiteralPath $Root).Path } else { Split-Path $PSScriptRoot -Parent }
 # No "@" prefix: the launcher adds it, and including it here produces "@@RW_2".
-$out     = Join-Path (Split-Path $root -Parent) "Finished\RW_2"
+$out     = if ($Out) { [IO.Path]::GetFullPath($Out) } else { Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) "Finished\RW_2" }
 
 # Arma 3 Tools records its install path here, so the build follows the install if it moves drives.
 $toolsKey = Get-ItemProperty 'HKCU:\Software\Bohemia Interactive\arma 3 tools' -ErrorAction SilentlyContinue

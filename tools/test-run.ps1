@@ -20,10 +20,13 @@
 #                 that joins in a BLUFOR slot as the test player. The client opens a game window. The mission copy goes
 #                 into Arma 3\MPMissions for the run and is removed afterwards. arma.rpt is the server's RPT, and
 #                 client.rpt and any screenshots are kept next to it (tools\TEST_HARNESS.md section 9).
+#   -ClientModPath <folder>: -Dedicated only. The client loads this RW_2 build instead of Finished\RW_2, e.g. an older
+#                 build for the version check probe. The server keeps Finished\RW_2. The server does not check
+#                 signatures (verifySignatures = 0), so the build needs no key.
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tools\test-run.ps1 [-Mode catalog|import|mapindex|probe]
 #        [-ImportFile <path>] [-DirectivesFile <path>] [-PerfFile <path>] [-ProbeFile <path>] [-World <name>] [-RunId <id>] [-NoBuild]
-#        [-MissionHook <path>]
+#        [-MissionHook <path>] [-Dedicated [-ClientModPath <folder>]]
 #        [-Preset <name>] [-StartTimeoutMin <n>] [-TimeoutMin <n>]
 # Output: %TEMP%\RW_test_run\<RunId>\ with results.json, arma.rpt, the mission copy, and rw_export.txt (import mode),
 #         map_index.txt (mapindex mode) or probe.txt (probe mode).
@@ -49,6 +52,8 @@ param(
     [switch]$PrepareOnly,
     # Run on a local dedicated server with a local client (see the header). Other sessions on this PC use 2402 and 2412.
     [switch]$Dedicated,
+    # -Dedicated only: an RW_2 build folder for the client in place of Finished\RW_2 (see the header).
+    [string]$ClientModPath = "",
     # Import runs: a screenshot of what each instruction spawned, at the end of its visit (TEST_HARNESS.md section 9).
     # Needs a client, so it is for -Dedicated runs, or single player.
     [switch]$Screenshots,
@@ -119,6 +124,12 @@ try {
     $result.world = $World
     if ($Dedicated -and $PrepareOnly) { throw "-Dedicated and -PrepareOnly don't go together." }
     if ($Dedicated -and $Mode -notin @("import", "probe")) { throw "-Dedicated works with -Mode import or probe." }
+    if ($ClientModPath) {
+        if (-not $Dedicated) { throw "-ClientModPath needs -Dedicated." }
+        if (-not (Test-Path -LiteralPath (Join-Path $ClientModPath "addons\rw_core.pbo"))) { throw "-ClientModPath has no addons\rw_core.pbo: $ClientModPath" }
+        $ClientModPath = (Resolve-Path -LiteralPath $ClientModPath).Path.TrimEnd('\')
+        $result.clientModPath = $ClientModPath
+    }
     $result.dedicated = [bool]$Dedicated
     if (-not $PrepareOnly) {
         if (Get-Process arma3_x64 -ErrorAction SilentlyContinue) { throw "Arma 3 is already running. Close it first." }
@@ -266,6 +277,14 @@ try {
     }
     $modArg = (@($dlcs) + $mods) -join ";"
     $missing = $mods | Where-Object { -not (Test-Path -LiteralPath $_) }
+    # The client's list: the same, with the RW_2 build swapped for -ClientModPath.
+    $clientModArg = $modArg
+    if ($ClientModPath) {
+        $rwBuild = [IO.Path]::GetFullPath((Join-Path (Split-Path (Split-Path $toolsDir -Parent) -Parent) "Finished\RW_2")).TrimEnd('\')
+        $clientMods = @($mods | ForEach-Object { if ($_.TrimEnd('\') -ieq $rwBuild) { $ClientModPath } else { $_ } })
+        if ($clientMods -notcontains $ClientModPath) { throw "-ClientModPath: the preset has no $rwBuild to swap." }
+        $clientModArg = (@($dlcs) + $clientMods) -join ";"
+    }
     if ($missing) { throw "Mod folders not found: $($missing -join ', ')" }
 
     # ---- Build, so the run tests the current source.
@@ -326,7 +345,7 @@ class Missions
 };
 "@ | Set-Content -Path $serverCfg -Encoding ascii
     $clientArgs = @("-connect=127.0.0.1", "-port=$Port", "-password=$serverPassword", "-skipIntro", "-noSplash", "-window",
-        "-world=empty", "-noPause", "-noPauseAudio", "`"-profiles=$clientProfiles`"", "-name=rwtclient", "`"-mod=$modArg`"")
+        "-world=empty", "-noPause", "-noPauseAudio", "`"-profiles=$clientProfiles`"", "-name=rwtclient", "`"-mod=$clientModArg`"")
 }
 $before = @(Get-ChildItem -LiteralPath $rptFolder -Filter *.rpt -ErrorAction SilentlyContinue | ForEach-Object FullName)
 $argList = @("-skipIntro", "-noSplash", "-noPause", "-world=empty")
