@@ -548,6 +548,12 @@ the parts to carry over:
 The `rwVersion` in the export tells the backend which RW_2 version wrote it. Everyone should run the same RW_2 version
 for the whole campaign.
 
+RW_2 checks this when someone joins. If a player's (or headless client's) RW_2 version differs from the server's, the
+player sees a system chat warning with both versions, and the server writes it to its RPT (`RW Version: MISMATCH`) and
+tells any logged-in admin (or the host on a hosted server). A client on an RW_2 build from before the check never
+reports its version: after 90 seconds in the mission the server flags it the same way and tells the player to update.
+The check only warns. It does not kick anyone.
+
 ---
 
 ## 9. Debugging and checking your work
