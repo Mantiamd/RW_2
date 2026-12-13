@@ -199,6 +199,17 @@ private _fnc_roof = {
 private _fnc_ground = {
     params ["_pos"];
     if (surfaceIsWater _pos) exitWith { "water" };
+    // Dry ground all round, out to the 20 m at which a crew counts as arrived: a dry point on a canal bank let crews
+    // stop, and set up, in the water beside it (Tien Giang probe 20261213_010548).
+    private _wetNear = false;
+    {
+        private _r = _x;
+        for "_b" from 0 to 315 step 45 do {
+            if (surfaceIsWater (_pos getPos [_r, _b])) exitWith { _wetNear = true };
+        };
+        if (_wetNear) exitWith {};
+    } forEach [10, 20];
+    if (_wetNear) exitWith { "water" };
     if ((_pos select 0) < 0 || {(_pos select 1) < 0} || {(_pos select 0) > worldSize} || {(_pos select 1) > worldSize}) exitWith { "map" };
     if (((surfaceNormal _pos) select 2) < 0.77) exitWith { "slope" };
     if ([_pos] call _fnc_roof) exitWith { "roof" };
@@ -393,7 +404,8 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
     private _tries = 0;
     private _pathFail = 0;
     {
-        if (_tries >= 6) exitWith {};
+        // 12, not 6: on a wet map the first few routes often cross water (probe 20261213_010548).
+        if (_tries >= 12) exitWith {};
         _tries = _tries + 1;
         private _leadNow = leader _group;
         if (isNull _leadNow) then { continue };
