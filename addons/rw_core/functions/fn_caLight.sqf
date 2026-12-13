@@ -66,10 +66,12 @@ private _lights = [];
     _light setPosATL [_pos select 0, _pos select 1, (_pos select 2) + 2.5];
     if (!isNull _building) then { _light lightAttachObject [_building, [0, 0, 2.5]] };
     private _color = selectRandom _colors;
-    // Bright enough to read from the street. The old 0.02 to 0.08 died within a few meters.
-    _light setLightBrightness (0.35 + random 0.15);
+    // A faint night light: enough to see from the street that someone lives there, not enough to light the yard.
+    // 0.02 to 0.08 died within a few meters; 0.35 to 0.50 was far too bright.
+    _light setLightBrightness (0.10 + random 0.05);
     _light setLightColor _color;
-    _light setLightAmbient _color;
+    // Half-strength ambient, so the glow stays around the house instead of washing over everything near it.
+    _light setLightAmbient (_color vectorMultiply 0.5);
     _light setLightAttenuation [1, 0, 0, 0.05, 12, 30];
     _lights pushBack _light;
 } forEach _positions;
