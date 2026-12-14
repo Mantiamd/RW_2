@@ -83,6 +83,7 @@ for "_attempt" from 1 to _attempts do {
             private _here = (_current call _fnc_info) select 5;
             private _neighbors = ([_current] call RW_fnc_rnNeighbors) select {
                 _x != _previous && {!(_seen getOrDefault [str _x, false])} && {_x call _fnc_drivable} && {_x call _fnc_inside}
+                    && {[(_x call _fnc_info) select 5] call RW_fnc_hbOutside}
             };
             private _ranked = [];
             {

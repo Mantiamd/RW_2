@@ -1,9 +1,9 @@
 /*
     Probe for tools\test-run.ps1 -Mode probe -Dedicated: nothing of Civilian Activity spawns inside a Home Base's
     exclusion area (stage 1 of the Home Base exclusion work; the reported fault was civilians in base buildings).
-    1. Registers Home Base PB_Base through the real homeBase handler, 60 m east of the catalog village
-       L16_CA_Village's centre (Tien Giang 04140450) with exclusion radius 120 m, so it covers the middle of the
-       village (radius 150 m) and leaves the edge.
+    1. Registers Home Base PB_Base through the real homeBase handler, 160 m east of the catalog village
+       L16_CA_Village's centre (Tien Giang 04140450) with exclusion radius 120 m, so it covers the east side of
+       the village (radius 150 m) and leaves the centre outside.
     2. Starts the village through the real handler at 10:00 and checks its plan: every home, fishing spot, field
        centre and placed object outside the base, and how many homes were left out (the "left out" warning).
     3. Moves the player 400 m west, outside the base, so the village wakes. For 150 s it records where each resident
@@ -31,7 +31,8 @@ private _id = "L16_CA_Village";
 private _entry = [_id] call RWT_fnc_entry;
 private _instruction = [+(_entry get "instruction")] call RW_fnc_pairsToHashMap;
 private _centre = [_instruction get "grid"] call RW_fnc_gridToPos;
-private _basePos = _centre getPos [60, 90];
+// 160 m east: the village centre stays outside (stage 2 would move it otherwise) and its east side is inside.
+private _basePos = _centre getPos [160, 90];
 private _radius = 120;
 private _handlers = missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap];
 

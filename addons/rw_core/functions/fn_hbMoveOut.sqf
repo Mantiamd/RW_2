@@ -8,8 +8,8 @@
       "ground" - dry land
       "road"   - the nearest road segment within 50 m of the ring point (its position)
       "water"  - water
-    The move is warned about with the instruction's label, base, distance and new grid, and the new spot is what the
-    instruction then uses and reports. Returns [] when nothing suitable is found within 1 km of the area's edge, so
+    The move is warned about in chat with the instruction's label, base and distance, and logged to the RPT with
+    the old and new grid. The new spot is what the instruction then uses and reports. Returns [] when nothing suitable is found within 1 km of the area's edge, so
     the caller skips the instruction; that is warned about too.
 */
 params [["_pos", [], [[]]], ["_kind", "ground", [""]], ["_margin", 0, [0]], ["_label", "", [""]]];
@@ -60,5 +60,10 @@ if (_found isEqualTo []) exitWith {
     []
 };
 
-[format ["%1 was inside Home Base '%2', so it was moved %3 m to grid %4.", _label, _baseId, round (_pos distance2D _found), [_found] call RW_fnc_posToGrid]] call RW_fnc_warn;
+// Chat reaches every player, so it carries no grid: the new spot of an objective is not given away. The RPT and
+// RW_hb_moved (label -> [old position, new position, base id]) keep it, and the instruction's result reports it.
+[format ["%1 was inside Home Base '%2', so it was moved %3 m outside it.", _label, _baseId, round (_pos distance2D _found)]] call RW_fnc_warn;
+diag_log format ["RW Home Base '%1': %2 moved from grid %3 to grid %4.", _baseId, _label, [_pos] call RW_fnc_posToGrid, [_found] call RW_fnc_posToGrid];
+if (isNil "RW_hb_moved") then { RW_hb_moved = createHashMap };
+RW_hb_moved set [_label, [_pos, _found, _baseId]];
 _found

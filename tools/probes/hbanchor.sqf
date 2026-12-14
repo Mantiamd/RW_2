@@ -4,8 +4,8 @@
     For each of four RW_Test catalog instructions - Generic Objective L06_GO_Bunker, Camp L07_CP_Jungle, Kit Carson
     L13_KC_Informant and Area Patrol L01_AP_North - it registers a Home Base (exclusion radius 150 m) centred on the
     instruction's own grid, then starts the instruction through the real handler. Checks:
-    - the "was inside Home Base ... moved N m to grid G" warning names the instruction, and G is outside the base
-      (between 150 and 400 m from its centre);
+    - the "was inside Home Base ... moved N m outside it" warning names the instruction and no grid, and the new
+      spot (RW_hb_moved) is outside the base (between 150 and 400 m from its centre);
     - where the result row has a grid, it is the new grid (the export shows the new spot);
     - the player is moved to each new spot for 40 s so trigger-spawned sites appear, and afterwards no living
       non-player unit stands inside any probe base.
@@ -36,15 +36,16 @@ private _moved = [];
     private _before = count (missionNamespace getVariable ["RW_core_warnings", []]);
     [_instruction] call (_handlers get (_instruction get "type"));
     private _new = ((missionNamespace getVariable ["RW_core_warnings", []]) select [_before]) select { (format ["'%1'", _id]) in (_x select 1) && {"was inside Home Base" in (_x select 1)} };
-    if (_new isEqualTo []) then {
-        [false, format ["%1 (%2): no 'was inside Home Base' warning", _id, _instruction get "type"]] call _fnc_check;
+    private _moves = (missionNamespace getVariable ["RW_hb_moved", createHashMap]) toArray false;
+    private _move = _moves select { (format ["'%1'", _id]) in (_x select 0) };
+    if (_new isEqualTo [] || {_move isEqualTo []}) then {
+        [false, format ["%1 (%2): no 'was inside Home Base' warning or move record", _id, _instruction get "type"]] call _fnc_check;
     } else {
         private _text = (_new select 0) select 1;
-        private _at = _text find "to grid ";
-        private _newGrid = (_text select [_at + 8, 8]);
-        private _newPos = [_newGrid] call RW_fnc_gridToPos;
-        private _distance = if (_newPos isEqualTo []) then { -1 } else { round (_newPos distance2D _centre) };
-        format ["%1: %2", _id, _text] call _log;
+        [!("grid" in _text), format ["%1 chat warning names no grid: %2", _id, _text]] call _fnc_check;
+        private _newPos = ((_move select 0) select 1) select 1;
+        private _newGrid = [_newPos] call RW_fnc_posToGrid;
+        private _distance = round (_newPos distance2D _centre);
         [_distance > _radius && {_distance < _radius + 250}, format ["%1 moved to %2, %3 m from the base centre (outside %4 m)", _id, _newGrid, _distance, _radius]] call _fnc_check;
         private _row = (missionNamespace getVariable ["RW_core_results", createHashMap]) getOrDefault [_id, []];
         private _rowGrid = if (_row isEqualType []) then { (_row select { _x isEqualType [] && {count _x == 2} && {(_x select 0) isEqualTo "grid"} }) apply { _x select 1 } } else { [] };
