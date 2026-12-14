@@ -54,6 +54,8 @@ for "_i" from 0 to 7 do {
     private _snapRoad = [_point, _types, _snap] call RW_fnc_rnSnap;
     if (isNull _snapRoad || {_snapRoad in _seen}) then { continue };
     _seen pushBack _snapRoad;
+    // The column may drive into a Home Base after players but never appears inside one. 50 m more for its length.
+    if !([([_snapRoad] call RW_fnc_rnInfo) select 5, 50] call RW_fnc_hbOutside) then { continue };
     // A copy, because the road cache keeps this array and a later write would change it for every caller.
     _pairs pushBack [+ (([_snapRoad] call RW_fnc_rnInfo) select 5), _snapRoad];
 };
@@ -61,7 +63,7 @@ for "_i" from 0 to 7 do {
 private _positions = _pairs apply { _x select 0 };
 ([_positions, _avoid, _settings get "safetyDistance"] call RW_fnc_rfPos) params ["_spawnPos", "_clear"];
 if (_spawnPos isEqualTo []) exitWith {
-    [format ["Mounted QRF '%1' found no road within the spawn distance, so no column spawned.", _id]] call RW_fnc_warn;
+    [format ["Mounted QRF '%1' found no road within the spawn distance outside a Home Base area, so no column spawned.", _id]] call RW_fnc_warn;
     false
 };
 if (!_clear && {_debug}) then {

@@ -16,8 +16,16 @@ if !([_id, "Civilian Activity"] call RW_fnc_claimId) exitWith {};
 private _label = format ["Civilian Activity '%1'", _id];
 
 private _homes = [_pos, _settings get "radius"] call RW_fnc_caHomes;
+// Nobody lives, works or fishes inside a Home Base's exclusion area. Bases exist by now: import Home Bases are created
+// before every other instruction, and the Home Base module runs first (functionPriority 0).
+private _inBase = { !([_this] call RW_fnc_hbOutside) };
+private _homesIn = { (getPosATL (_x get "building")) call _inBase } count _homes;
+if (_homesIn > 0) then {
+    _homes = _homes select { !((getPosATL (_x get "building")) call _inBase) };
+    [format ["%1 left out %2 home(s) inside a Home Base area.", _label, _homesIn]] call RW_fnc_warn;
+};
 if (_homes isEqualTo []) exitWith {
-    [format ["%1 found no homes within %2 m, so it was skipped.", _label, _settings get "radius"]] call RW_fnc_warn;
+    [format ["%1 found no homes within %2 m outside a Home Base area, so it was skipped.", _label, _settings get "radius"]] call RW_fnc_warn;
 };
 
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
@@ -27,13 +35,17 @@ private _side = [east, west, independent, civilian] select (["east", "west", "in
 private _shore = [];
 if (((_settings get "fishermanShare") > 0) || {_settings get "spawnFishingObjects"}) then {
     _shore = [_pos, 500, _settings get "fishingObjectCount"] call RW_fnc_caShore;
+    _shore = _shore select { !(_x call _inBase) };
 };
-_settings set ["spots", (_settings get "spots") + _shore];
+_settings set ["spots", ((_settings get "spots") + _shore) select { !(_x call _inBase) }];
 
 // Farmland within 1 km, added to any fields the mission already gave. Workers and field objects both need them.
 if (((_settings get "fieldWorkerShare") > 0) || {_settings get "spawnFieldObjects"}) then {
     _settings set ["fields", (_settings get "fields") + ([_pos, 1000] call RW_fnc_caFields)];
 };
+// A field whose centre is inside a base is dropped. One across the edge stays, and points in it are drawn outside
+// the base (RW_fnc_caWork, RW_fnc_caObjects).
+_settings set ["fields", (_settings get "fields") select { !((_x get "pos") call _inBase) }];
 
 private _village = createHashMapFromArray [
     ["id", _id],

@@ -130,7 +130,7 @@ That's the basic pattern for every system: place the module, set its attributes,
 
 | Module | Why |
 | --- | --- |
-| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Radio calls made here don't draw patrols, and players leave no tracks here. |
+| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Radio calls made here don't draw patrols, and players leave no tracks here. Nothing spawns inside its exclusion area: Civilian Activity leaves out homes, fields and fishing spots there, and traps, ambush lines, land and waterway animals, trackers, radio hunters, reinforcements, QRF columns, random-zone traffic, garrison posts, rovers, the SR-71 blackbox and the downed pilot are placed outside it. |
 | **Intel Turn-In** | Where intel, film rolls, soil samples, wiretap intel and SR-71 blackboxes are handed in. Sync a table or an officer to it. |
 | **Area Arsenal** | Gives players an ACE arsenal action on a synced box while they are inside the area. |
 | **JIP** | Lets players teleport to their group leader from the base, and lets new joiners do it from anywhere for a short time. |

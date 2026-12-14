@@ -139,6 +139,8 @@ private _fnc_roll = {
     for "_i" from 1 to 10 do {
         _samples pushBack ([[_x0 + random _width, _y0 + random _height, 0]] call _fnc_facts);
     };
+    // No animals inside a Home Base's exclusion area. 30 m more, because a group stands in a line 5 m apart.
+    _samples = _samples select { [_x get "pos", 30] call RW_fnc_hbOutside };
     private _picked = [_samples, [random 100, random 100], _settings] call RW_fnc_laPick;
     RW_la_squares set [_key, true];
     if (_picked isEqualTo []) exitWith {

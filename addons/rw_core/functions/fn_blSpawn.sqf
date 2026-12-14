@@ -24,10 +24,11 @@ private _fnc_dryPos = {
     private _found = [];
     for "_i" from 1 to 10 do {
         private _try = _centre getPos [_min + random (_max - _min), random 360];
-        if (surfaceIsWater _try) then { continue };
+        // Never inside a Home Base exclusion area.
+        if (surfaceIsWater _try || {!([_try] call RW_fnc_hbOutside)}) then { continue };
         if (_found isEqualTo []) then { _found = _try };
         private _free = _try findEmptyPosition [0, 5, _class];
-        if (_free isNotEqualTo [] && {!surfaceIsWater _free}) exitWith { _found = _free };
+        if (_free isNotEqualTo [] && {!surfaceIsWater _free} && {[_free] call RW_fnc_hbOutside}) exitWith { _found = _free };
     };
     _found
 };

@@ -16,7 +16,14 @@ private _job = _resident get "job";
 if (_mode == "dest") exitWith {
     switch (_job) do {
         case "fieldWorker": {
-            [(_settings get "fields") select (_resident get "workIndex"), (random 1) - 0.5, (random 1) - 0.5] call RW_fnc_caRectPoint
+            // A field across a Home Base's edge keeps its outside part: up to 10 draws for a point outside every base.
+            private _field = (_settings get "fields") select (_resident get "workIndex");
+            private _point = [];
+            for "_try" from 1 to 10 do {
+                _point = [_field, (random 1) - 0.5, (random 1) - 0.5] call RW_fnc_caRectPoint;
+                if ([_point] call RW_fnc_hbOutside) exitWith {};
+            };
+            _point
         };
         case "fisherman": {
             private _spot = (_settings get "spots") select (_resident get "workIndex");
@@ -40,7 +47,13 @@ if (_mode == "dest") exitWith {
             };
             private _target = if (_candidates isEqualTo []) then { _village } else { selectRandom _candidates };
             // The inner part of the radius, so he ends up among the houses and not on the edge of the village.
-            (_target get "centre") getPos [random (((_target get "settings") get "radius") * 0.6), random 360]
+            // Up to 10 draws for a point outside every Home Base, else the village centre.
+            private _point = _target get "centre";
+            for "_try" from 1 to 10 do {
+                private _draw = (_target get "centre") getPos [random (((_target get "settings") get "radius") * 0.6), random 360];
+                if ([_draw] call RW_fnc_hbOutside) exitWith { _point = _draw };
+            };
+            _point
         };
     }
 };

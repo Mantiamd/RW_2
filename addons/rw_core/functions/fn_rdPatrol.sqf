@@ -19,9 +19,17 @@ private _composition = [_classes select 0];
 for "_i" from 2 to _size do { _composition pushBack (selectRandom _classes) };
 
 private _origin = getPosATL _unit;
-private _rough = _origin getPos [_settings get "patrolDistance", random 360];
-private _spawnPos = [_rough, 0, 100, 5, 0, 0.5, 0] call BIS_fnc_findSafePos;
-if (_spawnPos isEqualTo []) then { _spawnPos = _rough };
+// Up to 8 bearings for a spawn point outside every Home Base area; none means no patrol, as for a call inside one.
+private _spawnPos = [];
+private _dir = random 360;
+for "_try" from 1 to 8 do {
+    private _rough = _origin getPos [_settings get "patrolDistance", _dir];
+    private _found = [_rough, 0, 100, 5, 0, 0.5, 0] call BIS_fnc_findSafePos;
+    if (_found isEqualTo [] || {_found distance2D _rough > 100}) then { _found = _rough };
+    if ([_found] call RW_fnc_hbOutside) exitWith { _spawnPos = _found };
+    _dir = _dir + 45;
+};
+if (_spawnPos isEqualTo []) exitWith { grpNull };
 _spawnPos set [2, 0];
 
 private _sides = [east, west, independent, civilian];

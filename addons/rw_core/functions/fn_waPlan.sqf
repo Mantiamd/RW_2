@@ -17,6 +17,8 @@ if (!(_settings getOrDefault ["waterBuffalo", false]) && {!(_settings getOrDefau
 
 private _spacing = _settings getOrDefault ["animalSpacing", 1000];
 private _points = [_route, _spacing, _isWater] call RW_fnc_waSites;
+// No herd or flock inside a Home Base's exclusion area. The margin covers the bank search and the herd's spread.
+_points = _points select { [_x, (_settings getOrDefault ["buffaloSearch", 50]) + 20] call RW_fnc_hbOutside };
 private _sites = [];
 private _herdOn = _settings getOrDefault ["waterBuffalo", false];
 private _flockOn = _settings getOrDefault ["seagulls", false];

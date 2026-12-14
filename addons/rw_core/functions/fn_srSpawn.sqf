@@ -24,10 +24,11 @@ if (!_recovered) then {
     private _boxPos = [];
     for "_i" from 1 to 10 do {
         private _try = _pos getPos [_minDistance + random (_maxDistance - _minDistance), random 360];
-        if (surfaceIsWater _try) then { continue };
+        // Never inside a Home Base exclusion area.
+        if (surfaceIsWater _try || {!([_try] call RW_fnc_hbOutside)}) then { continue };
         if (_boxPos isEqualTo []) then { _boxPos = _try };
         private _free = _try findEmptyPosition [0, 4, _boxClass];
-        if (_free isNotEqualTo [] && {!surfaceIsWater _free}) exitWith { _boxPos = _free };
+        if (_free isNotEqualTo [] && {!surfaceIsWater _free} && {[_free] call RW_fnc_hbOutside}) exitWith { _boxPos = _free };
     };
     if (_boxPos isEqualTo []) then {
         [format ["SR71 Recovery '%1' found no dry ground for the blackbox, so it lies at the wreck.", _id]] call RW_fnc_warn;

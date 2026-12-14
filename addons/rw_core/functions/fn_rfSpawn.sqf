@@ -88,6 +88,11 @@ private _avoid = [];
 
 private _fnc_make = {
     params ["_pos", "_min", "_max", "_speed", "_formation", "_label", "_color", "_chain", "_sounds"];
+    // Groups may go into a Home Base after players but never appear inside one. This catches the fallback points.
+    if !([_pos] call RW_fnc_hbOutside) exitWith {
+        [format ["Reinforcements '%1' had no spawn point for its %2 group outside a Home Base area, so it did not spawn.", _id, _label]] call RW_fnc_warn;
+        grpNull
+    };
 
     private _living = (_zone get "groups") select { !isNull _x && {(units _x) findIf { alive _x } != -1} };
     _zone set ["groups", _living];
@@ -187,7 +192,7 @@ if (_wave == 1) then {
     {
         private _point = _anchorPos getPos [_distance, _x];
         _point set [2, 0];
-        if (!surfaceIsWater _point) then { _candidates pushBack _point };
+        if (!surfaceIsWater _point && {[_point] call RW_fnc_hbOutside}) then { _candidates pushBack _point };
     } forEach [_reverse, 0, 45, 90, 135, 180, 225, 270, 315];
 
     private _spawnPos = _fallback;
@@ -216,7 +221,7 @@ if (_wave == 1) then {
                 _point set [2, 0];
                 _points pushBack _point;
             } forEach [0, 50, 100, 150];
-            private _dry = _points select { !surfaceIsWater _x };
+            private _dry = _points select { !surfaceIsWater _x && {[_x] call RW_fnc_hbOutside} };
             private _flankPos = _points select (count _points - 1);
             if (_dry isNotEqualTo []) then {
                 _flankPos = ([_dry, _avoid, 100] call RW_fnc_rfPos) select 0;
@@ -233,7 +238,7 @@ if (_wave == 1) then {
     {
         private _point = _anchorPos getPos [_distance, _x];
         _point set [2, 0];
-        if (!surfaceIsWater _point) then { _candidates pushBack _point };
+        if (!surfaceIsWater _point && {[_point] call RW_fnc_hbOutside}) then { _candidates pushBack _point };
     } forEach [_reverse, 0, 45, 90, 135, 180, 225, 270, 315];
     private _spawnPos = _fallback;
     if (_candidates isNotEqualTo []) then {

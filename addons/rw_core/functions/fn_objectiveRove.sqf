@@ -24,6 +24,8 @@ private _positions = [];
         { if !(_x isEqualTo [0, 0, 0]) then { _positions pushBack _x } } forEach _spots;
     };
 } forEach _sources;
+// Map buildings within 50 m can lie inside a Home Base's exclusion area; the rover neither starts nor walks there.
+_positions = _positions select { [_x] call RW_fnc_hbOutside };
 if (count _positions < 2) exitWith { grpNull };
 _positions = _positions call BIS_fnc_arrayShuffle;
 

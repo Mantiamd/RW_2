@@ -29,7 +29,11 @@ for "_i" from 1 to 12 do {
     _try set [2, 0];
     _spawnPos = _try;
     private _blocked = _others findIf { _x distance2D _try < 100 } != -1;
-    if (!_blocked && {!surfaceIsWater _try}) exitWith {};
+    if (!_blocked && {!surfaceIsWater _try} && {[_try] call RW_fnc_hbOutside}) exitWith {};
+};
+// Twelve tries all inside a Home Base area: nobody is sent, as for a call made inside one.
+if !([_spawnPos] call RW_fnc_hbOutside) exitWith {
+    RW_rd_huntsPending = ((missionNamespace getVariable ["RW_rd_huntsPending", 1]) - 1) max 0;
 };
 
 private _group = createGroup [_hunterSide, true];

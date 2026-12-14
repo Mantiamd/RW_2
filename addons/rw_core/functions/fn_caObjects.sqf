@@ -42,8 +42,12 @@ if ((_settings get "spawnFieldObjects") && {_fieldObjects isNotEqualTo []} && {(
     {
         private _field = _x;
         for "_i" from 1 to (_settings get "fieldObjectCount") do {
-            // Anywhere in the rectangle, the same layout the field workers walk.
-            [selectRandom _fieldObjects, [_field, (random 1) - 0.5, (random 1) - 0.5] call RW_fnc_caRectPoint] call _fnc_place;
+            // Anywhere in the rectangle, the same layout the field workers walk, but never inside a Home Base area:
+            // up to 10 draws, and the object is left out when none lands outside.
+            for "_try" from 1 to 10 do {
+                private _point = [_field, (random 1) - 0.5, (random 1) - 0.5] call RW_fnc_caRectPoint;
+                if ([_point] call RW_fnc_hbOutside) exitWith { [selectRandom _fieldObjects, _point] call _fnc_place };
+            };
         };
     } forEach (_settings get "fields");
 };

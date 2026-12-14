@@ -1,8 +1,8 @@
 /*
     Places up to _count mines of _classes inside the ring from _inner to _outer around _center. A spot in water, on a
-    slope steeper than about 30 degrees, within 5 m of a building, or within 2 m of a trap already placed this
-    mission is skipped. Tries a limited number of spots and returns the positions that were used. Fewer than _count
-    is warned about and left short: the area does not try again.
+    slope steeper than about 30 degrees, within 5 m of a building, inside a Home Base exclusion area, or within 2 m
+    of a trap already placed this mission is skipped. Tries a limited number of spots and returns the positions that
+    were used. Fewer than _count is warned about and left short: the area does not try again.
 
     Each mine is an east mine (createMine), so east units do not set it off and a west player does. The mine remembers
     _owner so a detonation or an ACE disarm updates that result. _detKey and _disKey are the owner's field names.
@@ -30,6 +30,8 @@ private _fnc_blocked = {
     params ["_pos"];
     if (surfaceIsWater _pos) exitWith { true };
     if (((surfaceNormal _pos) select 2) < 0.85) exitWith { true };
+    // No trap inside a Home Base's exclusion area.
+    if !([_pos] call RW_fnc_hbOutside) exitWith { true };
     private _buildings = nearestObjects [_pos, ["Building", "House"], 50];
     if (_buildings findIf {
         private _box = boundingBoxReal _x;

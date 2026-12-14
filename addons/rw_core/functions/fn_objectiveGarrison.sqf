@@ -43,7 +43,12 @@ if (_sentryCount > 0 && {_sentryClasses isNotEqualTo []} && {random 100 < (_sett
 
     private _radius = _settings get "sentryRadius";
     {
-        private _post = _pos getPos [_radius * (0.5 + random 0.5), random 360];
+        // Up to 8 draws for a post outside every Home Base area; the last draw stands if none is.
+        private _post = _pos;
+        for "_try" from 1 to 8 do {
+            _post = _pos getPos [_radius * (0.5 + random 0.5), random 360];
+            if ([_post] call RW_fnc_hbOutside) exitWith {};
+        };
         private _free = _post findEmptyPosition [0, 10, typeOf _x];
         if (_free isNotEqualTo []) then { _post = _free };
         _x setPosATL _post;
@@ -67,7 +72,12 @@ private _fnc_patrols = {
         _wanted = _wanted + 1;
 
         private _patrolRadius = _radiusMin + random (_radiusMax - _radiusMin);
+        // A start bearing whose spawn point is outside every Home Base area, of up to 8 tried.
         private _startDir = random 360;
+        for "_try" from 1 to 8 do {
+            if ([_pos getPos [_patrolRadius, _startDir]] call RW_fnc_hbOutside) exitWith {};
+            _startDir = _startDir + 45;
+        };
         private _group = [_pos getPos [_patrolRadius, _startDir], [_settings get "patrolMinSize", _settings get "patrolMaxSize"] call _fnc_size, _patrolClasses] call _fnc_spawnGroup;
 
         if (!isNull _group) then {

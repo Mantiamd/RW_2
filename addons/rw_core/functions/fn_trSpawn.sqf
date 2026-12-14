@@ -64,10 +64,10 @@ _behind set [2, 0];
 
 // findSafePos returns the map centre instead of failing, so a result far from the request is discarded.
 private _spawnPos = [_behind, 0, 50, 5, 0, 0.5, 0] call BIS_fnc_findSafePos;
-if (count _spawnPos < 2 || {_spawnPos distance2D _behind > 50} || {surfaceIsWater _spawnPos}) then {
+if (count _spawnPos < 2 || {_spawnPos distance2D _behind > 50} || {surfaceIsWater _spawnPos} || {!([_spawnPos] call RW_fnc_hbOutside)}) then {
     // Behind them is a river or open water. Searches wider: 150 to 300 m out, up to 90 degrees either side of
     // straight back, nearest to straight back first. Ground no more than 0.5 m below sea level counts, so a
-    // flooded paddy on a delta map will do.
+    // flooded paddy on a delta map will do. Never inside a Home Base's exclusion area.
     _spawnPos = [];
     private _ws = worldSize;
     private _back = _heading + 180;
@@ -76,14 +76,14 @@ if (count _spawnPos < 2 || {_spawnPos distance2D _behind > 50} || {surfaceIsWate
         {
             private _p = _to getPos [_x, _back + _offset];
             if ((_p select 0) > 5 && {(_p select 1) > 5} && {(_p select 0) < _ws - 5} && {(_p select 1) < _ws - 5}
-                && {getTerrainHeightASL _p > -0.5}) exitWith { _spawnPos = _p };
+                && {getTerrainHeightASL _p > -0.5} && {[_p] call RW_fnc_hbOutside}) exitWith { _spawnPos = _p };
         } forEach [200, 250, 150, 300];
         if (_spawnPos isNotEqualTo []) exitWith {};
     } forEach [0, 20, -20, 40, -40, 60, -60, 90, -90];
 };
 // A river wider than the whole search leaves nowhere to put the team.
 if (_spawnPos isEqualTo []) exitWith {
-    [format ["Tracker '%1' found no ground within 300 m behind %2, so it was skipped.", _id, _target]] call RW_fnc_warn;
+    [format ["Tracker '%1' found no ground within 300 m behind %2 outside a Home Base area, so it was skipped.", _id, _target]] call RW_fnc_warn;
     grpNull
 };
 _spawnPos = [_spawnPos select 0, _spawnPos select 1, 0];

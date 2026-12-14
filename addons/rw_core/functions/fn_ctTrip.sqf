@@ -32,7 +32,8 @@ private _fnc_inside = { ((_this call _fnc_info) select 5) distance2D _centre <= 
 
 private _candidates = [];
 if (isNull _from) then {
-    _candidates = (_centre nearRoads _radius) select { _x call _fnc_drivable && {_x call _fnc_inside} };
+    // A car never appears inside a Home Base exclusion area.
+    _candidates = (_centre nearRoads _radius) select { _x call _fnc_drivable && {_x call _fnc_inside} && {[(_x call _fnc_info) select 5] call RW_fnc_hbOutside} };
 };
 if (isNull _from && {_candidates isEqualTo []}) exitWith { [] };
 if (!isNull _from && {!(_from call _fnc_drivable)}) exitWith { [] };
