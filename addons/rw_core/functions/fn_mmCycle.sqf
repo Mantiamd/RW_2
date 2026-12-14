@@ -225,7 +225,8 @@ private _fnc_clear = {
 
 // A village across open water is not a firing position. The last point of the path has to come within 50 m.
 private _fnc_canWalk = {
-    params ["_from", "_to"];
+    // _skipNear: water this close to _from is not counted, for a leader who is already standing in it.
+    params ["_from", "_to", ["_skipNear", 0]];
     private _fromAsl = ATLToASL [_from select 0, _from select 1, 0];
     private _toAsl = ATLToASL [_to select 0, _to select 1, 0];
     // The engine can delete the agent soon after it answers, so the path is kept in missionNamespace, not on it.
@@ -261,9 +262,9 @@ private _fnc_canWalk = {
     if ((_end distance2D _to) >= 50) exitWith { false };
     // The engine's path for a man can cross water that a walking group then won't enter: crews stopped for good on
     // canal banks short of their spot (Tien Giang probe 20261212_124817). A path with water on it, checked every 4 m
-    // along each leg, is refused, so another spot is tried. After two cycles in a row with no spot (_relax 2) a wet
-    // route is allowed again, so a crew boxed in by water still tries rather than sitting out the mission.
-    if (_relax >= 2) exitWith { true };
+    // along each leg, is refused, so another spot is tried. Wet routes are never allowed: allowing them after two
+    // empty cycles left crews swimming in deep water (probe 20261213_235050). A boxed-in crew fires from where it
+    // stands instead (see _relax below).
     private _wet = false;
     private _prev = _path select 0;
     {
@@ -271,7 +272,7 @@ private _fnc_canWalk = {
         private _steps = (ceil (_legLen / 4)) max 1;
         for "_s" from 1 to _steps do {
             private _p = (_prev vectorMultiply (1 - (_s / _steps))) vectorAdd (_x vectorMultiply (_s / _steps));
-            if (surfaceIsWater [_p select 0, _p select 1]) exitWith { _wet = true };
+            if (surfaceIsWater [_p select 0, _p select 1] && {(_p distance2D _from) >= _skipNear}) exitWith { _wet = true };
         };
         if (_wet) exitWith {};
         _prev = _x;
@@ -349,7 +350,8 @@ if (_rangeMin < 0) then {
 };
 
 private _min2 = (_settings get "moveMin") ^ 2;
-// How far the spot checks are eased after cycles with no spot: 0 all checks, 1 no dry ring, 2 also wet routes.
+// How far the spot checks are eased after cycles with no spot: 0 all checks, 1 no dry ring, 2 also the crew may
+// fire from where its leader stands, if that is dry, in range and outside any Home Base.
 private _relax = 0;
 private _span = ((_settings get "moveMax") ^ 2) - _min2;
 
@@ -422,6 +424,77 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
         break;
     } forEach _sites;
 
+    // Boxed in for two cycles: the tube goes down where the leader stands, or failing that on the nearest dry ground
+    // within 30 m of him, or failing that back on the crew's last firing spot. Leaders that had stepped into shallow
+    // water after packing could never use the first choice alone (probe 20261214_074116, two crews idle to the end).
+    if (_site isEqualTo [] && {_relax >= 2} && {!isNull leader _group}) then {
+        private _here = getPosATL (leader _group);
+        _here set [2, 0];
+        private _fbWhy = [];
+        private _fnc_usable = {
+            params ["_p"];
+            private _toTarget = _p distance2D _target;
+            if (_toTarget < _near || {_toTarget > _far}) exitWith { "range" };
+            if !([_p, 25] call RW_fnc_hbOutside) exitWith { "base" };
+            [_p] call _fnc_ground
+        };
+        private _result = [_here] call _fnc_usable;
+        if (_result isEqualType []) then {
+            _site = _result;
+            if (_debug) then {
+                diag_log format ["RW %1: no firing position after two tries, so the crew sets up where it stands at grid %2.", _label, [_site] call RW_fnc_posToGrid];
+            };
+        } else {
+            _fbWhy pushBack format ["where it stands: %1", _result];
+            // Nearest first: 5 m rings out to 30 m, 8 bearings each. At most 4 route checks, since each can take seconds.
+            private _paths = 0;
+            private _dry = 0;
+            for "_r" from 5 to 30 step 5 do {
+                for "_b" from 0 to 315 step 45 do {
+                    if (_site isNotEqualTo [] || {_paths >= 4}) exitWith {};
+                    private _c = _here getPos [_r, _b];
+                    _c set [2, 0];
+                    private _ok = [_c] call _fnc_usable;
+                    if (_ok isEqualType []) then {
+                        _dry = _dry + 1;
+                        _paths = _paths + 1;
+                        // The leader may be standing in water, so the first 10 m of the route may be wet.
+                        if ([_here, _ok, 10] call _fnc_canWalk) then { _site = _ok };
+                    };
+                };
+                if (_site isNotEqualTo [] || {_paths >= 4}) exitWith {};
+            };
+            if (_site isNotEqualTo []) then {
+                if (_debug) then {
+                    diag_log format ["RW %1: no firing position after two tries, so the crew sets up on dry ground %2 m from where it stands, at grid %3 (%4).", _label, round (_here distance2D _site), [_site] call RW_fnc_posToGrid, _fbWhy joinString ", "];
+                };
+            } else {
+                _fbWhy pushBack format ["within 30 m: %1 usable, %2 route checks failed", _dry, _paths];
+                private _last = _objective getOrDefault ["lastSite", []];
+                if (_last isEqualTo []) then {
+                    _fbWhy pushBack "no last firing spot";
+                } else {
+                    private _okLast = [_last] call _fnc_usable;
+                    if !(_okLast isEqualType []) then {
+                        _fbWhy pushBack format ["last firing spot: %1", _okLast];
+                    } else {
+                        if ([_here, _okLast, 10] call _fnc_canWalk) then {
+                            _site = _okLast;
+                            if (_debug) then {
+                                diag_log format ["RW %1: no firing position after two tries, so the crew goes back to its last firing spot at grid %2 (%3).", _label, [_site] call RW_fnc_posToGrid, _fbWhy joinString ", "];
+                            };
+                        } else {
+                            _fbWhy pushBack "last firing spot: no path";
+                        };
+                    };
+                };
+                if (_site isEqualTo [] && {_debug}) then {
+                    diag_log format ["RW %1: could not set up where it stands either (%2).", _label, _fbWhy joinString ", "];
+                };
+            };
+        };
+    };
+
     if (_site isEqualTo []) then {
         private _why = format ["%1 rolls, %2 out of range, %3 water, %4 slope, %5 roof, %6 outside the ring, %7 no path", _rolls, _rangeFail, _reasons getOrDefault ["water", 0], _reasons getOrDefault ["slope", 0], _reasons getOrDefault ["roof", 0], _ringFail, _pathFail];
         if (_debug) then {
@@ -433,7 +506,7 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
         };
         _relax = (_relax + 1) min 2;
         if (_debug) then {
-            diag_log format ["RW %1: spot checks eased to level %2 for the next cycle (1: no dry ring, 2: wet routes allowed).", _label, _relax];
+            diag_log format ["RW %1: spot checks eased to level %2 for the next cycle (1: no dry ring, 2: set up where it stands).", _label, _relax];
         };
         if (([30] call _fnc_wait) != "time") then {
             call _fnc_applyFight;
@@ -476,7 +549,8 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
     private _arrived = "";
     private _stuck = 0;
     while {_arrived == ""} do {
-        private _step = [15, { !isNull leader _group && {(leader _group) distance2D _site < 20} }] call _fnc_wait;
+        // 12 m, not 20: at 20 the crews stopped right on the edge, off the ground that was checked (probe 20261213_235050).
+        private _step = [15, { !isNull leader _group && {(leader _group) distance2D _site < 12} }] call _fnc_wait;
         if (_step != "time") then {
             _arrived = _step;
         } else {
@@ -487,13 +561,21 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
                 // Less than 5 m in 15 s is a crew that is not walking. Two re-orders, then another spot.
                 if (_lastDist - _now < 5) then {
                     _stuck = _stuck + 1;
-                    if (_stuck >= 3) then {
-                        _arrived = "stuck";
-                    } else {
+                    // Stopped short but close: near enough to set up, rather than giving up the spot.
+                    if (_now < 20) then {
+                        _arrived = "ready";
                         if (_debug) then {
-                            diag_log format ["RW %1: crew is not moving (%2 m from the spot), ordering again.", _label, round _now];
+                            diag_log format ["RW %1: crew stopped %2 m short of the spot, setting up there.", _label, round _now];
                         };
-                        call _fnc_order;
+                    } else {
+                        if (_stuck >= 3) then {
+                            _arrived = "stuck";
+                        } else {
+                            if (_debug) then {
+                                diag_log format ["RW %1: crew is not moving (%2 m from the spot), ordering again.", _label, round _now];
+                            };
+                            call _fnc_order;
+                        };
                     };
                 } else {
                     _stuck = 0;
@@ -553,27 +635,54 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
     { if (_x != _gunner) then { _x setUnitPos "MIDDLE" } } forEach _alive;
     _gunner assignAsGunner _mortar;
     [_gunner] orderGetIn true;
-    // The rest of the crew goes to dry ground beside the tube and holds there; left alone they drifted up to 35 m
-    // off, into the water (probe 20261213_123349).
+    // The rest of the crew goes to dry ground beside the tube and is held there until the mortar is packed. One order
+    // did not hold: the leader pulled them back into formation, 15 to 60 m off and once into the water (probes
+    // 20261213_123349, 20261213_235050). So every 4 s a man more than 6 m from his spot is sent back, and stopped
+    // once he is there. Each entry is [man, spot, sent back and not yet stopped, when a send-back was last logged].
+    private _holdAt = [];
     private _slot = 0;
     {
         if (_x != _gunner) then {
-            private _man = _x;
             private _spotBy = [];
             for "_k" from 0 to 7 do {
                 private _c = _mortar getPos [4, (getDir _mortar) + 90 + (_slot * 60) + (_k * 45)];
                 if !(surfaceIsWater _c) exitWith { _spotBy = _c };
             };
             if (_spotBy isEqualTo []) then { _spotBy = getPosATL _mortar };
-            _man doMove _spotBy;
+            _x doMove _spotBy;
+            _holdAt pushBack [_x, _spotBy, true, -100];
             _slot = _slot + 1;
         };
     } forEach _alive;
+    private _holdNext = 0;
+    private _fnc_hold = {
+        if (time < _holdNext) exitWith {};
+        _holdNext = time + 4;
+        {
+            _x params ["_man", "_spotBy", "_sent", "_logged"];
+            if (alive _man && {vehicle _man == _man}) then {
+                private _off = _man distance2D _spotBy;
+                if (_off > 6) then {
+                    _man doMove _spotBy;
+                    // Every send-back is logged, the first one too, but at most once in 20 s per man.
+                    if (_debug && {time >= _logged + 20}) then {
+                        diag_log format ["RW %1: %2 was %3 m from his place by the tube, sent back.", _label, name _man, round _off];
+                        _x set [3, time];
+                    };
+                    _x set [2, true];
+                } else {
+                    if (_off < 2.5 || {!_sent}) then {
+                        doStop _man;
+                        _x set [2, false];
+                    };
+                };
+            };
+        } forEach _holdAt;
+    };
 
-    private _setup = [_settings get "setupTime"] call _fnc_wait;
+    private _setup = [_settings get "setupTime", { call _fnc_hold; false }] call _fnc_wait;
     call _fnc_applyFight;
     if (_setup != "time") then { continue };
-    { if (alive _x && {_x != _gunner} && {(_x distance2D _mortar) < 10}) then { doStop _x } } forEach (call _fnc_alive);
 
     // Nobody walked in during setup: seat a crewman directly, the assigned gunner first. moveInGunner can take a
     // moment to show on a dedicated server, and a man still in his own get-in can refuse it, so each one gets 3 s.
@@ -651,10 +760,12 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
     _mortar setVehicleAmmo 1;
     _mortar doArtilleryFire [_aim, _magazine, _rounds];
     if (_debug) then {
-        diag_log format ["RW %1: firing %2 rounds of %3 from grid %4.", _label, _rounds, _magazine, _objective get "grid"];
+        diag_log format ["RW %1: firing %2 rounds of %3 from grid %4, crew %5 m from the tube.", _label, _rounds, _magazine, _objective get "grid",
+            ((call _fnc_alive) select { vehicle _x != _mortar } apply { round (_x distance2D _mortar) }) joinString " and "];
     };
 
     private _fired = [_rounds * 8 + 20, {
+        call _fnc_hold;
         if ((_objective get "roundsFired") >= (_before + _rounds)) exitWith { true };
         if (isNull _mortar || {!alive _mortar}) exitWith { false };
         // A dead gunner is replaced once, and only while two crewmen are still alive.
@@ -685,11 +796,14 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
 
     call _fnc_dismount;
     { if (alive _x) then { _x setUnitPos "MIDDLE" } } forEach (call _fnc_alive);
-    private _packed = [_settings get "packTime"] call _fnc_wait;
+    private _packed = [_settings get "packTime", { call _fnc_hold; false }] call _fnc_wait;
     { if (alive _x) then { _x setUnitPos "AUTO" } } forEach units _group;
     call _fnc_applyFight;
     if (_packed != "time") then { continue };
     call _fnc_pack;
+    // Everyone holds where he is until the next move order (its doMove and doFollow lift this). Left alone after a
+    // pack, leaders wandered up to 18 m, into shallow water (probe 20261214_074116).
+    { if (alive _x) then { doStop _x } } forEach (call _fnc_alive);
 };
 
 call _fnc_dismount;
