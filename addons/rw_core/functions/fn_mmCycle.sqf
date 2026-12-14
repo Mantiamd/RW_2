@@ -380,6 +380,8 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
         private _dist = sqrt (_min2 + random _span);
         private _spot = _anchor getPos [_dist, random 360];
         _spot set [2, 0];
+        // The crew never sets up inside a Home Base; its rounds may still land in one.
+        if !([_spot, 25] call RW_fnc_hbOutside) then { continue };
         private _toTarget = _spot distance2D _target;
         if (_toTarget < _near || {_toTarget > _far}) then {
             _rangeFail = _rangeFail + 1;

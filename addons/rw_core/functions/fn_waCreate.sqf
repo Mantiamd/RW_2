@@ -8,6 +8,13 @@ if (!isServer) exitWith {};
 
 if !([_id, "Waterway lane"] call RW_fnc_claimId) exitWith {};
 
+// Boats are steered along the route, so one that passes through a Home Base exclusion area cannot be kept out.
+private _check = +(_settings get "route");
+if ((_settings get "routeMode") == "loop" && {count _check > 1}) then { _check pushBack (_check select 0) };
+if !([_check] call RW_fnc_hbPathOutside) exitWith {
+    [format ["Waterway lane '%1' passes through a Home Base area, so it was skipped.", _id]] call RW_fnc_warn;
+};
+
 private _lane = createHashMapFromArray [
     ["id", _id],
     ["spawnCount", 0],

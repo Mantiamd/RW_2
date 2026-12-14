@@ -27,6 +27,11 @@ if (isNil "RW_pr_rows" && {["prisoners", "Prisoners"] call RW_fnc_claimId}) then
     [{ call RW_fnc_prTick }, 2] call CBA_fnc_addPerFrameHandler;
 };
 
+// The first base also starts the watchdog that sends RW units back out of every base (RW_fnc_hbWatch).
+if (isNil "RW_hb_watchHandler") then {
+    RW_hb_watchHandler = [{ call RW_fnc_hbWatch }, 10] call CBA_fnc_addPerFrameHandler;
+};
+
 // Shared with Tracker. A Home Base has a ceiling; a Tracker's own grids pass -1 and have none.
 if (isNil "RW_tracker_quietZones") then { RW_tracker_quietZones = [] };
 RW_tracker_quietZones pushBack [_pos, _settings get "exclusionRadius", _settings get "height"];

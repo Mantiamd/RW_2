@@ -1000,6 +1000,9 @@ class CfgFunctions {
             class hbOutside {};
             class hbStepOut {};
             class hbMoveOut {};
+            class hbPathOutside {};
+            class hbEdge {};
+            class hbWatch {};
             class hbReport {};
         };
         class Spectator {
@@ -1832,7 +1835,7 @@ class CfgVehicles {
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "A base centred on this module. A handcuffed HVT or prisoner inside the turn-in radius is extracted. A radio call inside the exclusion radius still drains the battery and does not send a patrol or hunters, and nobody leaves footprints there for trackers. RW systems pick no spawn spots of their own inside the exclusion radius: no civilians, traps, animals or reinforcements appear there. An objective, camp, patrol area or similar instruction placed inside it is moved just outside with a warning. Sync an object so players can turn intel in there with ACE. Bases can also be created from rw_import.txt with homeBase instructions, which name that object with referenceObject.";
+            description = "A base centred on this module. A handcuffed HVT or prisoner inside the turn-in radius is extracted. A radio call inside the exclusion radius still drains the battery and does not send a patrol or hunters, and nobody leaves footprints there for trackers. RW systems pick no spawn spots of their own inside the exclusion radius: no civilians, traps, animals or reinforcements appear there. An objective, camp, patrol area or similar instruction placed inside it is moved just outside with a warning. Routes go round it and RW units found inside are sent back out except Mounted QRF and Reinforcements and prisoners. Sync an object so players can turn intel in there with ACE. Bases can also be created from rw_import.txt with homeBase instructions, which name that object with referenceObject.";
         };
     };
 #undef RW_MODULE

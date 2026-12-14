@@ -67,7 +67,7 @@ private _from = _post;
 if (_stage getOrDefault ["guardWalkIn", false]) then {
     for "_try" from 1 to 12 do {
         private _p = _stash getPos [200, random 360];
-        if (!surfaceIsWater _p) exitWith { _from = _p };
+        if (!surfaceIsWater _p && {[_p] call RW_fnc_hbOutside}) exitWith { _from = _p };
     };
 };
 

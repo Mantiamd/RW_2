@@ -106,7 +106,7 @@ params [
             if (_crewAlive) then {
                 _group setBehaviour "COMBAT";
                 _group setCombatMode "RED";
-                private _road = [_contact, _settings get "routeTypes", _settings get "snapRadius"] call RW_fnc_rnSnap;
+                private _road = [_contact, _settings get "routeTypes", _settings get "snapRadius", true] call RW_fnc_rnSnap;
                 // A copy of the cached road centre, so the waypoint does not write into the road cache.
                 private _hold = if (isNull _road) then { _contact } else { + (([_road] call RW_fnc_rnInfo) select 5) };
                 [_group, _hold, "MOVE", "COMBAT", "NORMAL"] call _fnc_aim;

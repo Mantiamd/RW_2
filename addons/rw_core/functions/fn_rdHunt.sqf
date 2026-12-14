@@ -31,14 +31,14 @@ if (_soundInterval > 0) then {
     };
 };
 
-_group move _calledAt;
+_group move ([_calledAt] call RW_fnc_hbEdge);
 private _arrived = false;
 while {!_arrived && {(units _group) findIf { alive _x } != -1}} do {
     if ((leader _group) distance2D _calledAt < 20) then {
         _arrived = true;
     } else {
         if (behaviour leader _group != "COMBAT") then {
-            _group move _calledAt;
+            _group move ([_calledAt] call RW_fnc_hbEdge);
             _group setSpeedMode "NORMAL";
         };
         sleep 5;
@@ -69,7 +69,8 @@ while { (units _group) findIf { alive _x } != -1 } do {
     };
 
     if (_visited < count _trail) then {
-        private _foot = (_trail select _visited) select 0;
+        // Hunters never follow into a Home Base: a point inside one is moved to its edge.
+        private _foot = [(_trail select _visited) select 0] call RW_fnc_hbEdge;
         _last = _foot;
         _group move _foot;
         _group setSpeedMode "NORMAL";
@@ -84,6 +85,7 @@ while { (units _group) findIf { alive _x } != -1 } do {
         // No fresh prints: push a short way on the last heading, then wait and look again.
         private _search = _last vectorAdd (_heading vectorMultiply (30 + random 40));
         _search set [2, 0];
+        _search = [_search] call RW_fnc_hbEdge;
         _group move _search;
         _group setSpeedMode "LIMITED";
         _group setBehaviour "COMBAT";

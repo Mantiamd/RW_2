@@ -9,6 +9,10 @@ if (!isServer) exitWith {};
 
 if !([_id, "Civilian Trail Patrol"] call RW_fnc_claimId) exitWith {};
 
+// Inside a Home Base exclusion area: moved to the nearest road or trail outside (warned), or skipped.
+_pos = [_pos, "road", 0, format ["Civilian Trail Patrol '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 // enemyKilled is never reported, but RW_fnc_trackContacts keeps it on every map it tracks.
 private _patrol = createHashMapFromArray [
     ["id", _id],

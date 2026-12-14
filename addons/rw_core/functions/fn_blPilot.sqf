@@ -157,7 +157,7 @@ _unit addEventHandler ["Killed", {
         private _dest = [];
         {
             private _try = _unit getPos [40, _away + _x];
-            if (!surfaceIsWater _try) exitWith { _dest = _try };
+            if (!surfaceIsWater _try && {[_try] call RW_fnc_hbOutside}) exitWith { _dest = _try };
         } forEach [0, 30, -30, 60, -60, 90, -90];
         if (_dest isEqualTo []) exitWith {};
 

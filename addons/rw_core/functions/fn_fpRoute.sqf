@@ -19,7 +19,8 @@ if (isNull _start) exitWith {
 };
 
 private _fnc_center = { ([_this] call RW_fnc_rnInfo) select 5 };
-private _fnc_neighbors = { ([_this] call RW_fnc_rnNeighbors) select { (([_x] call RW_fnc_rnInfo) select 1) in _types } };
+// A segment inside a Home Base exclusion area is a dead end, so a walked patrol stops short of the base.
+private _fnc_neighbors = { ([_this] call RW_fnc_rnNeighbors) select { private _info = [_x] call RW_fnc_rnInfo; (_info select 1) in _types && {[_info select 5] call RW_fnc_hbOutside} } };
 private _fnc_turn = { params ["_from", "_to"]; abs ((((_from - _to) + 540) % 360) - 180) };
 
 // Follows the trail away from _previous, taking the straightest continuation at junctions so the patrol keeps

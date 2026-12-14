@@ -86,6 +86,8 @@ private _fnc_patrols = {
             _group setFormation "STAG COLUMN";
 
             for "_i" from 0 to 3 do {
+                // A waypoint inside a Home Base exclusion area is left out.
+                if !([_pos getPos [_patrolRadius, _startDir + _i * 90]] call RW_fnc_hbOutside) then { continue };
                 private _wp = _group addWaypoint [_pos getPos [_patrolRadius, _startDir + _i * 90], 0];
                 _wp setWaypointType "MOVE";
                 _wp setWaypointTimeout [10, 20, 30];

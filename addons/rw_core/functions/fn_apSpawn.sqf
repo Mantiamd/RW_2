@@ -52,6 +52,8 @@ for "_i" from 0 to (_count - 1) do {
     // findSafePos returns the map centre instead of failing, so a result far from the request is discarded.
     private _safePos = [_wpPos, 0, 50, 3, 0, 0.5, 0] call BIS_fnc_findSafePos;
     if (_safePos distance2D _wpPos > 50) then { _safePos = _wpPos };
+    // A waypoint inside a Home Base exclusion area is left out, so the patrol keeps to the outside of the base.
+    if !([_safePos] call RW_fnc_hbOutside) then { continue };
 
     private _wp = _group addWaypoint [_safePos, 0];
     _wp setWaypointType "MOVE";

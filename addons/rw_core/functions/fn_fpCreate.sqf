@@ -9,6 +9,10 @@ if (!isServer) exitWith {};
 
 if !([_id, "Foot Patrol"] call RW_fnc_claimId) exitWith {};
 
+// Inside a Home Base exclusion area: moved to the nearest road or trail outside (warned), or skipped.
+_pos = [_pos, "road", 0, format ["Foot Patrol '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 private _patrol = createHashMapFromArray [
     ["id", _id],
     ["routeMode", "none"],

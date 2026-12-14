@@ -9,6 +9,11 @@ if (!isServer) exitWith {};
 
 if !([_id, "Boat Route"] call RW_fnc_claimId) exitWith {};
 
+// Boats are steered along the route, so one that passes through a Home Base exclusion area cannot be kept out.
+if !([_settings get "route"] call RW_fnc_hbPathOutside) exitWith {
+    [format ["Boat Route '%1' passes through a Home Base area, so it was skipped.", _id]] call RW_fnc_warn;
+};
+
 private _boatRoute = createHashMapFromArray [
     ["id", _id],
     ["routeLength", _settings get "routeLength"],

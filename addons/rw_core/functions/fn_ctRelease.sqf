@@ -93,7 +93,7 @@ _record set ["state", "FLEE"];
             moveOut _x;
         };
         if (alive _x && {isNull objectParent _x}) then {
-            _x doMove (_x getPos [70 + random 50, random 360]);
+            _x doMove ([_x getPos [70 + random 50, random 360]] call RW_fnc_hbEdge);
         };
     } forEach _people;
 }, [_people, _vehicle]] call CBA_fnc_execNextFrame;

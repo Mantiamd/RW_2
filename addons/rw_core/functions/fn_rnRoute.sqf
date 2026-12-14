@@ -2,6 +2,8 @@
     A* route between two road segments over segments of the allowed types.
     _costs maps a road type to a cost multiplier (default 1), so convoys can prefer main roads.
     _penalties maps a segment key (str road) to a multiplier, so loops can avoid reusing the outbound route.
+    A segment inside a Home Base exclusion area is closed, so no route of ours runs through a base. A route whose
+    only way passes through one is not found.
     Returns the segments from _from to _to, or [] when there is no route. Run scheduled on the server.
 */
 params [
@@ -54,6 +56,8 @@ private _fnc_pop = {
     _top
 };
 
+// The base check costs a little per segment, so a mission without a Home Base skips it.
+private _bases = (missionNamespace getVariable ["RW_hb_areas", []]) isNotEqualTo [];
 private _startKey = str _from;
 private _g = createHashMapFromArray [[_startKey, 0]];
 private _cameFrom = createHashMap;
@@ -76,7 +80,7 @@ while { count _heap > 0 && {_expanded < _maxExpanded} } do {
         {
             private _info = [_x] call RW_fnc_rnInfo;
             private _nextKey = str _x;
-            if ((_info select 1) in _types && {!(_nextKey in _closed)}) then {
+            if ((_info select 1) in _types && {!(_nextKey in _closed)} && {!_bases || {[_info select 5] call RW_fnc_hbOutside}}) then {
                 private _step = (_currentPos distance2D (_info select 5)) * (_costs getOrDefault [_info select 1, 1]) * (_penalties getOrDefault [_nextKey, 1]);
                 private _nextG = _currentG + _step;
                 if (_nextG < (_g getOrDefault [_nextKey, 1e12])) then {

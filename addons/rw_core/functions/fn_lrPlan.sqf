@@ -444,6 +444,9 @@ private _handoffs = createHashMap;
         case "truck": { "truckSpeed" };
         default { "muleSpeed" };
     })) / 3.6;
+    // Boats and mules are steered along the path and trucks follow it, so a leg through a Home Base exclusion area
+    // cannot be kept out of it. Road legs already route round bases (RW_fnc_rnRoute).
+    if !([_path] call RW_fnc_hbPathOutside) exitWith { _bad = format ["stage %1 passes through a Home Base area", _number] };
     _stage set ["path", _path];
     _stage set ["length", _length];
     _stage set ["speed", _speed];

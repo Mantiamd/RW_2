@@ -52,6 +52,8 @@ private _fnc_signal = {
 // With _abortOnTrail, fresh footprints end the walk early. Returns "reached", "trail", "timeout" or "dead".
 private _fnc_moveTo = {
     params ["_pos", "_timeout", "_radius", "_abortOnTrail"];
+    // Trackers never follow into a Home Base: a point inside one is moved to its edge.
+    _pos = [_pos] call RW_fnc_hbEdge;
     private _end = time + _timeout;
     private _issued = -1;
     private _result = "timeout";

@@ -80,7 +80,7 @@ private _side = [east, west, independent, civilian] select (["east", "west", "in
         _own setBehaviour "AWARE";
         _own setCombatMode "BLUE";
         _own setSpeedMode "FULL";
-        _unit doMove (_unit getPos [200, _threat getDir _unit]);
+        _unit doMove ([_unit getPos [200, _threat getDir _unit]] call RW_fnc_hbEdge);
     };
 } forEach _carrying;
 

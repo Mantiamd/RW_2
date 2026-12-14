@@ -350,7 +350,8 @@ while { true } do {
         if ((_entry get "walk") && {_alive isNotEqualTo []}) then {
             _entry set ["walk", false];
             private _distance = _settings get "crewLeaveDistance";
-            private _to = (getPosATL (_alive select 0)) getPos [_distance, random 360];
+            // Never toward the inside of a Home Base.
+            private _to = [(getPosATL (_alive select 0)) getPos [_distance, random 360]] call RW_fnc_hbEdge;
             {
                 _x enableAI "MOVE";
                 _x enableAI "PATH";
