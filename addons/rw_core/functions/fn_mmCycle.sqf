@@ -199,16 +199,15 @@ private _fnc_roof = {
 private _fnc_ground = {
     params ["_pos"];
     if (surfaceIsWater _pos) exitWith { "water" };
-    // Dry ground all round, out to the 20 m at which a crew counts as arrived: a dry point on a canal bank let crews
-    // stop, and set up, in the water beside it (Tien Giang probe 20261213_010548).
+    // Dry ground 10 m round, room for the tube and the crew beside it: a dry point on a canal bank let crews set up
+    // in the water beside it (Tien Giang probe 20261213_010548). 20 m left almost no spot on Tien Giang (probe
+    // 20261213_123349), and after a cycle with no spot at all (_relax 1 or more) the ring is skipped.
     private _wetNear = false;
-    {
-        private _r = _x;
+    if (_relax < 1) then {
         for "_b" from 0 to 315 step 45 do {
-            if (surfaceIsWater (_pos getPos [_r, _b])) exitWith { _wetNear = true };
+            if (surfaceIsWater (_pos getPos [10, _b])) exitWith { _wetNear = true };
         };
-        if (_wetNear) exitWith {};
-    } forEach [10, 20];
+    };
     if (_wetNear) exitWith { "water" };
     if ((_pos select 0) < 0 || {(_pos select 1) < 0} || {(_pos select 0) > worldSize} || {(_pos select 1) > worldSize}) exitWith { "map" };
     if (((surfaceNormal _pos) select 2) < 0.77) exitWith { "slope" };
@@ -262,7 +261,9 @@ private _fnc_canWalk = {
     if ((_end distance2D _to) >= 50) exitWith { false };
     // The engine's path for a man can cross water that a walking group then won't enter: crews stopped for good on
     // canal banks short of their spot (Tien Giang probe 20261212_124817). A path with water on it, checked every 4 m
-    // along each leg, is refused, so another spot is tried.
+    // along each leg, is refused, so another spot is tried. After two cycles in a row with no spot (_relax 2) a wet
+    // route is allowed again, so a crew boxed in by water still tries rather than sitting out the mission.
+    if (_relax >= 2) exitWith { true };
     private _wet = false;
     private _prev = _path select 0;
     {
@@ -348,6 +349,8 @@ if (_rangeMin < 0) then {
 };
 
 private _min2 = (_settings get "moveMin") ^ 2;
+// How far the spot checks are eased after cycles with no spot: 0 all checks, 1 no dry ring, 2 also wet routes.
+private _relax = 0;
 private _span = ((_settings get "moveMax") ^ 2) - _min2;
 
 while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated"}} do {
@@ -428,11 +431,16 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
             [format ["%1 found no firing position (%2), so it will keep trying.", _label, _why]] call RW_fnc_warn;
             _warned = true;
         };
+        _relax = (_relax + 1) min 2;
+        if (_debug) then {
+            diag_log format ["RW %1: spot checks eased to level %2 for the next cycle (1: no dry ring, 2: wet routes allowed).", _label, _relax];
+        };
         if (([30] call _fnc_wait) != "time") then {
             call _fnc_applyFight;
         };
         continue;
     };
+    _relax = 0;
 
     if (_objective get "fighting" || {count (call _fnc_alive) < 2} || {(_objective get "status") == "eliminated"}) then { continue };
 
@@ -495,6 +503,8 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
         };
     };
     call _fnc_clearWaypoints;
+    // Where the leader stands now: _lastDist is from the last 15 s check, not from when he arrived.
+    if (!isNull leader _group) then { _lastDist = (leader _group) distance2D _site };
     if (_debug) then {
         diag_log format ["RW %1: walk ended (%2), leader %3 m from grid %4.", _label, _arrived, round _lastDist, [_site] call RW_fnc_posToGrid];
     };
@@ -543,10 +553,27 @@ while {count (call _fnc_alive) >= 2 && {(_objective get "status") != "eliminated
     { if (_x != _gunner) then { _x setUnitPos "MIDDLE" } } forEach _alive;
     _gunner assignAsGunner _mortar;
     [_gunner] orderGetIn true;
+    // The rest of the crew goes to dry ground beside the tube and holds there; left alone they drifted up to 35 m
+    // off, into the water (probe 20261213_123349).
+    private _slot = 0;
+    {
+        if (_x != _gunner) then {
+            private _man = _x;
+            private _spotBy = [];
+            for "_k" from 0 to 7 do {
+                private _c = _mortar getPos [4, (getDir _mortar) + 90 + (_slot * 60) + (_k * 45)];
+                if !(surfaceIsWater _c) exitWith { _spotBy = _c };
+            };
+            if (_spotBy isEqualTo []) then { _spotBy = getPosATL _mortar };
+            _man doMove _spotBy;
+            _slot = _slot + 1;
+        };
+    } forEach _alive;
 
     private _setup = [_settings get "setupTime"] call _fnc_wait;
     call _fnc_applyFight;
     if (_setup != "time") then { continue };
+    { if (alive _x && {_x != _gunner} && {(_x distance2D _mortar) < 10}) then { doStop _x } } forEach (call _fnc_alive);
 
     // Nobody walked in during setup: seat a crewman directly, the assigned gunner first. moveInGunner can take a
     // moment to show on a dedicated server, and a man still in his own get-in can refuse it, so each one gets 3 s.
