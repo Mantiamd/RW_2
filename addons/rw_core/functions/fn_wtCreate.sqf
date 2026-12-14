@@ -8,6 +8,10 @@ if (!isServer) exitWith {};
 
 if !([_id, "Wiretap"] call RW_fnc_claimId) exitWith {};
 
+// Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
+_pos = [_pos, "road", 25, format ["Wiretap '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 // Found now so a site with no road warns at mission start rather than when players come near.
 private _line = [_pos, _settings] call RW_fnc_wtLine;
 if (_line isEqualTo []) exitWith {

@@ -8,6 +8,10 @@ if (!isServer) exitWith {};
 
 if !([_id, "SR71 Recovery"] call RW_fnc_claimId) exitWith {};
 
+// Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
+_pos = [_pos, "ground", 50, format ["SR71 Recovery '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 if (surfaceIsWater _pos) exitWith {
     [format ["SR71 Recovery '%1' is placed on water, so it was skipped.", _id]] call RW_fnc_warn;
 };

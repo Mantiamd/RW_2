@@ -12,6 +12,10 @@ if (!isServer) exitWith {};
 
 if !([_id, "Near Ambush"] call RW_fnc_claimId) exitWith {};
 
+// Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
+_pos = [_pos, "ground", 25, format ["Near Ambush '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 private _armed = random 100 < (_settings get "activationChance");
 
 private _site = createHashMapFromArray [

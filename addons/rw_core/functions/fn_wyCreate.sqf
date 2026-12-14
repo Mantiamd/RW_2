@@ -16,6 +16,10 @@ params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [cre
 
 if (!isServer) exitWith {};
 
+// Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
+_pos = [_pos, "ground", 100, format ["Waterway Ambush '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 private _label = format ["Waterway Ambush '%1'", _id];
 private _info = createHashMap;
 private _reach = [_pos, RW_fnc_wyWater, 55, 80, 60, 4, _info] call RW_fnc_wyReach;

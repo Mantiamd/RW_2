@@ -8,6 +8,10 @@ if (!isServer) exitWith {};
 
 if !([_id, "Tracker"] call RW_fnc_claimId) exitWith {};
 
+// Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
+_pos = [_pos, "ground", 25, format ["Tracker '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 private _tracker = createHashMapFromArray [
     ["id", _id],
     ["spawnCount", 0],

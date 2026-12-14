@@ -18,6 +18,13 @@ private _unit = _settings get "unit";
 private _dir = _settings get "direction";
 if (!isNull _unit) then { _dir = getDir _unit };
 
+// Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
+// An Eden unit is checked where it stands, which need not be the module's spot.
+private _was = if (isNull _unit) then { _pos } else { getPosATL _unit };
+_pos = [_was, "ground", 25, format ["Kit Carson '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+if (!isNull _unit && {(_was distance2D _pos) > 1}) then { _unit setPosATL _pos };
+
 if (isNull _unit) then {
     private _person = _settings get "person";
     if (isNil "_person") exitWith {};

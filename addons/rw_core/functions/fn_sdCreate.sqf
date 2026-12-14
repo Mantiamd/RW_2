@@ -13,14 +13,18 @@ if !([_id, "Static Defense"] call RW_fnc_claimId) exitWith {};
 
 private _guns = [];
 {
-    _x params ["_pos"];
+    private _site = +_x;
+    // A site inside a Home Base exclusion area is moved just outside (warned), or skipped when there is no room.
+    private _pos = [_site select 0, "ground", 25, format ["Static Defense '%1' site %2", _id, _forEachIndex + 1]] call RW_fnc_hbMoveOut;
+    if (_pos isEqualTo []) then { continue };
+    _site set [0, _pos];
     if (surfaceIsWater _pos) then {
         [format ["Static Defense '%1' site %2 is on water, so it is skipped.", _id, _forEachIndex + 1]] call RW_fnc_warn;
     } else {
         _guns pushBack createHashMapFromArray [
-            ["site", _x],
+            ["site", _site],
             ["grid", [_pos] call RW_fnc_posToGrid],
-            ["class", _x select 2],
+            ["class", _site select 2],
             ["state", "pending"],
             ["crew", []]
         ];

@@ -16,6 +16,10 @@ if ((missionNamespace getVariable ["RW_hb_areas", []]) isEqualTo []) exitWith {
 
 if !([_id, "HVT"] call RW_fnc_claimId) exitWith {};
 
+// Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
+_pos = [_pos, "ground", 50, format ["HVT '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 if (surfaceIsWater _pos) exitWith {
     [format ["HVT '%1' is placed on water, so it was skipped.", _id]] call RW_fnc_warn;
 };
@@ -60,6 +64,8 @@ if (_status != "pending") exitWith {};
 
 {
     _x params ["_decoyPos", "_decoyDir", "_decoyComposition"];
+    _decoyPos = [_decoyPos, "ground", 50, format ["HVT '%1' decoy %2", _id, _forEachIndex + 1]] call RW_fnc_hbMoveOut;
+    if (_decoyPos isEqualTo []) then { continue };
     if (surfaceIsWater _decoyPos) then {
         [format ["HVT '%1' decoy %2 is on water, so that decoy is skipped.", _id, _forEachIndex + 1]] call RW_fnc_warn;
     } else {

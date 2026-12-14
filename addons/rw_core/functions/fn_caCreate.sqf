@@ -13,6 +13,10 @@ if (!isServer) exitWith {};
 
 if !([_id, "Civilian Activity"] call RW_fnc_claimId) exitWith {};
 
+// Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
+_pos = [_pos, "ground", 0, format ["Civilian Activity '%1'", _id]] call RW_fnc_hbMoveOut;
+if (_pos isEqualTo []) exitWith {};
+
 private _label = format ["Civilian Activity '%1'", _id];
 
 private _homes = [_pos, _settings get "radius"] call RW_fnc_caHomes;
