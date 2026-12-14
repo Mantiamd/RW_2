@@ -24,6 +24,11 @@ params [
 
 if (!isServer) exitWith {};
 
+// Building positions inside a Home Base exclusion area are dropped in place, because the caller shares this list.
+for "_i" from (count _positions - 1) to 0 step -1 do {
+    if !([_positions select _i] call RW_fnc_hbOutside) then { _positions deleteAt _i };
+};
+
 private _class = _captive get "class";
 private _spawnPos = if (_positions isEqualTo []) then {
     // Without a list, beside _pos but clear of anyone already standing there: findEmptyPosition doesn't count a

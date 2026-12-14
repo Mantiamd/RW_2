@@ -48,9 +48,9 @@ private _snap = _settings get "snapRadius";
 private _pairs = [];
 private _seen = [];
 for "_i" from 0 to 7 do {
-    private _point = _preyPos getPos [_distance, (_dir + (_i * 45)) mod 360];
-    _point set [2, 0];
-    if (surfaceIsWater _point) then { continue };
+    // A point inside a Home Base is moved out along its bearing: the column may drive in, never appear there.
+    private _point = [_preyPos, _preyPos getPos [_distance, (_dir + (_i * 45)) mod 360], 50] call RW_fnc_hbStepOut;
+    if (_point isEqualTo [] || {surfaceIsWater _point}) then { continue };
     private _snapRoad = [_point, _types, _snap] call RW_fnc_rnSnap;
     if (isNull _snapRoad || {_snapRoad in _seen}) then { continue };
     _seen pushBack _snapRoad;

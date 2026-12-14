@@ -9,7 +9,9 @@
     3. Moves the player 400 m west, outside the base, so the village wakes. For 150 s it records where each resident
        is when first seen (his spawn spot) and checks it is outside the base. Residents walking in later are
        stage 3 and only logged.
-    4. A wide picture from above (rw_hbspawn_overview.png) with the base centre in view.
+    4. Registers Booby Trap Area PB_Traps centred on the base's east edge (radius 80 m, 12 traps, trigger radius
+       900 m so the player 400 m west of the village sets it) and checks no trap is inside the base.
+    5. A wide picture from above (rw_hbspawn_overview.png) with the base centre in view.
     Logs "RWT PROBE ..." lines with PASS or FAIL, then a summary and "done".
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
@@ -81,7 +83,21 @@ format ["%1 resident(s) seen; jobs %2", count _seen, (values _seen) apply { _x s
 private _inNow = (_village get "residents") select { !isNull (_x get "unit") && {(getPosATL (_x get "unit")) call _fnc_inBase} };
 format ["information: %1 resident(s) inside the base at the end (walking in is stage 3)", count _inNow] call _log;
 
-// 4. Overview picture.
+// 4. A Booby Trap Area centred on the base's east edge: half of its 80 m ring is inside the base.
+private _trapPos = _basePos getPos [_radius, 90];
+[createHashMapFromArray [["type", "boobyTrapArea"], ["id", "PB_Traps"], ["grid", [_trapPos] call RW_fnc_posToGrid],
+    ["triggerSide", "west"], ["radius", 80], ["countMin", 12], ["countMax", 12], ["triggerRadius", 900], ["tripFlare", false], ["debug", true]]]
+    call (_handlers get "boobyTrapArea");
+private _area = (missionNamespace getVariable ["RW_bt_areas", []]) select { (_x get "id") isEqualTo "PB_Traps" };
+private _areaRow = if (_area isEqualTo []) then { createHashMap } else { _area select 0 };
+_t = time;
+waitUntil { sleep 1; (_areaRow getOrDefault ["status", ""]) isEqualTo "placed" || {time - _t > 30} };
+private _traps = _areaRow getOrDefault ["positions", []];
+format ["trap area at %1: status %2, %3 trap(s) placed", [_trapPos] call RW_fnc_posToGrid, _areaRow getOrDefault ["status", "<no area>"], count _traps] call _log;
+[_traps isNotEqualTo [], "traps were placed"] call _fnc_check;
+[(_traps findIf { _x call _fnc_inBase }) < 0, format ["no trap inside the base (%1 inside)", { _x call _fnc_inBase } count _traps]] call _fnc_check;
+
+// 5. Overview picture.
 RWP_shot = nil;
 [[_basePos], {
     params ["_look"];

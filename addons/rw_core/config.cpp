@@ -998,6 +998,7 @@ class CfgFunctions {
             class hbCreate {};
             class hbContains {};
             class hbOutside {};
+            class hbStepOut {};
             class hbReport {};
         };
         class Spectator {
@@ -1824,13 +1825,13 @@ class CfgVehicles {
             RW_A_BOOL(Debug,Debug,"Log the setup to the server RPT and draw the cylinders on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
             RW_HEADING(HeadingArea,Area)
             RW_A_NUM(TurnInRadius,Turn-in radius,"Meters around the module where a handcuffed HVT or prisoner counts as turned in. Minimum 5.",50)
-            RW_A_NUM(ExclusionRadius,Exclusion radius,"Meters around the module where RW systems spawn nothing and a radio call sends no patrol or hunters and nobody leaves footprints. Minimum 0.",500)
+            RW_A_NUM(ExclusionRadius,Exclusion radius,"Meters around the module where RW systems pick no spawn spots and a radio call sends no patrol or hunters and nobody leaves footprints. Minimum 0.",500)
             RW_A_NUM(Height,Height,"Meters above the module. Units below the module are outside both cylinders.",50)
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "A base centred on this module. A handcuffed HVT or prisoner inside the turn-in radius is extracted. A radio call inside the exclusion radius still drains the battery and does not send a patrol or hunters, and nobody leaves footprints there for trackers. RW systems spawn no civilians, patrols, traps or animals inside the exclusion radius. Sync an object so players can turn intel in there with ACE. Bases can also be created from rw_import.txt with homeBase instructions, which name that object with referenceObject.";
+            description = "A base centred on this module. A handcuffed HVT or prisoner inside the turn-in radius is extracted. A radio call inside the exclusion radius still drains the battery and does not send a patrol or hunters, and nobody leaves footprints there for trackers. RW systems pick no spawn spots of their own inside the exclusion radius: no civilians, traps, animals or reinforcements appear there. An instruction placed inside it is not moved. Sync an object so players can turn intel in there with ACE. Bases can also be created from rw_import.txt with homeBase instructions, which name that object with referenceObject.";
         };
     };
 #undef RW_MODULE

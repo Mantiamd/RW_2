@@ -23,6 +23,11 @@ params [
 if (!isServer) exitWith { [] };
 if (!(_settings getOrDefault ["badCivis", false]) || {(_settings getOrDefault ["badCiviCount", 0]) < 1}) exitWith { [] };
 
+// Building positions inside a Home Base exclusion area are dropped in place, because the caller shares this list.
+for "_i" from (count _positions - 1) to 0 step -1 do {
+    if !([_positions select _i] call RW_fnc_hbOutside) then { _positions deleteAt _i };
+};
+
 private _classes = _settings getOrDefault ["badCiviClassnames", []];
 if (_classes isEqualTo []) exitWith {
     [format ["%1 has no valid bad civi classnames, so none were spawned.", _label]] call RW_fnc_warn;
