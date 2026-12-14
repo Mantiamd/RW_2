@@ -1,9 +1,9 @@
 /*
     Probe for tools\test-run.ps1 -Mode probe -Dedicated: nothing of Civilian Activity spawns inside a Home Base's
     exclusion area (stage 1 of the Home Base exclusion work; the reported fault was civilians in base buildings).
-    1. Registers Home Base PB_Base through the real homeBase handler, 160 m east of the catalog village
-       L16_CA_Village's centre (Tien Giang 04140450) with exclusion radius 120 m, so it covers the east side of
-       the village (radius 150 m) and leaves the centre outside.
+    1. Registers Home Base PB_Base through the real homeBase handler, centred on the catalog village
+       L16_CA_Village's (Tien Giang 04140450) home farthest from its centre, with an exclusion radius that stops
+       20 m short of the centre (at most 120 m). So at least one home is inside and the centre stays outside.
     2. Starts the village through the real handler at 10:00 and checks its plan: every home, fishing spot, field
        centre and placed object outside the base, and how many homes were left out (the "left out" warning).
     3. Moves the player 400 m west, outside the base, so the village wakes. For 150 s it records where each resident
@@ -31,9 +31,26 @@ private _id = "L16_CA_Village";
 private _entry = [_id] call RWT_fnc_entry;
 private _instruction = [+(_entry get "instruction")] call RW_fnc_pairsToHashMap;
 private _centre = [_instruction get "grid"] call RW_fnc_gridToPos;
-// 160 m east: the village centre stays outside (stage 2 would move it otherwise) and its east side is inside.
+// The base is centred on the village's home farthest from its centre, with a radius that stops 20 m short of the
+// centre: at least one home is inside (so the "left out" warning must come) and the centre stays outside (stage 2
+// would move the village otherwise). The 160 m east spot of the first run covered no home (probe_hbspawn_ded1).
+private _villageRadius = _instruction getOrDefault ["radius", 150];
+private _allHomes = [_centre, _villageRadius] call RW_fnc_caHomes;
+private _far = objNull;
+{
+    private _b = _x get "building";
+    if (isNull _far || {(_b distance2D _centre) > (_far distance2D _centre)}) then { _far = _b };
+} forEach _allHomes;
 private _basePos = _centre getPos [160, 90];
 private _radius = 120;
+private _expectLeftOut = false;
+if (!isNull _far && {(_far distance2D _centre) >= 50}) then {
+    _basePos = getPosATL _far;
+    _radius = (round ((_far distance2D _centre) - 20)) min 120;
+    _expectLeftOut = true;
+};
+format ["%1 home(s) within %2 m before the base; farthest %3 m from the centre -> base radius %4 m, 'left out' expected %5",
+    count _allHomes, _villageRadius, if (isNull _far) then { -1 } else { round (_far distance2D _centre) }, _radius, _expectLeftOut] call _log;
 private _handlers = missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap];
 
 [createHashMapFromArray [["type", "homeBase"], ["id", "PB_Base"], ["grid", [_basePos] call RW_fnc_posToGrid], ["exclusionRadius", _radius]]] call (_handlers get "homeBase");
@@ -62,7 +79,11 @@ format ["village: %1 home(s), %2 resident(s), %3 fishing spot(s), %4 field(s), %
 [((_settings get "fields") findIf { (_x get "pos") call _fnc_inBase }) < 0, "no field centre inside the base"] call _fnc_check;
 private _objects = _village getOrDefault ["objects", []];
 [(_objects findIf { (getPosATL _x) call _fnc_inBase }) < 0, format ["no placed object inside the base (%1 objects)", count _objects]] call _fnc_check;
-[_warned isNotEqualTo [], "the 'left out' warning was raised (the village overlaps the base, so some homes should be left out)"] call _fnc_check;
+if (_expectLeftOut) then {
+    [_warned isNotEqualTo [], "the 'left out' warning was raised (the base is centred on one of the village's homes)"] call _fnc_check;
+} else {
+    format ["info: no home 50 m or more from the centre, so the base covers none and the 'left out' check is skipped (warning: %1)", _warned isNotEqualTo []] call _log;
+};
 
 // 3. Spawn spots.
 RWT_tp setPosATL (_centre getPos [400, 270]);

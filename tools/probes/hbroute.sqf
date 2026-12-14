@@ -21,12 +21,15 @@ private _fnc_check = {
     format ["%1: %2", ["FAIL", "PASS"] select _ok, _text] call _log;
 };
 private _handlers = missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap];
-private _types = ["MAIN ROAD", "ROAD", "TRACK"];
 private _center = { ([_this] call RW_fnc_rnInfo) select 5 };
 
 // 1. Roads.
 private _entry = ["L02_CV_Supply"] call RWT_fnc_entry;
 private _instruction = [+(_entry get "instruction")] call RW_fnc_pairsToHashMap;
+// The convoy's own road types, read as the convoy reads them (L02 drives hidden roads and tracks). The first run used
+// MAIN ROAD/ROAD/TRACK, found no road at either end and never ran the road test (probe_hbroute_ded1).
+private _types = [_instruction getOrDefault ["routeTypes", ["mainroad", "road", "track", "hidden"]], "probe"] call RW_fnc_rnParseTypes;
+format ["route types %1", _types] call _log;
 private _from = [[_instruction get "startGrid"] call RW_fnc_gridToPos, _types, 200] call RW_fnc_rnSnap;
 private _to = [[_instruction get "endGrid"] call RW_fnc_gridToPos, _types, 200] call RW_fnc_rnSnap;
 private _before = [_from, _to, _types] call RW_fnc_rnRoute;
