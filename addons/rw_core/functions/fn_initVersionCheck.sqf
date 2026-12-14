@@ -41,7 +41,9 @@ if (isServer) exitWith {
                         diag_log format ["RW Version: MISMATCH owner %1: %2", _id, _text];
                         [_text] call RW_fnc_versionTellAdmins;
                         if (!_hc) then {
-                            [format ["RW Core: Your RW_2 is older than the server's (%1). Update RW_2 to match the server.", _mine]] remoteExec ["systemChat", _id];
+                            private _told = format ["RW Core: Your RW_2 is older than the server's (%1). Update RW_2 to match the server.", _mine];
+                            [_told] remoteExec ["systemChat", _id];
+                            diag_log format ["RW Version: told owner %1: %2", _id, _told];
                         };
                     };
                 };
@@ -76,4 +78,5 @@ if (isServer) exitWith {
     waitUntil { sleep 1; !isNull findDisplay 46 };
     sleep 5;
     systemChat _text;
+    diag_log format ["RW Version: told the player: %1", _text];
 };

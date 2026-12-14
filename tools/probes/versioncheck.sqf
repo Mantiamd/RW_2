@@ -10,7 +10,9 @@
     Screenshots: for match and mismatch the probe runs the client's check again (as at postInit) and shoots at +7 s
     and +9.5 s, when the line has just appeared. For old it shoots 1.5 s and 4 s after the server flags the client.
     Files rw_version_<case>_<n>.png. Whether the line is in the picture is checked by eye.
-    Client RPT lines ("RW Version: ...") are not seen by the probe; read client.rpt.
+    Client RPT lines ("RW Version: ...") are not seen by the probe; read client.rpt. When the chat line is shown, the
+    client logs "RW Version: told the player: <text>" (mismatch: twice, once for postInit and once for the probe's rerun).
+    For old, the server logs "RW Version: told owner <id>: <text>" when it sends the line (the old client logs nothing).
     Logs "RWT PROBE ..." lines with PASS or FAIL and a summary.
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
