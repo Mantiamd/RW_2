@@ -1,6 +1,6 @@
 /*
     Probe for tools\test-run.ps1 -Mode probe -Dedicated: how bright the Civilian Activity house lights look
-    (RW_fnc_caLight, dimmed to a faint night light in 1139b05: brightness 0.10-0.15, ambient at half the colour).
+    (RW_fnc_caLight, dimmed to a faint night light: brightness 0.08-0.12, ambient at half the colour).
     1. Sets the clock to 22:00 and starts the RW_Test catalog village L16_CA_Village through the real handler.
     2. Moves the test player 60 m from the village centre so it wakes, and waits up to 240 s for lit homes.
     3. On the client: counts its lightpoints for the village, then frames up to two lit houses from the street side at

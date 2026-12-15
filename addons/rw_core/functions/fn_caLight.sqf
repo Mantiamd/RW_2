@@ -67,8 +67,8 @@ private _lights = [];
     if (!isNull _building) then { _light lightAttachObject [_building, [0, 0, 2.5]] };
     private _color = selectRandom _colors;
     // A faint night light: enough to see from the street that someone lives there, not enough to light the yard.
-    // 0.02 to 0.08 died within a few meters; 0.35 to 0.50 was far too bright.
-    _light setLightBrightness (0.10 + random 0.05);
+    // 0.02 to 0.08 died within a few meters; 0.35 to 0.50 was far too bright; 0.10 to 0.15 was still a little bright.
+    _light setLightBrightness (0.08 + random 0.04);
     _light setLightColor _color;
     // Half-strength ambient, so the glow stays around the house instead of washing over everything near it.
     _light setLightAmbient (_color vectorMultiply 0.5);
