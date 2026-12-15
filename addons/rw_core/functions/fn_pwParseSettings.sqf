@@ -32,6 +32,8 @@ private _spec = [
     ["triggerSide", "TriggerSide", "west", _sides],
     ["triggerRadius", "TriggerRadius", 800],
     ["triggerHeight", "TriggerHeight", 20],
+    // A flying aircraft of the trigger side this close also spawns it (RW_fnc_airNear). 0 or less is ground only.
+    ["airRadius", "AirTriggerRadius", 4000],
     ["spawnDelay", "SpawnDelay", 0],
     ["rovingSentry", "RovingSentry", true]
 ];

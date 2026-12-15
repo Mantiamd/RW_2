@@ -51,6 +51,9 @@ private _debug = _settings get "debug";
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
 private _radius = _settings get "triggerRadius";
 private _height = _settings get "triggerHeight";
+// A flying aircraft within airRadius spawns the patrol too, and one within 200 m more keeps it on the map (RW_fnc_airNear).
+private _air = _settings getOrDefault ["airRadius", 0];
+private _airKeep = if (_air > 0) then { _air + 200 } else { 0 };
 private _speed = (_settings get "cachedSpeed") / 3.6;
 private _pauseMin = _settings get "endPauseMin";
 private _pauseMax = _settings get "endPauseMax";
@@ -207,7 +210,7 @@ while { true } do {
                 _entity set ["leaving", true];
                 _entity set ["leaveEnd", [_group, _route, _settings] call RW_fnc_fpLeave];
             };
-            private _unseen = _men findIf { [_x, _radius + 200, _side] call RW_fnc_cacheNear } == -1;
+            private _unseen = _men findIf { [_x, _radius + 200, _side, -1, _airKeep] call RW_fnc_cacheNear } == -1;
             if (_entity getOrDefault ["leaving", false]) then {
                 if (_unseen || {((leader _group) distance2D (_entity get "leaveEnd")) < 15 && {_men findIf { [_x, 300, _side] call RW_fnc_cacheNear } == -1}}) then {
                     ["leave", _men] call RW_fnc_tagGone;
@@ -227,7 +230,7 @@ while { true } do {
             [_entity, _dt] call _fnc_advance;
             private _pos = [_entity] call _fnc_pos;
             _entity set ["pos", _pos];
-            if ([_pos, _radius, _side, _height] call RW_fnc_cacheNear) then {
+            if ([_pos, _radius, _side, _height, _air] call RW_fnc_cacheNear) then {
                 private _group = [_patrol, _settings, _entity] call _spawn;
                 if (!isNull _group) then {
                     _entity set ["group", _group];

@@ -78,6 +78,8 @@ private _spec = [
     ["activateRadius", "ActivateRadius", 2000],
     ["deactivateRadius", "DeactivateRadius", 2500],
     ["triggerHeight", "TriggerHeight", 30],
+    // A flying aircraft of the trigger side this close also spawns it (RW_fnc_airNear). 0 or less is ground only.
+    ["airRadius", "AirTriggerRadius", 4000],
     ["talkEnabled", "TalkEnabled", true],
     ["talkChance", "TalkChance", 50],
     ["refuseChance", "RefuseChance", 20],

@@ -54,9 +54,12 @@ while { true } do {
         // A trigger's own height is measured from its centre, so on hilly ground a player on foot a little up or
         // down the slope was outside it. triggerHeight is height above the ground, checked in the condition.
         _trigger setVariable ["RW_triggerHeight", _settings get "triggerHeight"];
+        // A flying aircraft of the trigger side within airRadius also fires it (RW_fnc_airTrigger). Systems without the
+        // setting, such as the ambushes and trackers, leave it 0 and stay ground only.
+        _trigger setVariable ["RW_airRadius", _settings getOrDefault ["airRadius", 0]];
         _trigger setTriggerArea [_radius, _radius, 0, false, -1];
         _trigger setTriggerActivation [_triggerSide, "PRESENT", false];
-        _trigger setTriggerStatements ["(thisList findIf { ((getPosATL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
+        _trigger setTriggerStatements ["(thisList findIf { ((getPosATL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear} || {[thisTrigger] call RW_fnc_airTrigger}", "", ""];
         if (_debugOwner != "") then { [_debugOwner, [["circle", _pos, _radius, "ColorOrange"]]] call RW_fnc_dbDraw };
         // Presence alone does not fire it outside the window, so a side already in the radius spawns as the light changes.
         waitUntil { sleep 1; triggerActivated _trigger && { call _fnc_windowOpen } };

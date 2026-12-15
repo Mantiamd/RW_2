@@ -43,6 +43,9 @@ private _debug = _settings get "debug";
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
 private _radius = _settings get "triggerRadius";
 private _height = _settings get "triggerHeight";
+// A flying aircraft within airRadius spawns the convoy too, and one within 200 m more keeps it on the map (RW_fnc_airNear).
+private _air = _settings getOrDefault ["airRadius", 0];
+private _airKeep = if (_air > 0) then { _air + 200 } else { 0 };
 private _speed = (_settings get "cachedSpeed") / 3.6;
 private _spacing = _settings get "vehicleSpacing";
 private _poiHalt = _settings get "poiHalt";
@@ -231,7 +234,7 @@ while { true } do {
                 continue;
             };
 
-            if (_things findIf { [_x, _radius + 200, _side] call RW_fnc_cacheNear } != -1) then { continue };
+            if (_things findIf { [_x, _radius + 200, _side, -1, _airKeep] call RW_fnc_cacheNear } != -1) then { continue };
             private _usable = _vehicles select {
                 alive _x && {canMove _x} && {alive driver _x} && {driver _x in _men}
             };
@@ -269,7 +272,7 @@ while { true } do {
             private _head = ([_path, _entity get "progress"] call RW_fnc_lrAlong) select 0;
             private _tail = ([_path, (_entity get "progress") - (_count - 1) * _spacing] call RW_fnc_lrAlong) select 0;
             _entity set ["pos", _head];
-            if ([_head, _radius, _side, _height] call RW_fnc_cacheNear || {[_tail, _radius, _side, _height] call RW_fnc_cacheNear}) then {
+            if ([_head, _radius, _side, _height, _air] call RW_fnc_cacheNear || {[_tail, _radius, _side, _height, _air] call RW_fnc_cacheNear}) then {
                 private _group = [_convoy, _settings, _entity] call RW_fnc_cvSpawn;
                 if (!isNull _group) then {
                     _entity set ["group", _group];

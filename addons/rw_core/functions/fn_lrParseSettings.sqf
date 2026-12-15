@@ -16,6 +16,8 @@ private _spec = [
     ["debug", "Debug", false],
     ["loadInterval", "LoadInterval", 1200],
     ["presenceRadius", "PresenceRadius", 1000],
+    // A flying aircraft of the trigger side this close also spawns it (RW_fnc_airNear). 0 or less is ground only.
+    ["airRadius", "AirTriggerRadius", 4000],
     ["deleteSafeDistance", "DeleteSafeDistance", 500],
     ["boatClassnames", "BoatClassnames", ["vn_o_boat_01_00", "vn_o_boat_01_04", "vn_o_boat_02_01", "vn_o_boat_02_03"]],
     ["boatSpeed", "BoatSpeed", 15],

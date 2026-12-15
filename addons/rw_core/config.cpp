@@ -7,6 +7,8 @@
 #define RW_PROP(N) QUOTE(RW_N(RW_MODULE,N))
 #define RW_A_BOOL(N,LABEL,TIP,DEF) class N: Checkbox { property = RW_PROP(N); displayName = QUOTE(LABEL); tooltip = TIP; typeName = "BOOL"; defaultValue = QUOTE(DEF); };
 #define RW_A_NUM(N,LABEL,TIP,DEF) class N: Edit { property = RW_PROP(N); displayName = QUOTE(LABEL); tooltip = TIP; typeName = "NUMBER"; defaultValue = QUOTE(DEF); };
+// The Air trigger radius of the systems an air crew should find spawned (RW_fnc_airNear). TIP must have no commas.
+#define RW_A_AIR(TIP) RW_A_NUM(AirTriggerRadius,Air trigger radius,TIP,4000)
 #define RW_A_STR(N,LABEL,TIP,DEF) class N: Edit { property = RW_PROP(N); displayName = QUOTE(LABEL); tooltip = TIP; typeName = "STRING"; defaultValue = DEF; };
 // Side values are the same lowercase words the import file uses, so both sources parse identically.
 #define RW_A_SIDE(N,LABEL,TIP,DEF) class N: Combo { property = RW_PROP(N); displayName = QUOTE(LABEL); tooltip = TIP; typeName = "STRING"; defaultValue = DEF; \
@@ -135,7 +137,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.26";
+        rwVersion = "0.9.28";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -172,6 +174,8 @@ class CfgFunctions {
             class simplifyPath {};
             class spawnScheduler {};
             class cacheNear {};
+            class airNear {};
+            class airTrigger {};
             class inArea {};
             class areaCorners {};
         };
@@ -2054,7 +2058,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The patrol spawns when this side enters the trigger. This side is also the enemy that the patrol detects and whose kills it counts.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters.",500)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
 
             RW_HEADING(HeadingDetection,Detection)
             RW_A_NUM(DetectionThreshold,Detection threshold,"The patrol counts as having detected the enemy once it knows about one this well. The scale is 0 to 4; higher needs a clearer sighting.",1.5)
@@ -2148,7 +2153,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The side that spawns the guns. This side is also the enemy that the crews detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters around each gun.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Raise it to let aircraft spawn AA guns. In detected mode only units below this height are watched.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. In detected mode only units below this height are watched.",20)
+            RW_A_AIR("Trigger mode only. Meters. A player of the trigger side in a flying helicopter or plane this close to a gun spawns it at any height. Detected mode still watches only units below the trigger height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before timer guns spawn.",0)
             RW_A_NUM(SafetyRadius,Safety radius,"Detected mode only. A gun with a trigger side unit this many meters from it is not spawned for the rest of the mission.",200)
             RW_A_NUM(SpotterRange,Spotter range,"Detected mode only. Meters. Only crew side units this close to a gun can spot for it. A sighting made farther away does not spawn the guns.",2000)
@@ -2219,7 +2225,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The camp spawns when this side enters the trigger. This side is also the enemy the sentries detect and whose kills they count and who smells the camp.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the camp so players do not see it appear.",500)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn or smelling the camp.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground and cannot smell the camp. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer camp spawns.",0)
 
             RW_HEADING(HeadingDetection,Detection)
@@ -2372,7 +2379,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The patrol spawns when this side enters the trigger. This side is also the enemy that the patrol detects and whose kills it counts.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the patrol and the patrol leaves the map again 200 m further out.",500)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height and keeps it on the map until 200 meters further out. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer or cached patrol sets off.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning new patrols. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",false)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",600)
@@ -2878,7 +2886,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The convoy spawns when this side enters the trigger. The convoy is not deleted at its end while players of this side are near.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the convoy and the convoy leaves the map again 200 m further out.",1000)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height and keeps it on the map until 200 meters further out. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer or cached convoy sets off.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning new convoys. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",false)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",900)
@@ -2995,7 +3004,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The boats spawn when this side enters the trigger. The boats are not deleted at their end while players of this side are near.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the column and the column leaves the map again 200 m further out.",1000)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height and keeps it on the map until 200 meters further out. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer or cached column sets off.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning new columns. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",false)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",900)
@@ -3053,6 +3063,7 @@ class RW_sb_Harness: ThingX {
             RW_A_NUM(DeleteSafeDistance,Delete distance,"Meters. A carrier that is done with its load is deleted only once no player of the trigger side is this close.",500)
             RW_A_NUM(StashTime,Stash time,"Seconds a load stays at each stash once its packs have been handed over.",20)
             RW_A_NUM(WaitTime,Drop wait time,"Seconds the truck waits at a drop when the drop stage gives no waitTime.",120)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close to a load spawns its stage at any height and holds it until 200 meters further out. 0 leaves aircraft out.")
             RW_A_NUM(DropRadius,Drop radius,"Meters. Each handoff adds a delivery to the Destroy or Camp nearest the drop point within this distance.",100)
 
             RW_HEADING(HeadingBoats,Boats and trucks)
@@ -3608,7 +3619,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"Boats spawn when this side enters the trigger. Boats are not deleted while players of this side are near.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters.",1500)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before the first timer boat spawns.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning boats. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",true)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",300)
@@ -3722,7 +3734,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"Traffic spawns when this side enters the trigger. Vehicles are not deleted while players of this side are near.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. In random mode this is also the area the vehicles stay inside.",600)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",30)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",30)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer zone starts.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning vehicles. Each waits until fewer than the maximum are out and then the repeat interval. In trigger mode the trigger is armed again.",true)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds between vehicles.",20)
@@ -3856,7 +3869,8 @@ class RW_sb_Harness: ThingX {
             RW_A_BOOL(LeaveAfterHours,Leave after hours,"With Active time set to Day or Night the group leaves once those hours end. Off the map it is simply gone. On the map it walks to the nearest end of its trail and is removed once no player is near. With Cached on a new group sets off when the hours start again. With Cached off that needs Repeat. Off keeps a group walking until it dies.",true)
             RW_A_SIDE(TriggerSide,Trigger side,"The civilians spawn when this side enters the trigger. This side is also the one whose sightings are reported. Civilian is not allowed.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. With Cached on it is measured from the group and the group leaves the map again 200 m further out.",500)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height and keeps it on the map until 200 meters further out. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer or cached group sets off.",0)
             RW_A_BOOL(Repeat,Repeat,"Keep spawning new groups. Each waits until fewer than the maximum are alive and then the repeat interval. In trigger mode the trigger is armed again.",false)
             RW_A_NUM(RepeatInterval,Repeat interval,"Seconds.",600)
@@ -3959,7 +3973,8 @@ class RW_sb_Harness: ThingX {
             RW_A_SIDE(TriggerSide,Trigger side,"The village comes alive when this side is near and is taken away when it has left.","""west""")
             RW_A_NUM(ActivateRadius,Activate radius,"Meters from the module. Residents spawn once a player of the trigger side is this close. Aircraft above the trigger height do not count.",2000)
             RW_A_NUM(DeactivateRadius,Deactivate radius,"Meters. Residents are deleted once no player of the trigger side is this close. At least 50 more than the activate radius.",2500)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from bringing the village alive.",30)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",30)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close wakes the village at any height and keeps it awake until 200 meters further out. 0 leaves aircraft out.")
 
             RW_HEADING(HeadingTalk,Talking)
             RW_A_BOOL(TalkEnabled,Talking,"Players can ask a resident about the area with an ACE interaction.",true)
@@ -4188,7 +4203,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
 
             RW_OBJ_DEFENDERS_LISTS("""O_hssn_nlf68_squadleader_ak_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1garand_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_rifleman_k98k_localforce""","""O_hssn_nlf68_squadleader_ak_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1garand_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_rifleman_k98k_localforce""",0,0)
@@ -4253,7 +4269,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
 
             RW_OBJ_DEFENDERS("""""")
@@ -4319,7 +4336,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
 
             RW_OBJ_DEFENDERS_LISTS("""O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_antitank_rpg2_sks O_hssn_pavn65_asstgunner_b40_type56 O_hssn_pavn65_squadleader_k50m O_hssn_pavn65_machinegunner_dp27 O_hssn_pavn65_asstgunner_dp27_sks O_hssn_pavn65_squadleader_sks O_hssn_pavn65_grenadier_sks O_hssn_pavn65_rifleman_sks O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_ammobearer O_hssn_pavn65_rifleman_type56""","""O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_antitank_rpg2_sks O_hssn_pavn65_asstgunner_b40_type56 O_hssn_pavn65_squadleader_k50m O_hssn_pavn65_machinegunner_dp27 O_hssn_pavn65_asstgunner_dp27_sks O_hssn_pavn65_squadleader_sks O_hssn_pavn65_grenadier_sks O_hssn_pavn65_rifleman_sks O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_ammobearer O_hssn_pavn65_rifleman_type56""",0,0)
@@ -4419,7 +4437,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
 
             RW_OBJ_DEFENDERS_LISTS("""O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_antitank_rpg2_sks O_hssn_pavn65_asstgunner_b40_type56 O_hssn_pavn65_squadleader_k50m O_hssn_pavn65_machinegunner_dp27 O_hssn_pavn65_asstgunner_dp27_sks O_hssn_pavn65_squadleader_sks O_hssn_pavn65_grenadier_sks O_hssn_pavn65_rifleman_sks O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_ammobearer O_hssn_pavn65_rifleman_type56""","""O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_antitank_rpg2_sks O_hssn_pavn65_asstgunner_b40_type56 O_hssn_pavn65_squadleader_k50m O_hssn_pavn65_machinegunner_dp27 O_hssn_pavn65_asstgunner_dp27_sks O_hssn_pavn65_squadleader_sks O_hssn_pavn65_grenadier_sks O_hssn_pavn65_rifleman_sks O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_ammobearer O_hssn_pavn65_rifleman_type56""",200,0)
@@ -4506,7 +4525,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count and the side credited for the rescue.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
 
             RW_OBJ_DEFENDERS_OUTER("""O_hssn_nlf68_scout_mat49_localforce O_hssn_nlf68_scout_mat49_localforce O_hssn_nlf68_squadleader_ak_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1garand_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_rifleman_k98k_localforce""",0,1)
@@ -4565,7 +4585,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
 
             RW_OBJ_DEFENDERS("""""")
@@ -4643,7 +4664,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"Each site spawns when this side enters its trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before timer sites spawn.",0)
 
             RW_OBJ_DEFENDERS_LISTS("""O_hssn_nlf68_scout_mat49_localforce O_hssn_nlf68_scout_mat49_localforce""","""O_hssn_nlf68_scout_mat49_localforce O_hssn_nlf68_scout_mat49_localforce""",0,0)
@@ -4719,7 +4741,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"Each site spawns when this side enters its trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players do not see it appear.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before timer sites spawn.",0)
 
             RW_OBJ_DEFENDERS("""""")
@@ -4792,7 +4815,8 @@ class RW_sb_Harness: ThingX {
             };
             RW_A_SIDE(TriggerSide,Trigger side,"The site spawns when this side enters the trigger. This side is also the enemy that the defenders detect and whose kills they count.","""west""")
             RW_A_NUM(TriggerRadius,Trigger radius,"Meters. Keep it beyond view of the site so players hear the gun before they see it.",800)
-            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Keeps aircraft from triggering the spawn.",20)
+            RW_A_NUM(TriggerHeight,Trigger height,"Meters. Players higher than this do not count as on the ground. Aircraft use the air trigger radius instead.",20)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close spawns it at any height. 0 leaves aircraft out.")
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer site spawns.",0)
 
             RW_OBJ_DEFENDERS_LISTS("""vn_o_men_nva_34 vn_o_men_nva_35""","""O_hssn_nlf68_squadleader_ak_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1garand_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_rifleman_k98k_localforce""",0,0)

@@ -40,6 +40,9 @@ private _debug = _settings get "debug";
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
 private _radius = _settings get "triggerRadius";
 private _height = _settings get "triggerHeight";
+// A flying aircraft within airRadius spawns the boats too, and one within 200 m more keeps them on the map (RW_fnc_airNear).
+private _air = _settings getOrDefault ["airRadius", 0];
+private _airKeep = if (_air > 0) then { _air + 200 } else { 0 };
 private _speed = (_settings get "boatSpeed") / 3.6;
 private _spacing = _settings get "boatSpacing";
 private _haltTime = _settings get "haltTime";
@@ -270,7 +273,7 @@ while { true } do {
 
             private _men = [_entity] call _fnc_men;
             private _things = _men + (_boats select { alive _x });
-            if (_things findIf { [_x, _radius + 200, _side] call RW_fnc_cacheNear } != -1) then { continue };
+            if (_things findIf { [_x, _radius + 200, _side, -1, _airKeep] call RW_fnc_cacheNear } != -1) then { continue };
             private _usable = _boats select {
                 alive _x && {canMove _x} && {surfaceIsWater getPosASL _x} && {alive driver _x} && {driver _x in _men}
                 && {!((driver _x) getVariable ["ACE_isUnconscious", false])}
@@ -311,7 +314,7 @@ while { true } do {
             private _head = ([_route, _entity get "progress"] call RW_fnc_lrAlong) select 0;
             private _tail = ([_route, (_entity get "progress") - (_count - 1) * _spacing] call RW_fnc_lrAlong) select 0;
             _entity set ["pos", _head];
-            if ([_head, _radius, _side, _height] call RW_fnc_cacheNear || {[_tail, _radius, _side, _height] call RW_fnc_cacheNear}) then {
+            if ([_head, _radius, _side, _height, _air] call RW_fnc_cacheNear || {[_tail, _radius, _side, _height, _air] call RW_fnc_cacheNear}) then {
                 private _group = [_boatRoute, _settings, _entity] call RW_fnc_brSpawn;
                 if (!isNull _group) then {
                     _entity set ["group", _group];

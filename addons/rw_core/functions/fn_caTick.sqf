@@ -32,14 +32,18 @@ private _positions = _players apply { getPosATL _x };
     private _watchers = _players select { (side group _x) isEqualTo _side && {((getPosATL _x) select 2) <= _height} };
     private _watchPositions = _watchers apply { getPosATL _x };
 
+    // A flying aircraft within airRadius wakes the village too, and one within 200 m more keeps it (RW_fnc_airNear).
+    private _air = _settings getOrDefault ["airRadius", 0];
+
     if (!(_village get "active")) then {
-        if (_watchPositions findIf { (_x distance2D _centre) <= (_settings get "activateRadius") } != -1) then {
+        if (_watchPositions findIf { (_x distance2D _centre) <= (_settings get "activateRadius") } != -1 || {[_centre, _air, _side] call RW_fnc_airNear}) then {
             _village set ["active", true];
             if (_settings get "debug") then { diag_log format ["RW Civilian Activity '%1': village active.", _village get "id"] };
             [_village] call RW_fnc_caReport;
         };
     } else {
-        private _keep = _watchPositions findIf { (_x distance2D _centre) <= (_settings get "deactivateRadius") } != -1;
+        private _keep = _watchPositions findIf { (_x distance2D _centre) <= (_settings get "deactivateRadius") } != -1
+            || {_air > 0 && {[_centre, _air + 200, _side] call RW_fnc_airNear}};
         if (!_keep) then {
             // A wanderer far from the village is still kept while a watcher is near him.
             _keep = ((_village get "residents") findIf {

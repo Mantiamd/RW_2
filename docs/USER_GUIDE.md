@@ -120,6 +120,14 @@ That's the basic pattern for every system: place the module, set its attributes,
   data, cost almost nothing while nobody is near, and appear wherever they have got to when the trigger side comes
   within the trigger radius. They go back to data 200 m further out and keep the men, loadouts, damage and cargo
   they had. Turn **Cached** off for the old behaviour, where the trigger or timer spawns them.
+- **Air trigger radius** (`airRadius`, default 4000 m). A player of the trigger side flying a helicopter or plane this
+  close, at any height, spawns the system just as a ground player inside the trigger radius would, so air crews find
+  something to recon. This applies to Camp, Static Defense (trigger mode only), the objective sites, Area Patrol, Foot
+  Patrol, Convoy, Boat Route, Logistics Route, Civilian Traffic, Civilian Trail Patrol, Civilian Activity and
+  Waterway Ambience. Cached groups, Logistics Route stages and Civilian Activity villages stay on the map while the
+  aircraft is within 200 m more. A helicopter set down on the ground counts only as ground. Near Ambush, Waterway
+  Ambush, Tracker, Reinforcements, Mounted QRF, Booby Trap Area and footprints stay ground only. Set it to 0 to keep
+  one module ground only. Camps, sites and guns stay once spawned, so long flights over the area spawn a lot of it.
 - **Active time.** Day, night or both.
 - **Intel drops.** Systems that spawn enemy AI can give some of them intel items. Players hand these in at an
   **Intel Turn-In**.
@@ -645,7 +653,8 @@ Only the first is used, and you'll get a warning. Delete the extra one.
 **Nothing spawns.**
 Most systems wait for the trigger side (default `west`) to come within the trigger radius. Check that the players are
 on that side and that the system's active time (day, night, both) matches. Place a Debug module to see the trigger
-radii on the map.
+radii on the map. Players flying above the trigger height count only through the air trigger radius, and only for
+the systems that have one.
 
 **The HVT, POW or Brightlight objective didn't appear.**
 These objectives are skipped when the mission has no Home Base. Add a Home Base module or a `homeBase` instruction.

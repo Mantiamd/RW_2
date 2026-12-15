@@ -24,6 +24,9 @@ private _stages = _route get "stages";
 private _debug = _settings get "debug";
 private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
 private _presence = _settings get "presenceRadius";
+// A flying aircraft within airRadius spawns a stage too, and one within 200 m more keeps it on the map (RW_fnc_airNear).
+private _air = _settings getOrDefault ["airRadius", 0];
+private _airKeep = if (_air > 0) then { _air + 200 } else { 0 };
 private _label = format ["Logistics Route '%1'", _id];
 
 private _nightSeen = false;
@@ -36,6 +39,12 @@ private _lastDraw = -1e10;
 private _fnc_near = {
     params ["_pos", "_radius"];
     allPlayers findIf { alive _x && {side group _x isEqualTo _side} && {(_x distance2D _pos) < _radius} } != -1
+};
+
+// Presence for spawning and keeping a stage: a player within the ground radius, or an aircraft within the air one.
+private _fnc_present = {
+    params ["_pos", "_radius", "_airRadius"];
+    [_pos, _radius] call _fnc_near || {[_pos, _airRadius, _side] call RW_fnc_airNear}
 };
 
 private _fnc_loadPos = {
@@ -291,9 +300,9 @@ while { true } do {
         if ((_x get "state") != "active") then { continue };
         private _pos = [_x] call _fnc_loadPos;
         if (_x get "live") then {
-            if !([_pos, _presence + 200] call _fnc_near) then { [_route, _x, false] call RW_fnc_lrDespawn };
+            if !([_pos, _presence + 200, _airKeep] call _fnc_present) then { [_route, _x, false] call RW_fnc_lrDespawn };
         } else {
-            if ([_pos, _presence] call _fnc_near) then { [_route, _x] call RW_fnc_lrSpawn };
+            if ([_pos, _presence, _air] call _fnc_present) then { [_route, _x] call RW_fnc_lrSpawn };
         };
         // The next carrier comes out to the handoff spot while the load is still on its way, so it is there when
         // the load arrives. It waits until the load before has moved on from the spot.
@@ -325,7 +334,7 @@ while { true } do {
     {
         if ((_x get "type") == "stash") then {
             private _pos = _x get "pos";
-            ["tick", _route, _x, [_pos, _presence] call _fnc_near, !([_pos, _presence + 200] call _fnc_near)] call RW_fnc_lrGuard;
+            ["tick", _route, _x, [_pos, _presence, _air] call _fnc_present, !([_pos, _presence + 200, _airKeep] call _fnc_present)] call RW_fnc_lrGuard;
         };
     } forEach _stages;
 

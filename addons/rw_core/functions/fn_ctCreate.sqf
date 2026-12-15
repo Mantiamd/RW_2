@@ -79,9 +79,12 @@ if ((_settings get "mode") == "route") then {
             _trigger = createTrigger ["EmptyDetector", _pos, false];
             // triggerHeight is height above the ground, checked in the condition (see RW_fnc_spawnScheduler).
             _trigger setVariable ["RW_triggerHeight", _settings get "triggerHeight"];
+            // A flying aircraft of the trigger side within airRadius also fires it (RW_fnc_airTrigger). Systems without the
+            // setting, such as the ambushes and trackers, leave it 0 and stay ground only.
+            _trigger setVariable ["RW_airRadius", _settings getOrDefault ["airRadius", 0]];
             _trigger setTriggerArea [_radius, _radius, 0, false, -1];
             _trigger setTriggerActivation [_activation, "PRESENT", true];
-            _trigger setTriggerStatements ["(thisList findIf { ((getPosATL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear}", "", ""];
+            _trigger setTriggerStatements ["(thisList findIf { ((getPosATL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear} || {[thisTrigger] call RW_fnc_airTrigger}", "", ""];
         } else {
             sleep (_settings get "spawnDelay");
         };

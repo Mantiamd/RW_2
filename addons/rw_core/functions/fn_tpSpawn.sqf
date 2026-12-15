@@ -114,6 +114,9 @@ if (!_cached && {_settings get "leaveAfterHours"} && {(_settings get "activeTime
         params ["_group", "_route", "_settings", "_id"];
         private _side = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
         private _radius = _settings get "triggerRadius";
+        // A flying aircraft within 200 m more than airRadius also holds the group, as for a cached one (RW_fnc_fpCache).
+        private _air = _settings getOrDefault ["airRadius", 0];
+        private _airKeep = if (_air > 0) then { _air + 200 } else { 0 };
         private _day = (_settings get "activeTime") == "day";
         private _fnc_men = { (units _group) select { alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} } };
         waitUntil { sleep 10; (call _fnc_men) isEqualTo [] || {(sunOrMoon >= 0.5) isNotEqualTo _day} };
@@ -123,7 +126,7 @@ if (!_cached && {_settings get "leaveAfterHours"} && {(_settings get "activeTime
             sleep 5;
             private _men = call _fnc_men;
             _men isEqualTo []
-            || {_men findIf { [_x, _radius + 200, _side] call RW_fnc_cacheNear } == -1}
+            || {_men findIf { [_x, _radius + 200, _side, -1, _airKeep] call RW_fnc_cacheNear } == -1}
             || {((leader _group) distance2D _end) < 15 && {_men findIf { [_x, 300, _side] call RW_fnc_cacheNear } == -1}}
         };
         private _men = call _fnc_men;
