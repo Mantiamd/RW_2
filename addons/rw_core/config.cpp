@@ -137,7 +137,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.28";
+        rwVersion = "0.9.29";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -460,6 +460,9 @@ class CfgFunctions {
             class phPhoto {};
             class phFilm {};
             class phRecord {};
+            class phRecon {};
+            class phReconEnable {};
+            class phAddToRoll {};
             class phFilmIds {};
             class phTurnIn {};
             class phReport {};
@@ -3128,13 +3131,13 @@ class RW_sb_Harness: ThingX {
         class Attributes: AttributesBase {
             RW_HEADING(HeadingGeneral,General)
             RW_A_STR(IntelTurnInId,ID,"Names this turn-in point in the export results. Leave empty to use the 8-digit grid of the module.","""""")
-            RW_A_BOOL(Debug,Debug,"Log the setup and each turn-in to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+            RW_A_BOOL(Debug,Debug,"Log the setup and each turn-in and recon photo to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
             RW_A_STR(ObjectClass,Object classname,"Object spawned at the module facing the module direction when no objects are synced to it. Players turn in intel at this object.","""Land_CampingTable_F""")
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "A place to turn in intel. Sync objects such as a table or an officer to this module; with none synced it spawns the object classname here. Players use the ACE interaction Turn in intel on it to hand over every intel item and magazine they carry. Intel is any class listed in the Intel items of a module that spawns enemy AI. Reports in the export each turn-in with the player and group and the items. Turn-in points can also be created from rw_import.txt with intelTurnIn instructions.";
+            description = "A place to turn in intel. Sync objects such as a table or an officer to this module; with none synced it spawns the object classname here. Players use the ACE interaction Turn in intel on it to hand over every intel item and magazine they carry. Intel is any class listed in the Intel items of a module that spawns enemy AI. Reports in the export each turn-in with the player and group and the items. While any turn-in point exists, photos taken with the SOG Prairie Fire camera of enemy troops, vehicles, static weapons, bodies and wrecks go on the photographer's film roll; handing the roll in here reports them as recon photos. Turn-in points can also be created from rw_import.txt with intelTurnIn instructions.";
         };
     };
 #undef RW_MODULE
@@ -4320,7 +4323,7 @@ class RW_sb_Harness: ThingX {
 
             RW_HEADING(HeadingPhoto,Photo)
             RW_A_NUM(MaxDistance,Photo distance,"Meters. The photo counts when taken with the SOG camera from this close or closer with part of the target in frame and in clear view.",150)
-            RW_A_STR(FilmClass,Film classname,"Magazine given for the photo. Players hand it in at an Intel Turn-In to complete the objective. Film dropped on the ground no longer counts.","""rw_inv_film_roll""")
+            RW_A_STR(FilmClass,Film classname,"Magazine given when the photo starts a new roll. A player already carrying a film roll gets the photo on that roll. Players hand it in at an Intel Turn-In to complete the objective. Film dropped on the ground no longer counts.","""rw_inv_film_roll""")
 
             RW_HEADING(HeadingSpawn,Spawning)
             class SpawnMode: Combo {
@@ -4348,7 +4351,7 @@ class RW_sb_Harness: ThingX {
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "Objective. Spawns a site at this module with a target object players must photograph with the SOG Prairie Fire camera, guarded by sentries and patrols. Players nearing it may smell it first. The first good photo gives that player a film roll; handing the roll in at an Intel Turn-In completes the objective, whoever carries it there. Reports in the export who took the photo and when, who turned it in and when, and the defenders' detections, losses and kills. A site completed in an earlier cycle spawns without defenders. Objectives can also be created from rw_import.txt with photograph instructions.";
+            description = "Objective. Spawns a site at this module with a target object players must photograph with the SOG Prairie Fire camera, guarded by sentries and patrols. Players nearing it may smell it first. The first good photo goes on that player's film roll, a new roll when the player carries none; handing the roll in at an Intel Turn-In completes the objective, whoever carries it there. Reports in the export who took the photo and when, who turned it in and when, and the defenders' detections, losses and kills. A site completed in an earlier cycle spawns without defenders. Objectives can also be created from rw_import.txt with photograph instructions.";
         };
     };
 #undef RW_MODULE

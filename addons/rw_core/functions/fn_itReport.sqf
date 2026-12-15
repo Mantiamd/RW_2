@@ -1,7 +1,8 @@
 /*
     Records an Intel Turn-In's current outcome for the export. Called whenever it changes. "turnIns" lists each
     turn-in in order: the player's name, UID and group callsign, the [classname, count] pairs turned in, the IDs of
-    the Photograph objectives whose film was handed in, the Soil Sample objective ID of each full can handed in, and
+    the Photograph objectives whose film was handed in, the recon photos on the film rolls handed in (see
+    RW_fnc_phAddToRoll), the Soil Sample objective ID of each full can handed in, and
     when.
 */
 params [["_point", createHashMap, [createHashMap]]];

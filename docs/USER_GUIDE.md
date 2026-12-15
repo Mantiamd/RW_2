@@ -408,7 +408,9 @@ Most of RW_2 shows up for players as ACE interactions:
 - **Ask** villagers about the area (Civilian Activity), **question** captured couriers (Logistics Route) and **buy
   tips** from a Kit Carson informant.
 - **Collect soil** with an empty tin can (Soil Sample), **climb** a telephone pole to tap a line (Wiretap), **take
-  photos** with the SOG camera (Photograph).
+  photos** with the SOG camera (Photograph). While the mission has an Intel Turn-In, photos of enemy troops,
+  vehicles, bodies and wrecks also go on the photographer's film roll as recon photos, reported when the roll is
+  turned in.
 - **Plant** death cards (Psychological Warfare) and Eldest Son rounds on enemy dead.
 - **Request AI gunners** for a boat (AI Crew) and **lower a STABO rope** from a helicopter.
 - **Open the arsenal**, **teleport to the leader** (JIP) and **enter spectator** at the base.

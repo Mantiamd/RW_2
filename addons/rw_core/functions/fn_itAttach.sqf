@@ -30,4 +30,7 @@ private _point = createHashMapFromArray [
     [typeOf _x] remoteExec ["RW_fnc_itAction", 0, format ["RW_intelTurnIn_%1", toLower typeOf _x]];
 } forEach _objects;
 
+// Recon photos only count once handed in, so the camera records them wherever there is a turn-in point.
+[_debug] call RW_fnc_phReconEnable;
+
 [_point] call RW_fnc_itReport;

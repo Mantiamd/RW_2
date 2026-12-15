@@ -190,7 +190,9 @@ private _fnc_findRecord = {
     params ["_id"];
     private _lists = [];
     { _lists append (missionNamespace getVariable [_x, []]) } forEach ["RW_ds_sites", "RW_dc_sites", "RW_bl_objectives", "RW_sr71_objectives"];
-    { private _map = missionNamespace getVariable [_x, createHashMap]; _lists append ((keys _map) apply { _map get _x }) } forEach ["RW_soilSample_objectives", "RW_photograph_films"];
+    { private _map = missionNamespace getVariable [_x, createHashMap]; _lists append ((keys _map) apply { _map get _x }) } forEach ["RW_soilSample_objectives"];
+    // A Photograph objective whose film is on a tracked roll (RW_2 0.9.27 rolls hold several objectives).
+    { _lists append (_x getOrDefault ["objectives", []]) } forEach values (missionNamespace getVariable ["RW_photograph_rolls", createHashMap]);
     private _i = _lists findIf { _x isEqualType createHashMap && {(_x getOrDefault ["id", ""]) isEqualTo _id} };
     if (_i > -1) exitWith { _lists select _i };
     private _found = 0;

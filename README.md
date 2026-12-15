@@ -117,7 +117,7 @@ hints for players who get close, and (HVT and POW) decoy sites.
 | --- | --- |
 | **Destroy** | Destroy a target object at a guarded site. |
 | **Destroy Comms** | Destroy a radio tower or radio. This also silences nearby Reinforcements zones. |
-| **Photograph** | Photograph a target with the SOG camera and turn the film in. |
+| **Photograph** | Photograph a target with the SOG camera and turn the film in. Photos of enemy troops, vehicles and dead also count as recon photos. |
 | **Soil Sample** | Collect soil in tin cans inside an area and turn the cans in. |
 | **SR71 Blackbox Recovery** | Find the MADAR blackbox near a crashed SR-71 and turn it in. |
 | **Brightlight** | Rescue a downed pilot (F-100, F-4, A-1, UH-1, UH-1B or C-1A) who crawls away from enemy search parties. |
