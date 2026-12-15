@@ -5,13 +5,13 @@
     leg cut across a base, or a wanderer, and sends them back out once the fight lets them go.
 
     How a unit is sent out:
-    - Its group follows waypoints: the current waypoint, when inside a base, is moved to 50 m past the edge, and
+    - Its group is on foot and follows waypoints: the current waypoint, when inside a base, is moved to 50 m past the edge, and
       MOVE waypoints named "RW_hb_detour" are put in before it, round the edge (every 30 degrees, from the leader's
       side to the waypoint's side), so the group walks out and round instead of bouncing at the edge between its
       waypoint and this watchdog. A group already on a detour is left to it. Its other members are told to follow the
-      leader again. Once the group is past them (or after 3 minutes on them), the detour waypoints are deleted, so a CYCLE patrol (Area Patrol,
+      leader again. Once the group is past them (or after 3 minutes without reaching the next one), the detour waypoints are deleted, so a CYCLE patrol (Area Patrol,
       objective garrison) does not keep them in its loop.
-    - Otherwise (no waypoints left, or Civilian Traffic, Convoy, Foot Patrol and Civilian Trail Patrol, which track
+    - Otherwise (no waypoints left, a leader in a vehicle or boat, or Civilian Traffic, Convoy, Foot Patrol and Civilian Trail Patrol, which track
       their route by waypoint index and whose routes already avoid bases): the unit is ordered straight out to 50 m past the edge (RW_fnc_hbEdge), at most
       every 30 seconds per unit.
 
@@ -38,8 +38,13 @@ private _detoured = missionNamespace getVariable ["RW_hb_detoured", []];
     if (isNull _group) then { continue };
     private _current = currentWaypoint _group;
     private _count = count waypoints _group;
-    // Still on it, unless it has been on it for 3 minutes (stuck, or held by a fight): then it is cleared too, and
-    // a group still inside gets a fresh detour from where it is now.
+    // Still on it, unless it has not reached its next detour waypoint for 3 minutes (stuck, or held by a fight): then
+    // it is cleared too, and a group still inside gets a fresh detour from where it is now. The clock restarts at
+    // each detour waypoint reached, so the long way round a big base is not cut short.
+    if (_current != (_group getVariable ["RW_hb_detourWp", -1])) then {
+        _group setVariable ["RW_hb_detourWp", _current];
+        _group setVariable ["RW_hb_detourAt", time];
+    };
     if (_current < _count && {(waypointName [_group, _current]) isEqualTo "RW_hb_detour"}
         && {time - (_group getVariable ["RW_hb_detourAt", time]) < 180}) then { continue };
     private _before = 0;
@@ -59,8 +64,10 @@ RW_hb_detoured = _detoured;
 private _fnc_detour = {
     params ["_group", "_centre", "_radius"];
     private _index = currentWaypoint _group;
-    // Waypoint 0 is the group's starting point, not an order.
+    // Waypoint 0 is the group's starting point, not an order. Only groups on foot and local to the server: the points
+    // are off-road on dry land, which suits neither a boat nor a truck, and waypoint orders need the group's owner.
     if (_index < 1 || {_index >= count waypoints _group}) exitWith { "" };
+    if (!local _group || {!isNull objectParent leader _group}) exitWith { "" };
     if ((waypointName [_group, _index]) isEqualTo "RW_hb_detour") exitWith { "on" };
 
     private _target = waypointPosition [_group, _index];
@@ -95,6 +102,7 @@ private _fnc_detour = {
     diag_log format ["RW Home Base: group %1 goes round on %2 detour waypoint(s) to its waypoint at grid %3.",
         groupId _group, count _points, [_target] call RW_fnc_posToGrid];
     _group setVariable ["RW_hb_detourAt", time];
+    _group setVariable ["RW_hb_detourWp", _index];
     RW_hb_detoured pushBackUnique _group;
     "new"
 };

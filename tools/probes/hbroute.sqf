@@ -11,8 +11,8 @@
        Within 200 s every PB_Walker man should be outside the base (RW_fnc_hbWatch orders them out); the
        Reinforcements group is exempt and should still be inside.
     3. Detour: a third Area Patrol group (PB_Router) 130 m west of the base with a waypoint 250 m east of it. When it
-       walks in, the watchdog puts "RW_hb_detour" waypoints round the edge; it should reach its waypoint within
-       7 minutes, and the detour waypoints should be gone 25 s later.
+       walks in, the watchdog puts "RW_hb_detour" waypoints round the edge (checked), it should reach its waypoint
+       within 10 minutes, and the detour waypoints should be gone 25 s later.
     Logs "RWT PROBE ..." lines with PASS or FAIL, then a summary and "done".
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
@@ -82,7 +82,7 @@ waitUntil { sleep 5; (_walker call _fnc_inside) == 0 || {time - _t > 200} };
 
 // A group whose waypoint lies across the base: once a man walks in, the watchdog puts detour waypoints round the
 // edge in front of its waypoint. It should reach the waypoint on the far side, and the detour waypoints should be
-// deleted once it is past them. Logged every 20 s; up to 7 minutes (the way round is about 500 m at a walk).
+// deleted once it is past them. Logged every 20 s; up to 10 minutes (the way round is about 650 m at a walk).
 private _router = ["PB_Router", "Area Patrol"] call _fnc_group;
 { _x setPosATL (_watch getPos [130 + random 10, 270]) } forEach units _router;
 private _goal = _watch getPos [250, 90];
@@ -92,7 +92,7 @@ private _fnc_detours = { { (waypointName _x) isEqualTo "RW_hb_detour" } count wa
 private _maxDetours = 0;
 private _maxInside = 0;
 _t = time;
-while { time - _t < 420 && {((leader _router) distance2D _goal) > 30} } do {
+while { time - _t < 600 && {((leader _router) distance2D _goal) > 30} } do {
     sleep 20;
     _maxDetours = _maxDetours max (_router call _fnc_detours);
     _maxInside = _maxInside max (_router call _fnc_inside);
@@ -102,7 +102,7 @@ while { time - _t < 420 && {((leader _router) distance2D _goal) > 30} } do {
 };
 [((leader _router) distance2D _goal) <= 30, format ["the Area Patrol group with a waypoint across the base reached it (%1 m away after %2 s; at most %3 of 3 inside at a check)",
     round ((leader _router) distance2D _goal), round (time - _t), _maxInside]] call _fnc_check;
-format ["information: PB_Router had at most %1 detour waypoint(s); 0 means it never walked in", _maxDetours] call _log;
+[_maxDetours > 0, format ["the watchdog gave PB_Router detour waypoints (at most %1 seen)", _maxDetours]] call _fnc_check;
 sleep 25;
 [(_router call _fnc_detours) == 0, format ["the detour waypoints were deleted once the group was past them (%1 left)", _router call _fnc_detours]] call _fnc_check;
 
