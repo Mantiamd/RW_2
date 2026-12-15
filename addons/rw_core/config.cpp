@@ -3063,10 +3063,10 @@ class RW_sb_Harness: ThingX {
             RW_HEADING(HeadingSchedule,Schedule)
             RW_A_NUM(LoadInterval,Load interval,"Seconds between loads leaving the entry. Loads leave only at night. Minimum 60.",1200)
             RW_A_NUM(PresenceRadius,Presence radius,"Meters. A stage spawns its men and vehicles while a player of the trigger side is this close to its load and goes back to data 200 meters further out.",1000)
+            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close to a load spawns its stage at any height and holds it until 200 meters further out. 0 leaves aircraft out.")
             RW_A_NUM(DeleteSafeDistance,Delete distance,"Meters. A carrier that is done with its load is deleted only once no player of the trigger side is this close.",500)
             RW_A_NUM(StashTime,Stash time,"Seconds a load stays at each stash once its packs have been handed over.",20)
             RW_A_NUM(WaitTime,Drop wait time,"Seconds the truck waits at a drop when the drop stage gives no waitTime.",120)
-            RW_A_AIR("Meters. A player of the trigger side in a flying helicopter or plane this close to a load spawns its stage at any height and holds it until 200 meters further out. 0 leaves aircraft out.")
             RW_A_NUM(DropRadius,Drop radius,"Meters. Each handoff adds a delivery to the Destroy or Camp nearest the drop point within this distance.",100)
 
             RW_HEADING(HeadingBoats,Boats and trucks)
