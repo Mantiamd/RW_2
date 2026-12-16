@@ -11,8 +11,11 @@
       waypoint and this watchdog. A group already on a detour is left to it. Its other members are told to follow the
       leader again. Once the group is past them (or after 3 minutes without reaching the next one), the detour waypoints are deleted, so a CYCLE patrol (Area Patrol,
       objective garrison) does not keep them in its loop.
-    - Otherwise (no waypoints left, a leader in a vehicle or boat, or Civilian Traffic, Convoy, Foot Patrol and Civilian Trail Patrol, which track
-      their route by waypoint index and whose routes already avoid bases): the unit is ordered straight out to 50 m past the edge (RW_fnc_hbEdge), at most
+    - Its group is on foot with no waypoint left: the whole group is moved on one waypoint named "RW_hb_out" to 50 m
+      past the edge beyond the man found inside, and holds there; at most every 30 seconds per group.
+    - Anyone else (a vehicle or boat leader, a group not local to the server, and Civilian Traffic, Convoy, Foot
+      Patrol and Civilian Trail Patrol, which track their route by waypoint index and whose routes already avoid
+      bases): the unit is ordered straight out to 50 m past the edge (RW_fnc_hbEdge), at most
       every 30 seconds per unit.
 
     Left alone: players; Mounted QRF, Reinforcements and AI Crew, which may follow players in; anyone handcuffed or
@@ -69,6 +72,7 @@ private _fnc_detour = {
     if (_index < 1 || {_index >= count waypoints _group}) exitWith { "" };
     if (!local _group || {!isNull objectParent leader _group}) exitWith { "" };
     if ((waypointName [_group, _index]) isEqualTo "RW_hb_detour") exitWith { "on" };
+    if ((waypointName [_group, _index]) isEqualTo "RW_hb_out") exitWith { "" };
 
     private _target = waypointPosition [_group, _index];
     if !([_target] call RW_fnc_hbOutside) then {
@@ -129,10 +133,34 @@ private _fnc_detour = {
             if (_route isEqualTo "new") then { _sent pushBackUnique _from };
             continue;
         };
-        if (time - (_unit getVariable ["RW_hb_sentAt", -1e9]) < 30) then { continue };
-
-        _unit setVariable ["RW_hb_sentAt", time];
-        _unit doMove ([getPosATL _unit, 50] call RW_fnc_hbEdge);
+        // A group on foot with no waypoint left to follow is moved out as a whole, on one waypoint named "RW_hb_out"
+        // 50 m past the edge beyond this man, and holds there: ordering each man out on his own let them drift back
+        // in to the group (probe_hbroute_ded3, PB_Walker sent out every 30 to 90 s for 10 minutes). The same waypoint
+        // is moved again if needed, so they do not pile up. Everyone else is ordered out man by man: groups that
+        // still have waypoints (a boat or truck route), groups not local here, and the index-tracking systems, which
+        // must not get a waypoint.
+        private _index = currentWaypoint _group;
+        private _onOut = _index >= 1 && {_index < count waypoints _group} && {(waypointName [_group, _index]) isEqualTo "RW_hb_out"};
+        private _noWaypoint = _onOut || {_index < 1} || {_index >= count waypoints _group};
+        if (_noWaypoint && {local _group} && {isNull objectParent leader _group} && {!((_ids getOrDefault [_from, ""]) in _byIndex)}) then {
+            _routed pushBack _group;
+            if (time - (_group getVariable ["RW_hb_sentAt", -1e9]) < 30) then { continue };
+            _group setVariable ["RW_hb_sentAt", time];
+            private _spot = [getPosATL _unit, 50] call RW_fnc_hbEdge;
+            if (_onOut) then {
+                [_group, _index] setWaypointPosition [_spot, 0];
+            } else {
+                private _wp = _group addWaypoint [_spot, 0];
+                _wp setWaypointName "RW_hb_out";
+                _wp setWaypointType "MOVE";
+                _group setCurrentWaypoint _wp;
+            };
+            { if (_x != leader _group) then { _x doFollow leader _group } } forEach units _group;
+        } else {
+            if (time - (_unit getVariable ["RW_hb_sentAt", -1e9]) < 30) then { continue };
+            _unit setVariable ["RW_hb_sentAt", time];
+            _unit doMove ([getPosATL _unit, 50] call RW_fnc_hbEdge);
+        };
         _sent pushBackUnique _from;
     } forEach (_centre nearEntities [["CAManBase", "LandVehicle", "Ship"], _radius]);
     if (_sent isNotEqualTo []) then {
