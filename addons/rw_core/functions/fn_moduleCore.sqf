@@ -21,6 +21,9 @@ RW_core_campaignId = _campaignId;
 RW_core_active = true;
 publicVariable "RW_core_active";
 
+// Recon photos are on in every campaign mission, whether or not it has a place to turn film in.
+[false] call RW_fnc_phReconEnable;
+
 [_campaignId] call RW_fnc_importLoad;
 
 // Set even when the import fails, so modules waiting on settings don't hang.

@@ -2,7 +2,7 @@
     Hooks the SOG Prairie Fire camera (vn_camera_01) on each player machine, including players who join later.
     With a _class, photos also look for Photograph targets of that class up to _maxDistance meters away (sent by
     RW_fnc_phCreate). With _recon, a hashmap of recon photo settings, photos also record enemy troops, vehicles and
-    dead in frame (sent by RW_fnc_itAttach, because recon film only counts at an Intel Turn-In).
+    dead in frame (sent by RW_fnc_phReconEnable).
 */
 params [["_class", "", [""]], ["_maxDistance", 0, [0]], ["_recon", createHashMap, [createHashMap]]];
 

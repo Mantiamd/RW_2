@@ -1,7 +1,9 @@
 /*
     Turns recon photos on: the SOG camera then records enemy troops, vehicles, static weapons, bodies and wrecks
-    in frame on a film roll, which the Intel Turn-In reports. Called by RW_fnc_itAttach for every turn-in point;
-    the first call does the setup, and any call with _debug logs each recon photo to the server RPT.
+    in frame on a film roll, which the Intel Turn-In reports. Called by the RW Core module, every Photograph objective
+    and every turn-in point (RW_fnc_itAttach), so recon is on in any mission using them, with or without a turn-in;
+    the first call does the setup, and any call with _debug logs each recon photo and each missed Photograph photo
+    to the server RPT.
     Server only.
 
     The values are fixed rather than module settings, because they describe the camera rather than any one place:
@@ -14,7 +16,11 @@ params [["_debug", false, [false]]];
 
 if (!isServer) exitWith {};
 
-if (_debug) then { RW_photograph_reconDebug = true };
+if (_debug) then {
+    RW_photograph_reconDebug = true;
+    // Public, so each photographer's machine reports photos that miss every Photograph target (RW_fnc_phMiss).
+    missionNamespace setVariable ["RW_photograph_debug", true, true];
+};
 
 if (!isNil "RW_photograph_reconRange") exitWith {};
 

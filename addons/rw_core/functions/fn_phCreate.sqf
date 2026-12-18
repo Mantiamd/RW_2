@@ -42,6 +42,8 @@ private _objective = createHashMapFromArray [
     ["report", RW_fnc_phReport]
 ];
 if (_settings get "debug") then { _objective set ["debugDraw", [_pos, _settings]] };
+// Recon photos come with the camera; with Debug, photos that miss this target are logged too (RW_fnc_phMiss).
+[_settings get "debug"] call RW_fnc_phReconEnable;
 [_objective] call RW_fnc_phReport;
 
 if (!_photographed) then {

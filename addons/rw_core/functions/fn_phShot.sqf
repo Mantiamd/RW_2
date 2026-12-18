@@ -112,6 +112,57 @@ if (!isNil "RW_photograph_recon") then {
     } forEach _found;
 };
 
+// Debug: a photo that misses every Photograph target tells the server what the camera saw, so a miss in play can be
+// told apart: the view somewhere else, the target too far, out of frame or behind cover, or not marked at all.
+if (isNull _target && {missionNamespace getVariable ["RW_photograph_debug", false]}) then {
+    private _camera = AGLToASL positionCameraToWorld [0, 0, 0];
+    private _cameraAhead = (AGLToASL positionCameraToWorld [0, 0, 1]) vectorDiff _camera;
+    private _viewDir = getCameraViewDirection _unit;
+    private _fnc_bearing = { round ((((_this select 0) atan2 (_this select 1)) + 360) % 360) };
+
+    // Every object of a registered class nearby, marked or not, nearest first, up to 5.
+    private _range = 0;
+    { _range = _range max _y } forEach RW_photograph_classes;
+    private _nearby = if (count RW_photograph_classes > 0) then {
+        nearestObjects [_unit, keys RW_photograph_classes, _range + 300]
+    } else { [] };
+    private _targets = [];
+    {
+        if (count _targets >= 5) then { break };
+        private _object = _x;
+        private _points = _object call _fnc_boxPoints;
+        private _inFrame = { _x call _fnc_inFrame } count _points;
+        private _bestView = 0;
+        { _bestView = _bestView max ([_unit, "VIEW", _object] checkVisibility [_eye, _x]) } forEach _points;
+        private _screen = worldToScreen ASLToAGL (_points select 0);
+        _targets pushBack [
+            typeOf _object,
+            round (_unit distance _object),
+            _object getVariable ["RW_photograph", -1],
+            ((getPosASL _object) vectorDiff _eye) call _fnc_bearing,
+            format ["%1/%2", _inFrame, count _points],
+            (round (_bestView * 100)) / 100,
+            _screen apply { (round (_x * 100)) / 100 }
+        ];
+    } forEach _nearby;
+
+    private _miss = [
+        name _unit,
+        mapGridPosition _unit,
+        (round ((_camera distance _eye) * 10)) / 10,
+        _viewDir call _fnc_bearing,
+        _cameraAhead call _fnc_bearing,
+        cameraView,
+        currentWeapon _unit,
+        (round ((deg getObjectFOV _unit) * 10)) / 10,
+        cameraOn == vehicle _unit,
+        _rejected,
+        _targets
+    ];
+    diag_log format ["RW Photograph miss (client): %1", _miss];
+    _miss remoteExec ["RW_fnc_phMiss", 2];
+};
+
 // Candidates left out still go to the server, which logs them in debug for tuning, and answers the player.
 if (isNull _target && {_subjects isEqualTo []} && {(_rejected select 0) + (_rejected select 1) + (_rejected select 2) == 0}) exitWith {
     hint (["There is no objective in this photo.", "Nothing of note in this photo."] select (!isNil "RW_photograph_recon"));
