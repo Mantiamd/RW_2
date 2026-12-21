@@ -2,7 +2,8 @@
     Probe for tools\test-run.ps1 -Mode probe -Dedicated: Home Base pauses ACE Field Rations inside its exclusion
     cylinder (disableRations, on by default; RW_fnc_hbRations on the client). Replaces the old Disable ACE Rations
     module.
-    1. Registers two bases through the real homeBase handler, 800-1100 m from the player (clear of RW_Test's hub
+    1. Registers two bases through the real homeBase handler on dry spots picked by hand, 800-1100 m from the player
+       and 400-500 m apart, clear of every base already there (RW_Test's hub
        base, 500 m): PB_Rations (exclusion 100 m, disableRations left at its default) and PB_Eat (exclusion 100 m,
        disableRations false). Checks the export rows carry disableRations true and false.
     2. On the client: checks it received exactly PB_Rations in RW_hb_rationAreas (plus the hub base, which also uses
@@ -25,11 +26,21 @@ private _home = getPosATL player;
 if (!isMultiplayer || _clientId < 3) exitWith { "FAIL: needs -Dedicated with a joined client" call _log; "done" call _log };
 private _handlers = missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap];
 
-// 1. Two bases on dry ground, 400 m apart, away from the hub.
-private _a = [getPosATL player, 800, 1100, 10, 0, 0.3, 0] call BIS_fnc_findSafePos;
-private _b = [_a, 400, 500, 10, 0, 0.3, 0] call BIS_fnc_findSafePos;
-_a set [2, 0];
-_b set [2, 0];
+// 1. Two bases on dry ground, 400 m apart, away from the hub. Picked by hand: BIS_fnc_findSafePos gives up in the
+// jungle and returns the map centre for both, which put the two bases on one spot (probe_hbrations_ded1).
+private _fnc_spot = {
+    params ["_centre", "_min", "_max"];
+    private _spot = [];
+    for "_i" from 1 to 200 do {
+        private _p = _centre getPos [_min + random (_max - _min), random 360];
+        _p set [2, 0];
+        if (!surfaceIsWater _p && {(RW_hb_areas findIf { (_p distance2D (_x select 1)) < ((_x select 3) + 150) }) < 0}) exitWith { _spot = _p };
+    };
+    _spot
+};
+private _a = [getPosATL player, 800, 1100] call _fnc_spot;
+private _b = if (_a isEqualTo []) then { [] } else { [_a, 400, 500] call _fnc_spot };
+if (_a isEqualTo [] || {_b isEqualTo []}) exitWith { "FAIL: found no dry spot for the test bases" call _log; "done" call _log };
 [createHashMapFromArray [["type", "homeBase"], ["id", "PB_Rations"], ["grid", [_a] call RW_fnc_posToGrid], ["exclusionRadius", 100], ["debug", true]]] call (_handlers get "homeBase");
 [createHashMapFromArray [["type", "homeBase"], ["id", "PB_Eat"], ["grid", [_b] call RW_fnc_posToGrid], ["exclusionRadius", 100], ["disableRations", false], ["debug", true]]] call (_handlers get "homeBase");
 private _fnc_base = { ((RW_hb_areas select { (_x select 0) isEqualTo _this }) apply { _x select 1 }) param [0, []] };
@@ -40,6 +51,7 @@ private _out = _a getPos [250, (_b getDir _a)];
 _out set [2, 0];
 format ["PB_Rations at %1, PB_Eat at %2 (%3 m apart), outside spot %4", [_a] call RW_fnc_posToGrid, [_b] call RW_fnc_posToGrid,
     round (_a distance2D _b), [_out] call RW_fnc_posToGrid] call _log;
+if ((_a distance2D _b) < 300) exitWith { "FAIL: the two test bases are under 300 m apart, so the checks would mix them up" call _log; "done" call _log };
 private _fnc_row = { ((missionNamespace getVariable ["RW_core_results", createHashMap]) getOrDefault [_this, []]) };
 private _fnc_flag = { private _r = _this call _fnc_row; private _i = _r findIf { (_x select 0) isEqualTo "disableRations" }; if (_i < 0) then { "missing" } else { (_r select _i) select 1 } };
 ["PB_Rations" call _fnc_flag isEqualTo true, format ["PB_Rations export row has disableRations true (%1)", "PB_Rations" call _fnc_flag]] call _fnc_check;
