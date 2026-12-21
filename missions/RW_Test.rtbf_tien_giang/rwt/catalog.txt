@@ -21,7 +21,7 @@
         ],
         [
           "checks",
-          ["Debug markers show the turn-in cylinder (50 m) and the 500 m exclusion area at the hub.", "A handcuffed HVT or POW brought inside the cylinder counts as extracted.", "Death cards and Eldest Son rounds are refused inside the exclusion area."]
+          ["Debug markers show the turn-in cylinder (50 m) and the 500 m exclusion area at the hub.", "A handcuffed HVT or POW brought inside the cylinder counts as extracted.", "Death cards and Eldest Son rounds are refused inside the exclusion area.", "Hunger and thirst do not drain inside the 500 m exclusion area, and drain again after leaving it."]
         ],
         [
           "instruction",
@@ -154,32 +154,6 @@
             ["height", 25],
             ["graceEnabled", true],
             ["graceTime", 120],
-            ["debug", true]
-          ]
-        ]
-      ],
-      [
-        ["key", "HUB_DR_Base"],
-        ["title", "Disable ACE Rations"],
-        ["auto", true],
-        ["movable", false],
-        [
-          "props",
-          []
-        ],
-        [
-          "checks",
-          ["Hunger and thirst do not drain while inside the 200 x 200 m area.", "They drain normally again after leaving it."]
-        ],
-        [
-          "instruction",
-          [
-            ["type", "disableRations"],
-            ["id", "HUB_DR_Base"],
-            ["grid", "05210606"],
-            ["width", 200],
-            ["length", 200],
-            ["height", 25],
             ["debug", true]
           ]
         ]

@@ -13,6 +13,7 @@ private _spec = [
     ["turnInRadius", "TurnInRadius", 50],
     ["exclusionRadius", "ExclusionRadius", 500],
     ["height", "Height", 50],
+    ["disableRations", "DisableRations", true],
     ["referenceObject", "ReferenceObject", ""]
 ];
 

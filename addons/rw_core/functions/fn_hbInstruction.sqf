@@ -1,6 +1,7 @@
 /*
     Import instruction handler for type "homeBase". Requires "id" and an 8-digit "grid". Every other setting is
     optional and falls back to its default. referenceObject names the Eden object used as the intel turn-in.
+    disableRations (default true) pauses ACE hunger and thirst inside the exclusion cylinder.
 */
 params [["_instruction", createHashMap, [createHashMap]]];
 

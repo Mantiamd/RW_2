@@ -24,7 +24,7 @@ Everything is in the ACE self-interaction menu under **RW Test**:
 
 The map diary has the same checklist under **RW Test**.
 
-The hub facilities (Home Base, Intel Turn-In, Area Arsenal, ACE Spectator, JIP, Disable ACE Rations, and STABO) start
+The hub facilities (Home Base, Intel Turn-In, Area Arsenal, ACE Spectator, JIP, and STABO) start
 on their own. AI Crew is for boats, so it is spawned on demand on the river instead.
 
 `mission.sqm` places Campaign Core (with the header-only `rw_import.txt`, so `#rwexport` works), the twelve

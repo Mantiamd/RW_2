@@ -58,15 +58,6 @@
       ["debug", true]
     ],
     [
-      ["type", "disableRations"],
-      ["id", "HUB_DR_Base"],
-      ["grid", "05210606"],
-      ["width", 200],
-      ["length", 200],
-      ["height", 25],
-      ["debug", true]
-    ],
-    [
       ["type", "aiCrew"],
       ["id", "HUB_AC_Slicks"],
       ["grid", "05210606"],

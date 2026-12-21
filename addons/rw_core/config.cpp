@@ -137,8 +137,8 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.30";
-        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_DisableRations", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
+        rwVersion = "0.9.31";
+        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
         requiredAddons[] = {"A3_Modules_F", "cba_main", "ace_main", "ace_captives", "ace_common", "ace_interact_menu", "ace_arsenal", "ace_spectator", "ace_field_rations", "ace_fastroping", "ace_medical", "ace_explosives", "loadorder_f_vietnam", "uns_main", "hssn_qtvn_nlf65", "hssn_qtvn_nlf68", "hssn_qtvn_pavn65", "hssn_qtvn_pavn68", "hssn_qtvn_civs"};
@@ -977,15 +977,6 @@ class CfgFunctions {
             class azCreate {};
             class azSync {};
         };
-        class DisableRations {
-            file = "\rw_core\functions";
-            class moduleDisableRations {};
-            class initDisableRations { preInit = 1; };
-            class drInstruction {};
-            class drParseSettings {};
-            class drCreate {};
-            class drSync {};
-        };
         class JIP {
             file = "\rw_core\functions";
             class moduleJIP {};
@@ -1011,6 +1002,7 @@ class CfgFunctions {
             class hbPathOutside {};
             class hbEdge {};
             class hbWatch {};
+            class hbRations {};
             class hbReport {};
         };
         class Spectator {
@@ -1758,35 +1750,6 @@ class CfgVehicles {
     };
 #undef RW_MODULE
 
-#define RW_MODULE RW_Core_DisableRations
-    class RW_Core_DisableRations: Module_F {
-        scope = 2;
-        displayName = "Disable ACE Rations";
-        category = "RW_Core";
-        function = "RW_fnc_moduleDisableRations";
-        functionPriority = 2;
-        isGlobal = 0;
-        isTriggerActivated = 0;
-        isDisposable = 0;
-        is3DEN = 0;
-
-        class Attributes: AttributesBase {
-            RW_HEADING(HeadingGeneral,General)
-            RW_A_STR(DisableRationsId,ID,"Names this area. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
-            RW_A_BOOL(Debug,Debug,"Log the setup to the server RPT and draw the area on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
-            RW_HEADING(HeadingArea,Area)
-            RW_A_NUM(Width,Width,"Meters across the module. The area is centred on the module and turns with it.",100)
-            RW_A_NUM(Length,Length,"Meters along the direction the module faces.",100)
-            RW_A_NUM(Height,Height,"Meters above the module. Players below the module are outside it.",25)
-            class ModuleDescription: ModuleDescription {};
-        };
-
-        class ModuleDescription: ModuleDescription {
-            description = "Players inside the area do not get hungry or thirsty. This is in addition to the Player Options class exemption, which applies everywhere. Areas can also be created from rw_import.txt with disableRations instructions.";
-        };
-    };
-#undef RW_MODULE
-
 #define RW_MODULE RW_Core_JIP
     class RW_Core_JIP: Module_F {
         scope = 2;
@@ -1839,11 +1802,13 @@ class CfgVehicles {
             RW_A_NUM(TurnInRadius,Turn-in radius,"Meters around the module where a handcuffed HVT or prisoner counts as turned in. Minimum 5.",50)
             RW_A_NUM(ExclusionRadius,Exclusion radius,"Meters around the module where RW systems pick no spawn spots and a radio call sends no patrol or hunters and nobody leaves footprints. Minimum 0.",500)
             RW_A_NUM(Height,Height,"Meters above the module. Units below the module are outside both cylinders.",50)
+            RW_HEADING(HeadingRations,ACE Field Rations)
+            RW_A_BOOL(DisableRations,Disable rations,"On: players inside the exclusion radius do not get hungry or thirsty. Their food and water stay where they are and are not refilled. Outside the base rations work as normal. The Player Options class exemption still applies everywhere.",true)
             class ModuleDescription: ModuleDescription {};
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "A base centred on this module. A handcuffed HVT or prisoner inside the turn-in radius is extracted. A radio call inside the exclusion radius still drains the battery and does not send a patrol or hunters, and nobody leaves footprints there for trackers. RW systems pick no spawn spots of their own inside the exclusion radius: no civilians, traps, animals or reinforcements appear there. An objective, camp, patrol area or similar instruction placed inside it is moved just outside with a warning. Routes go round it and RW units found inside are sent back out except Mounted QRF and Reinforcements and prisoners. Sync an object so players can turn intel in there with ACE. Bases can also be created from rw_import.txt with homeBase instructions, which name that object with referenceObject.";
+            description = "A base centred on this module. A handcuffed HVT or prisoner inside the turn-in radius is extracted. A radio call inside the exclusion radius still drains the battery and does not send a patrol or hunters, and nobody leaves footprints there for trackers. RW systems pick no spawn spots of their own inside the exclusion radius: no civilians, traps, animals or reinforcements appear there. An objective, camp, patrol area or similar instruction placed inside it is moved just outside with a warning. Routes go round it and RW units found inside are sent back out except Mounted QRF and Reinforcements and prisoners. With Disable rations on (the default) players inside the exclusion radius do not get hungry or thirsty. Sync an object so players can turn intel in there with ACE. Bases can also be created from rw_import.txt with homeBase instructions, which name that object with referenceObject.";
         };
     };
 #undef RW_MODULE

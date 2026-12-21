@@ -15,6 +15,7 @@ private _result = [
     ["turnInRadius", _base get "turnInRadius"],
     ["exclusionRadius", _base get "exclusionRadius"],
     ["height", _base get "height"],
+    ["disableRations", _base get "disableRations"],
     ["referenceObject", _base get "referenceObject"],
     ["hasIntelTurnIn", _hasIntel]
 ];

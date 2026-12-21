@@ -32,6 +32,13 @@ if (isNil "RW_hb_watchHandler") then {
     RW_hb_watchHandler = [{ call RW_fnc_hbWatch }, 10] call CBA_fnc_addPerFrameHandler;
 };
 
+// ACE Field Rations pause inside the exclusion cylinder (RW_fnc_hbRations on every client, late joiners included).
+if (isNil "RW_hb_rationAreas") then { RW_hb_rationAreas = [] };
+if (_settings get "disableRations") then {
+    RW_hb_rationAreas pushBack [_pos, _settings get "exclusionRadius", _settings get "height"];
+    [+ RW_hb_rationAreas] remoteExec ["RW_fnc_hbRations", 0, "RW_hb_rations"];
+};
+
 // Shared with Tracker. A Home Base has a ceiling; a Tracker's own grids pass -1 and have none.
 if (isNil "RW_tracker_quietZones") then { RW_tracker_quietZones = [] };
 RW_tracker_quietZones pushBack [_pos, _settings get "exclusionRadius", _settings get "height"];
@@ -48,6 +55,7 @@ private _base = createHashMapFromArray [
     ["turnInRadius", _settings get "turnInRadius"],
     ["exclusionRadius", _settings get "exclusionRadius"],
     ["height", _settings get "height"],
+    ["disableRations", _settings get "disableRations"],
     ["referenceObject", _reference]
 ];
 
@@ -59,9 +67,9 @@ if (_objects isNotEqualTo []) then {
 };
 
 if (_settings get "debug") then {
-    diag_log format ["RW Home Base '%1': grid %2, turn-in %3 m, exclusion %4 m, height %5 m, %6 intel objects.",
+    diag_log format ["RW Home Base '%1': grid %2, turn-in %3 m, exclusion %4 m, height %5 m, %6 intel objects, rations paused %7.",
         _id, [_pos] call RW_fnc_posToGrid, _settings get "turnInRadius", _settings get "exclusionRadius",
-        _settings get "height", count _objects];
+        _settings get "height", count _objects, _settings get "disableRations"];
     private _markers = [
         ["icon", _pos, "mil_flag", "ColorGreen", format ["Home Base %1", _id]],
         ["circle", _pos, _settings get "turnInRadius", "ColorGreen"],

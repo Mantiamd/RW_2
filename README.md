@@ -81,9 +81,8 @@ for every system.
 | **Radio** | ACRE team radios drain batteries, and long transmissions can bring a reaction patrol or hunters. |
 | **Time, Date & Weather** | Weather presets plus calendar date and time of day, carried from cycle to cycle. Synced objects get an ACE weather menu. |
 | **Area Arsenal** | An ACE arsenal action on a synced box, available to players inside the area. |
-| **Disable ACE Rations** | No hunger or thirst inside the area. |
 | **JIP** | Players inside the area can teleport to their group leader, and new joiners can do it from anywhere for a short time. |
-| **Home Base** | Where captured HVTs and POWs are extracted. Radio calls there don't draw patrols and players leave no tracks. Can host an intel turn-in. |
+| **Home Base** | Where captured HVTs and POWs are extracted. Radio calls there don't draw patrols and players leave no tracks. Players inside don't get hungry or thirsty (can be turned off). Can host an intel turn-in. |
 | **ACE Spectator** | A terminal object that opens ACE spectator with set camera limits. |
 | **STABO** | Synced helicopters can lower a STABO rope to lift players, casualties or body bags out of the jungle. |
 
