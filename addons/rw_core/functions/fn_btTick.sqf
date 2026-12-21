@@ -24,7 +24,7 @@ private _sides = [east, west, independent, civilian];
         private _id = _area get "id";
         private _positions = [
             _pos, 0, _settings get "radius", _settings get "trapClasses", _count, _area,
-            format ["Booby Trap Area '%1'", _id], "detonated", "disarmed"
+            format ["Booby Trap Area '%1'", _id], "detonated", "disarmed", _settings get "triggerSide"
         ] call RW_fnc_btPlace;
 
         _area set ["positions", _positions];

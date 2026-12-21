@@ -44,8 +44,4 @@ if (_classes isEqualTo []) exitWith {
 };
 _settings set ["trapClasses", _classes];
 
-if ((_settings get "triggerSide") == "east") then {
-    [format ["%1 trigger side is east. The traps are east mines, so that side does not set them off.", _label]] call RW_fnc_warn;
-};
-
 _settings

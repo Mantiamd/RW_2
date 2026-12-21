@@ -2505,7 +2505,7 @@ class RW_sb_Harness: ThingX {
         class Attributes: AttributesBase {
             RW_HEADING(HeadingGeneral,General)
             RW_A_STR(BoobyTrapId,ID,"Names this area in the export results. Leave empty to use the 8-digit grid of the module.","""""")
-            RW_A_SIDE(TriggerSide,Trigger side,"Players of this side arm the area by coming close. The mines are east mines so OPFOR does not set them off.","""west""")
+            RW_A_SIDE(TriggerSide,Trigger side,"Players of this side arm the area by coming close. Every other side knows where the traps are so their AI walk round them. Any unit that steps on one still sets it off.","""west""")
             RW_A_NUM(Radius,Radius,"Meters around the module. Traps are scattered inside this circle. Minimum 10.",100)
             RW_A_NUM(CountMin,Minimum traps,"Fewest traps placed when the area arms.",3)
             RW_A_NUM(CountMax,Maximum traps,"Most traps placed when the area arms.",6)
@@ -2523,7 +2523,7 @@ class RW_sb_Harness: ThingX {
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "An area where booby traps can be placed. When a player of the trigger side comes within the trigger radius, a number of traps between the minimum and maximum is scattered inside the circle. A spot in water, on a steep slope, within 5 m of a building or within 2 m of another trap is skipped. The mines are east mines, so players set them off and east units can walk through them. A detonated or disarmed trap stays gone. Reports in the export how many were placed, detonated and disarmed. Areas can also be created from rw_import.txt with boobyTrapArea instructions.";
+            description = "An area where booby traps can be placed. When a player of the trigger side comes within the trigger radius, a number of traps between the minimum and maximum is scattered inside the circle. A spot in water, on a steep slope, within 5 m of a building or within 2 m of another trap is skipped. Every side but the trigger side is told where the traps are, so enemy and civilian AI walk round them; any unit that steps on one still sets it off. A detonated or disarmed trap stays gone. Reports in the export how many were placed, detonated and disarmed. Areas can also be created from rw_import.txt with boobyTrapArea instructions.";
         };
     };
 #undef RW_MODULE

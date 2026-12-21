@@ -49,14 +49,4 @@ if (_classes isEqualTo []) exitWith {
 };
 _settings set ["trapClasses", _classes];
 
-// createMine makes an east mine. An east trigger side would walk through the ring without setting it off.
-private _trigger = if (_source isEqualType createHashMap) then {
-    _source getOrDefault ["triggerSide", "west"]
-} else {
-    _source getVariable ["TriggerSide", "west"]
-};
-if (_trigger == "east") then {
-    [format ["%1 trigger side is east. The traps are east mines, so that side does not set them off.", _label]] call RW_fnc_warn;
-};
-
 _settings

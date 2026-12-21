@@ -4,7 +4,7 @@
     of a trap already placed this mission is skipped. Tries a limited number of spots and returns the positions that
     were used. Fewer than _count is warned about and left short: the area does not try again.
 
-    Each mine is an east mine (createMine), so east units do not set it off and a west player does. The mine remembers
+    Each mine is revealed to every side except _triggerSide (RW_fnc_btMine), so the other sides' AI walk round it. The mine remembers
     _owner so a detonation or an ACE disarm updates that result. _detKey and _disKey are the owner's field names.
     Server only.
 */
@@ -17,7 +17,8 @@ params [
     ["_owner", createHashMap, [createHashMap]],
     ["_label", "", [""]],
     ["_detKey", "detonated", [""]],
-    ["_disKey", "disarmed", [""]]
+    ["_disKey", "disarmed", [""]],
+    ["_triggerSide", "west", [""]]
 ];
 
 if (!isServer) exitWith { [] };
@@ -50,7 +51,7 @@ while { count _positions < _count && {_tries > 0} } do {
     private _pos = [_center, _inner, _outer, random 360, random 1] call RW_fnc_btPoint;
     if !([_pos] call _fnc_blocked) then {
         private _class = selectRandom _classes;
-        private _mine = [_class, _pos, random 360, _owner, _detKey, _disKey] call RW_fnc_btMine;
+        private _mine = [_class, _pos, random 360, _owner, _detKey, _disKey, _triggerSide] call RW_fnc_btMine;
         if (!isNull _mine) then { _positions pushBack _pos };
     };
 };

@@ -19,7 +19,7 @@ private _count = _min + floor random ((_max - _min) + 1);
 private _inner = _settings get "clearRadius";
 private _positions = [
     _pos, _inner, _inner + (_settings get "trapBand"), _settings get "trapClasses", _count, _objective,
-    _label, "trapsDetonated", "trapsDisarmed"
+    _label, "trapsDetonated", "trapsDisarmed", _settings getOrDefault ["triggerSide", "west"]
 ] call RW_fnc_btPlace;
 
 _objective set ["trapsPlaced", (_objective get "trapsPlaced") + count _positions];
