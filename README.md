@@ -124,6 +124,7 @@ hints for players who get close, and (HVT and POW) decoy sites.
 | **POW** | Free one or more prisoners and bring them to a Home Base. |
 | **POO Site** | Find and destroy an artillery piece or mortar that is shelling a target grid. |
 | **Mobile Mortar Crews** | Hunt a three-man mortar team that keeps moving between firing positions. |
+| **Mobile AA Crews** | Hunt an AA gun crew that fires at aircraft it detects, then packs up and moves 30 seconds after it opens fire. |
 | **Wiretap** | Tap a telephone line, come back later to retrieve the tap, and turn in the intel. |
 
 Also in this category, with no completed state (they report what happened and the backend decides what it means):

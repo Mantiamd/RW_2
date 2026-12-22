@@ -137,8 +137,8 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.31";
-        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
+        rwVersion = "0.9.32";
+        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_MobileAA", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
         weapons[] = {};
         requiredVersion = 2.10;
         requiredAddons[] = {"A3_Modules_F", "cba_main", "ace_main", "ace_captives", "ace_common", "ace_interact_menu", "ace_arsenal", "ace_spectator", "ace_field_rations", "ace_fastroping", "ace_medical", "ace_explosives", "loadorder_f_vietnam", "uns_main", "hssn_qtvn_nlf65", "hssn_qtvn_nlf68", "hssn_qtvn_pavn65", "hssn_qtvn_pavn68", "hssn_qtvn_civs"};
@@ -558,6 +558,19 @@ class CfgFunctions {
             class mmCycle {};
             class mmSite {};
             class mmReport {};
+        };
+        class MobileAA {
+            file = "\rw_core\functions";
+            class moduleMobileAA {};
+            class initMobileAA { preInit = 1; };
+            class maInstruction {};
+            class maParseSettings {};
+            class maCreate {};
+            class maSpawn {};
+            class maCycle {};
+            class maFromAir {};
+            class maAirKilled {};
+            class maReport {};
         };
         class StaticDefense {
             file = "\rw_core\functions";
@@ -2061,6 +2074,60 @@ class RW_sb_Harness: ThingX {
 
         class ModuleDescription: ModuleDescription {
             description = "Spawns a patrol at this module's position when the trigger side comes near, and reports in the export whether it detected the enemy, how many it lost and killed, and the grids of its latest contacts. Patrols can also be created from rw_import.txt with areaPatrol instructions.";
+        };
+    };
+#undef RW_MODULE
+
+#define RW_MODULE RW_Core_MobileAA
+    class RW_Core_MobileAA: Module_F {
+        scope = 2;
+        displayName = "Mobile AA Crews";
+        category = "RW_Objectives";
+        function = "RW_fnc_moduleMobileAA";
+        functionPriority = 2;
+        isGlobal = 0;
+        isTriggerActivated = 0;
+        isDisposable = 0;
+        is3DEN = 0;
+
+        class Attributes: AttributesBase {
+            RW_HEADING(HeadingGeneral,General)
+            RW_A_STR(MobileAAId,ID,"Names this objective in the export results. Leave empty to use the 8-digit grid of the module.","""""")
+            RW_A_BOOL(Debug,Debug,"Log the setup and the firing to the server RPT and draw its debug map markers. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
+
+            RW_HEADING(HeadingCrew,Crew)
+            RW_A_SIDE(CrewSide,Crew side,"Side the crew fights for.","""east""")
+            RW_A_STR(CrewClassnames,Crew classnames,"Infantry classnames for the crew. One man per classname and up to three. The first is the gunner. Separate with spaces or new lines.","""O_hssn_nlf68_gunner_dshkm O_hssn_nlf68_asstgunner_hmg""")
+            RW_A_STR(GunClass,Gun classname,"Static weapon spawned at each firing position.","""vn_o_vc_static_dshkm_high_02""")
+
+            RW_HEADING(HeadingFire,Fire)
+            RW_A_NUM(SetupTime,Setup time,"Seconds the crew takes to set the gun up before it can fire.",30)
+            RW_A_NUM(RelocateDelay,Relocate delay,"Seconds after the first shot from a position before the crew packs up and moves. They keep firing until then. Any shot counts.",30)
+            RW_A_NUM(IdleMove,Idle move,"Seconds a gun that has not fired stays before the crew moves anyway. 0 keeps it there until it fires.",0)
+            RW_A_NUM(PackTime,Pack time,"Seconds the crew takes to pack the gun before it moves.",30)
+
+            RW_HEADING(HeadingMove,Movement)
+            RW_A_NUM(MoveMin,Minimum move,"Meters. Closest a firing position may be to the module. Minimum 50.",200)
+            RW_A_NUM(MoveMax,Maximum move,"Meters. Farthest a firing position may be from the module.",800)
+            RW_A_NUM(HopMin,Minimum hop,"Meters. The next position is at least this far from the last one.",150)
+            RW_A_NUM(ResumeTime,Resume time,"Seconds the crew keeps fighting a ground enemy before it moves again. The wait restarts while an enemy is still close.",120)
+            RW_A_NUM(EngageRadius,Engage radius,"Meters. An enemy on the ground within this distance that the crew knows about makes them leave the gun and fight. Aircraft do not. Minimum 25.",150)
+
+            RW_HEADING(HeadingSpawn,Spawning)
+            RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before the crew spawns.",0)
+            RW_A_SIDE(TriggerSide,Enemy side,"The enemy the crew detects and whose kills it counts.","""west""")
+
+            RW_HEADING(HeadingDetection,Detection)
+            RW_A_NUM(DetectionThreshold,Detection threshold,"The crew counts as having seen an enemy once it knows about one this well. The scale is 0 to 4.",1.5)
+            RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the enemy side. On also detects their AI units.",false)
+
+            RW_INTEL_DROPS
+
+            class ModuleDescription: ModuleDescription {};
+        };
+
+        class ModuleDescription: ModuleDescription {
+            description = "Objective. Spawns an AA gun crew at mission start that walks between firing positions around this module, sets up its gun and fires at the aircraft it detects. The first shot from a position gives it away: after the relocate delay the crew packs the gun and moves on, firing until then. Positions in the open are preferred. Smarter AA runs the gun when that module is placed. Under fire from the ground or when they see a ground enemy close they leave the gun and fight, then resume after the resume time. The last man alive stays on the gun if it is up. The objective is complete when the whole crew is dead. Reports rounds fired, positions, moves, guns lost, the aircraft fired at and shot down, and the crew detections, losses and kills. A crew eliminated in an earlier cycle is not spawned again. Objectives can also be created from rw_import.txt with mobileAA instructions.";
         };
     };
 #undef RW_MODULE

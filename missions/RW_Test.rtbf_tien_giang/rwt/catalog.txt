@@ -743,6 +743,47 @@
             ["debug", true]
           ]
         ]
+      ],
+      [
+        ["key", "L10_MA_Crew"],
+        ["title", "Mobile AA"],
+        ["auto", false],
+        ["movable", false],
+        [
+          "props",
+          []
+        ],
+        [
+          "checks",
+          ["A 2-man DShK crew sets up in the open and fires at a helicopter flying near.", "30 s after the first shot they pack up and move, firing until then.", "Shooting at them from the ground makes them leave the gun and fight; a helicopter does not."]
+        ],
+        [
+          "instruction",
+          [
+            ["type", "mobileAA"],
+            ["id", "L10_MA_Crew"],
+            ["grid", "09000700"],
+            ["crewSide", "east"],
+            [
+              "crewClassnames",
+              ["O_hssn_nlf68_gunner_dshkm", "O_hssn_nlf68_asstgunner_hmg"]
+            ],
+            ["gunClass", "vn_o_vc_static_dshkm_high_02"],
+            ["setupTime", 30],
+            ["relocateDelay", 30],
+            ["idleMove", 0],
+            ["packTime", 30],
+            ["moveMin", 150],
+            ["moveMax", 600],
+            ["hopMin", 150],
+            ["resumeTime", 120],
+            ["engageRadius", 150],
+            ["spawnDelay", 0],
+            ["triggerSide", "west"],
+            ["intelChance", 25],
+            ["debug", true]
+          ]
+        ]
       ]
     ]
   ],

@@ -286,6 +286,7 @@ system in more detail.
 | `logisticsRoute` | Logistics Route | | `ambientSound` | Ambient Sound |
 | | | | `landAnimals` | Land Animals |
 | | | | `civilianTrailPatrol` | Civilian Trail Patrol |
+| | | | `mobileAA` | Mobile AA Crews |
 
 Home Base instructions always run first, so an HVT or POW instruction can appear anywhere in the list.
 
@@ -460,7 +461,7 @@ Both IDs are in double quotes because they may contain spaces. A long list is sp
 start. Only men and vehicles (static guns, aircraft and boats included) are listed: every system's men and vehicles,
 the Brightlight pilot, HVT and POW captives, Kit Carson, AI Crew gunners and each Mobile Mortar tube. A respawned group
 gives a new `RW Spawn` line. The despawn reason is `cache`, `leave`, `arrived`, `handoff`, `caDespawn`, `lrDespawn`,
-`acRelease`, `pack` (a mortar tube taken down), `unsprung` (a Near Ambush nobody walked into), `stash` (a Logistics Route boat left at the stash), `leftover` (Logistics
+`acRelease`, `pack` (a Mobile Mortar tube or Mobile AA gun taken down), `unsprung` (a Near Ambush nobody walked into), `stash` (a Logistics Route boat left at the stash), `leftover` (Logistics
 Route men and vehicles cleared once players are away), `guard` (a Logistics Route stash guard), a Civilian Traffic reason (`despawn`, `done`, `stuckFar`), `deleted`
 for any other delete of a living unit, or `corpse` when the dead are cleaned up.
 
@@ -513,6 +514,14 @@ Each Home Base reports a `homeBase` result under its ID with its `grid`, `turnIn
 `height`, so the backend knows where every base is. `referenceObject` is the variable name of its intel turn-in
 object (empty when it has none, or when an Eden-synced object has no variable name). A base with an intel turn-in object has `hasIntelTurnIn` set to
 true and lists its `itemsTotal` and `turnIns` in the same result, instead of in a separate `intelTurnIn` result.
+
+A `mobileAA` result adds `gunClass`, `roundsFired`, `firingPositions` (positions it fired from), `moves`,
+`lastFiringGrid`, `gunsLost` (guns destroyed at a position), `crewAlive`, `aircraftEngaged` and `aircraftDowned`.
+`aircraftEngaged` has one row per aircraft per firing position with `class`, `grid` (the aircraft's, at the first shot),
+`firingGrid`, `clock`, `seconds`, `rounds` and `by` (the aircraft crew's group callsign). `aircraftDowned` has one row per
+aircraft the crew brought down, with `class`, `grid`, `firingGrid`, `clock`, `seconds` and `by`; a crash with no known
+killer counts when the crew fired at it in the last 30 seconds. Place Smarter AA in the same mission and it runs the
+gun's aiming and fire, whatever its gun whitelist says.
 
 You can export as often as you like during a session. Each export shows everything up to that moment.
 
