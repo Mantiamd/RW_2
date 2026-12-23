@@ -138,7 +138,7 @@ That's the basic pattern for every system: place the module, set its attributes,
 
 | Module | Why |
 | --- | --- |
-| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Radio calls made here don't draw patrols, and players leave no tracks here. RW systems pick no spawn spots inside its exclusion area: Civilian Activity leaves out homes, fields and fishing spots there, and traps, ambush lines, land and waterway animals, trackers, radio hunters, reinforcements, QRF columns, random-zone traffic, garrison posts, rovers, bad civis, captives, the SR-71 blackbox and the downed pilot are placed outside it. An instruction whose own grid or position is inside the area (an objective, decoy, camp, static gun site, Kit Carson, village centre, Area Patrol, Booby Trap Area, Near Ambush, Tracker or Waterway Ambush) is moved just outside it with a warning, and its result reports the new grid. Player tools (Area Arsenal, JIP, Spectator, STABO, AI Crew, Disable Rations) are not moved. Our AI also keep out: road and trail routes (traffic, convoys, foot and trail patrols, logistics trucks) go round a base, and their start, end and points of interest move to the nearest road outside; a boat route, waterway lane or logistics route that crosses a base is skipped with a warning; patrol waypoints, flee and search moves stop at the edge, and Tracker teams and radio hunters do not follow players in. Every 10 seconds any RW unit found inside a base is sent back out, except Mounted QRF, Reinforcements, AI Crew, prisoners and anyone with players. A group heading for a waypoint on the far side gets extra waypoints round the edge, so it walks round instead of back in; they are removed once it is past. Mortar rounds and POO Site fire can still land inside. With **Disable rations** on (the default; import key `disableRations`) players inside the exclusion area do not get hungry or thirsty: their food and water stay where they are, and drain again once they leave. The Player Options class exemption still applies everywhere. |
+| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Radio calls made here don't draw patrols, and players leave no tracks here. RW systems pick no spawn spots inside its exclusion area: Civilian Activity leaves out homes, fields and fishing spots there, and traps, ambush lines, land and waterway animals, trackers, radio hunters, reinforcements, QRF columns, random-zone traffic, garrison posts, rovers, bad civis, captives, the SR-71 blackbox and the downed pilot are placed outside it. An instruction whose own grid or position is inside the area (an objective, decoy, camp, static gun site, Kit Carson, village centre, Area Patrol, Booby Trap Area, Near Ambush, Tracker or Waterway Ambush) is moved just outside it with a warning, and its result reports the new grid. Player tools (Area Arsenal, JIP, Spectator, AI Crew, Disable Rations) are not moved. Our AI also keep out: road and trail routes (traffic, convoys, foot and trail patrols, logistics trucks) go round a base, and their start, end and points of interest move to the nearest road outside; a boat route, waterway lane or logistics route that crosses a base is skipped with a warning; patrol waypoints, flee and search moves stop at the edge, and Tracker teams and radio hunters do not follow players in. Every 10 seconds any RW unit found inside a base is sent back out, except Mounted QRF, Reinforcements, AI Crew, prisoners and anyone with players. A group heading for a waypoint on the far side gets extra waypoints round the edge, so it walks round instead of back in; they are removed once it is past. Mortar rounds and POO Site fire can still land inside. With **Disable rations** on (the default; import key `disableRations`) players inside the exclusion area do not get hungry or thirsty: their food and water stay where they are, and drain again once they leave. The Player Options class exemption still applies everywhere. |
 | **Intel Turn-In** | Where intel, film rolls, soil samples, wiretap intel and SR-71 blackboxes are handed in. Sync a table or an officer to it. |
 | **Area Arsenal** | Gives players an ACE arsenal action on a synced box while they are inside the area. |
 | **JIP** | Lets players teleport to their group leader from the base, and lets new joiners do it from anywhere for a short time. |
@@ -270,20 +270,20 @@ system in more detail.
 | `areaArsenal` | Area Arsenal | | `photograph` | Photograph |
 | `jip` | JIP | | `soilSample` | Soil Sample |
 | `spectator` | ACE Spectator | | `sr71` | SR71 Blackbox Recovery |
-| `stabo` | STABO | | `brightlight` | Brightlight |
-| `aiCrew` | AI Crew | | `hvt` | HVT |
-| `badCivi` | Bad Civi | | `pow` | POW |
-| `kitCarson` | Kit Carson | | `poo` | POO Site |
-| `areaPatrol` | Area Patrol | | `mobileMortar` | Mobile Mortar Crews |
-| `footPatrol` | Foot Patrol | | `wiretap` | Wiretap |
-| `staticDefense` | Static Defense | | `convoy` | Convoy |
-| `nearAmbush` | Near Ambush | | `boatRoute` | Boat Route |
-| `waterwayAmbush` | Waterway Ambush | | `camp` | Camp |
-| `boobyTrapArea` | Booby Trap Area | | `generic` | Generic Objective |
-| `tracker` | Tracker | | `civilianActivity` | Civilian Activity |
-| `reinforcements` | Reinforcements | | `civilianTraffic` | Civilian Traffic |
-| `mountedQrf` | Mounted QRF | | `waterwayAmbience` | Waterway Ambience |
-| `logisticsRoute` | Logistics Route | | `ambientSound` | Ambient Sound |
+| `aiCrew` | AI Crew | | `brightlight` | Brightlight |
+| `badCivi` | Bad Civi | | `hvt` | HVT |
+| `kitCarson` | Kit Carson | | `pow` | POW |
+| `areaPatrol` | Area Patrol | | `poo` | POO Site |
+| `footPatrol` | Foot Patrol | | `mobileMortar` | Mobile Mortar Crews |
+| `staticDefense` | Static Defense | | `wiretap` | Wiretap |
+| `nearAmbush` | Near Ambush | | `convoy` | Convoy |
+| `waterwayAmbush` | Waterway Ambush | | `boatRoute` | Boat Route |
+| `boobyTrapArea` | Booby Trap Area | | `camp` | Camp |
+| `tracker` | Tracker | | `generic` | Generic Objective |
+| `reinforcements` | Reinforcements | | `civilianActivity` | Civilian Activity |
+| `mountedQrf` | Mounted QRF | | `civilianTraffic` | Civilian Traffic |
+| `logisticsRoute` | Logistics Route | | `waterwayAmbience` | Waterway Ambience |
+| | | | `ambientSound` | Ambient Sound |
 | | | | `landAnimals` | Land Animals |
 | | | | `civilianTrailPatrol` | Civilian Trail Patrol |
 | | | | `mobileAA` | Mobile AA Crews |
@@ -292,7 +292,7 @@ Home Base instructions always run first, so an HVT or POW instruction can appear
 
 #### Facilities that need an object
 
-Area Arsenal, Home Base (for intel turn-in), ACE Spectator, STABO, AI Crew and Bad Civi work on objects you place in
+Area Arsenal, Home Base (for intel turn-in), ACE Spectator, AI Crew and Bad Civi work on objects you place in
 Eden. Give the object a **variable name** in Eden and put that name in the instruction (`referenceObject`, `object` or
 the module's equivalent setting). For example, a Home Base whose turn-in table is named `test_intel`:
 
@@ -412,7 +412,7 @@ Most of RW_2 shows up for players as ACE interactions:
   photographer's film roll as recon photos, reported when the roll is turned in at an Intel Turn-In or a Home Base's
   intel object.
 - **Plant** death cards (Psychological Warfare) and Eldest Son rounds on enemy dead.
-- **Request AI gunners** for a boat (AI Crew) and **lower a STABO rope** from a helicopter.
+- **Request AI gunners** for a boat (AI Crew).
 - **Open the arsenal**, **teleport to the leader** (JIP) and **enter spectator** at the base.
 - **RON Here?** saves the leader's team where it stands, and next session **Move Team to RON?** takes it back there
   (RON System, group leaders only).

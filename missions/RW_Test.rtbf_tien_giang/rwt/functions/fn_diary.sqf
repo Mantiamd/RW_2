@@ -26,7 +26,7 @@ player createDiaryRecord ["RWT", ["How to use", ([
     "Teleport near (just outside the trigger, so it spawns as you walk in), Teleport onto site, Show result (what #rwexport would send),",
     "What to check, and Mark passed or failed.",
     "",
-    "The hub facilities (Home Base, Intel Turn-In, Arsenal, Spectator, JIP, rations, STABO) start on their own at mission start.",
+    "The hub facilities (Home Base, Intel Turn-In, Arsenal, Spectator, JIP, rations) start on their own at mission start.",
     "AI Crew is for boats, so spawn it on the river from its entry.",
     "Campaign Core and the mission-wide modules (Player Options, AI Tweaks, Radio, Weather and the rest) are placed in the mission and are always on.",
     "",

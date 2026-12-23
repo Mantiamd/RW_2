@@ -32,7 +32,7 @@ campaign forward, and the FAQ.
 - **Detailed results.** Systems report detections, losses, kills, contact grids, who completed what and when, and
   what intel was handed in.
 - **Built for the setting.** Footprint trackers with dogs, river ambushes with B40 gunners, booby-trapped trails,
-  disguised couriers, STABO extractions, death cards and rigged "Eldest Son" ammunition.
+  disguised couriers, death cards and rigged "Eldest Son" ammunition.
 - **Multiplayer-safe.** Runs on dedicated servers and headless clients. Admin actions are checked on the server.
 - **Mission maker friendly.** Problems are reported in chat and the RPT with the system and ID that caused them, and a
   single Debug module draws every system's state on the admin's map.
@@ -84,7 +84,6 @@ for every system.
 | **JIP** | Players inside the area can teleport to their group leader, and new joiners can do it from anywhere for a short time. |
 | **Home Base** | Where captured HVTs and POWs are extracted. Radio calls there don't draw patrols and players leave no tracks. Players inside don't get hungry or thirsty (can be turned off). Can host an intel turn-in. |
 | **ACE Spectator** | A terminal object that opens ACE spectator with set camera limits. |
-| **STABO** | Synced helicopters can lower a STABO rope to lift players, casualties or body bags out of the jungle. |
 
 ### RW Systems: enemy activity, intel and informants
 

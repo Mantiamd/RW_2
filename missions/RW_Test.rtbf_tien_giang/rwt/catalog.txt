@@ -203,41 +203,6 @@
             ["debug", true]
           ]
         ]
-      ],
-      [
-        ["key", "HUB_SB_Slick"],
-        ["title", "STABO"],
-        ["auto", true],
-        ["movable", false],
-        [
-          "props",
-          [
-            [
-              "test_slick3",
-              "vn_b_air_uh1d_02_07",
-              [30, 45],
-              0
-            ]
-          ]
-        ],
-        [
-          "checks",
-          ["The crew, or a player on foot talking to a friendly AI pilot, drops the STABO rope.", "Players clip in at the anchor. Raising the rope hangs them under the helicopter, then pulls them into the cabin."]
-        ],
-        [
-          "instruction",
-          [
-            ["type", "stabo"],
-            ["id", "HUB_SB_Slick"],
-            ["grid", "05210606"],
-            [
-              "vehicles",
-              ["test_slick3"]
-            ],
-            ["anchorClass", "vn_prop_sandbag_01"],
-            ["debug", true]
-          ]
-        ]
       ]
     ]
   ],

@@ -138,7 +138,7 @@ class CfgPatches {
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
         rwVersion = "0.9.32";
-        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_MobileAA", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi", "RW_Core_Stabo", "RW_sb_Helper", "RW_sb_Harness"};
+        units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_MobileAA", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi"};
         weapons[] = {};
         requiredVersion = 2.10;
         requiredAddons[] = {"A3_Modules_F", "cba_main", "ace_main", "ace_captives", "ace_common", "ace_interact_menu", "ace_arsenal", "ace_spectator", "ace_field_rations", "ace_fastroping", "ace_medical", "ace_explosives", "loadorder_f_vietnam", "uns_main", "hssn_qtvn_nlf65", "hssn_qtvn_nlf68", "hssn_qtvn_pavn65", "hssn_qtvn_pavn68", "hssn_qtvn_civs"};
@@ -1043,21 +1043,6 @@ class CfgFunctions {
             class acFollow {};
             class acMonitor {};
         };
-        class Stabo {
-            file = "\rw_core\functions";
-            class moduleStabo {};
-            class initStabo { preInit = 1; };
-            class sbInstruction {};
-            class sbParseSettings {};
-            class sbCreate {};
-            class sbSync {};
-            class sbDrop {};
-            class sbRaise {};
-            class sbAttach {};
-            class sbFollow {};
-            class sbBoard {};
-            class sbRelease {};
-        };
         class Debug {
             file = "\rw_core\functions";
             class moduleDebug {};
@@ -1858,82 +1843,6 @@ class CfgVehicles {
 
         class ModuleDescription: ModuleDescription {
             description = "Sync exactly one object. Players use it to enter ACE spectator with the camera and vision limits set here. Esc leaves and the previous spectator filters are restored. This is not the camera used when a player dies. Terminals can also be created from rw_import.txt with spectator instructions, which name the object with object.";
-        };
-    };
-#undef RW_MODULE
-
-// Rope endpoints. A helicopter is the only class ropeCreate will reliably attach, which is the same trick ACE
-// refuel uses. The parents are forward declarations so this does not replace the real Air or Helicopter classes.
-class Helicopter_Base_F;
-class RW_sb_Helper: Helicopter_Base_F {
-    scope = 1;
-    scopeCurator = 0;
-    displayName = "STABO Helper";
-    author = "RW";
-    model = "\A3\Weapons_f\empty";
-    armor = 999999;
-    destrType = "DestructNo";
-    transportSoldier = 0;
-    class HitPoints {};
-    class Turrets {};
-    class TransportItems {};
-};
-class ThingX;
-class RW_sb_Harness: ThingX {
-    scope = 1;
-    scopeCurator = 0;
-    displayName = "STABO Harness";
-    author = "RW";
-    model = "\A3\Weapons_f\empty";
-    destrType = "DestructNo";
-};
-
-#define RW_MODULE RW_Core_Stabo
-    class RW_Core_Stabo: Module_F {
-        scope = 2;
-        displayName = "STABO";
-        category = "RW_Core";
-        function = "RW_fnc_moduleStabo";
-        functionPriority = 2;
-        isGlobal = 0;
-        isTriggerActivated = 0;
-        isDisposable = 0;
-        is3DEN = 0;
-
-        class Attributes: AttributesBase {
-            RW_HEADING(HeadingGeneral,General)
-            RW_A_STR(StaboId,ID,"Names this module. Leave empty to use the 8-digit grid of the module. The name must be unique across every RW system.","""""")
-            RW_A_BOOL(Debug,Debug,"Log the rope to the server RPT and mark the helicopter on the debug map. Admins show the markers with the rwdebug chat command or the ACE menu.",false)
-
-            RW_HEADING(HeadingRope,Rope)
-            RW_A_STR(AnchorClass,Anchor classname,"Vehicle or item classname placed where the rope meets the ground. An item such as a vest is shown on the ground. Anything else uses the sandbag.","""vn_b_vest_anzac_07""")
-            RW_A_NUM(RopeLength,Rope length,"Meters of rope paid out. Minimum 5.",10)
-            RW_A_NUM(BreakDistance,Break distance,"Flying this far from the anchor hoists everyone clipped in. Minimum is the rope length.",15)
-
-            RW_HEADING(HeadingHeight,Drop altitude)
-            RW_A_NUM(MinHeight,Minimum altitude,"Lowest altitude above the ground where the crew can drop the rope.",3)
-            RW_A_NUM(MaxHeight,Maximum altitude,"Highest altitude above the ground where the crew can drop the rope.",35)
-
-            RW_HEADING(HeadingClip,Clipping in)
-            RW_A_NUM(SearchRadius,Search radius,"Meters. A player can attach an unconscious unit or a bodybag when a dropped rope is inside this range.",50)
-            RW_A_NUM(AttachDistance,Attach distance,"Meters from the anchor a player can clip in. Minimum 1.",6)
-            RW_A_NUM(DetachDistance,Detach distance,"A clipped-in player who walks farther than this from the anchor is unhooked. Never shorter than the attach distance.",8)
-            RW_A_NUM(MaxAttachments,Max on the rope,"Most people and bodybags on one rope. Minimum 1.",8)
-
-            RW_HEADING(HeadingGround,Ground request)
-            RW_A_NUM(GroundRadius,Ground radius,"Horizontal meters. A player on foot can ask a friendly AI pilot inside this distance.",50)
-            RW_A_NUM(GroundMinHeight,Minimum height above the player,"The helicopter must be at least this many meters above the player.",5)
-            RW_A_NUM(GroundMaxHeight,Maximum height above the player,"The helicopter must be no higher than this many meters above the player.",50)
-
-            RW_HEADING(HeadingHoist,Hoist)
-            RW_A_NUM(HoistTime,Hoist time,"Seconds after the rope is raised before everyone is pulled into the cabin. The crew can pull up sooner. Minimum 5.",20)
-            RW_A_NUM(ReleaseHeight,Release height,"Meters above the ground. The crew can release people still on the rope only at or below this height.",8)
-
-            class ModuleDescription: ModuleDescription {};
-        };
-
-        class ModuleDescription: ModuleDescription {
-            description = "Sync the helicopters that can drop a STABO rope. The crew or a player on foot talking to a friendly AI pilot drops the rope. Players clip in at the anchor and other players can attach an unconscious unit or a bodybag. Raising the rope hangs them under the helicopter and then pulls them into the cabin. The crew can pull up early or release them while low. A destroyed helicopter drops everyone still on the rope. Helicopters can also be named from rw_import.txt with stabo instructions.";
         };
     };
 #undef RW_MODULE

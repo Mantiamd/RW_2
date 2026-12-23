@@ -68,14 +68,6 @@
       ["debug", true]
     ],
     [
-      ["type", "stabo"],
-      ["id", "HUB_SB_Slick"],
-      ["grid", "05210606"],
-      ["vehicles", ["test_slick3"]],
-      ["anchorClass", "vn_prop_sandbag_01"],
-      ["debug", true]
-    ],
-    [
       ["type", "areaPatrol"],
       ["id", "L01_AP_North"],
       ["grid", "02910706"],
