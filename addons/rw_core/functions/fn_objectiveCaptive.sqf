@@ -84,21 +84,29 @@ if ([_captive get "name", _captive get "face", _captive get "speaker"] findIf { 
 };
 
 if (_restrain) then {
-    // ACE's own handcuffing forces its standing cuffed move back whenever the animation changes, so the sitting
-    // pose only holds when the cuffed state is set directly. setCaptive keeps the guards from shooting a prisoner
-    // whose side they fight, which ACE's handcuffing would otherwise do.
-    _unit setVariable ["ace_captives_isHandcuffed", true, true];
-    _unit setVariable ["ACE_captive", true, true];
+    // setCaptive keeps the guards from shooting a prisoner whose side they fight.
     _unit setCaptive true;
-    _unit disableAI "ANIM";
-    _unit setUnitPos "DOWN";
-    // Keyed to the unit so the pose change below replaces it for players who join later.
-    [_unit, selectRandom [
-        "Acts_AidlPsitMstpSsurWnonDnon01",
-        "Acts_AidlPsitMstpSsurWnonDnon02",
-        "Acts_AidlPsitMstpSsurWnonDnon05"
-    ]] remoteExec ["switchMove", 0, _unit];
-    _unit setVariable ["RW_captive_posed", true];
+    // ACE's own handcuffing forces its standing cuffed move back whenever the animation changes, so the sitting
+    // pose only holds when the cuffed state is set directly. ACE also handcuffs, in its own way, any new man who
+    // already has that state when his InitPost runs, one frame after he is made. So the state waits for the next
+    // frame, which comes after it (probe_latejoin_ded2: both prisoners stood).
+    [{
+        params ["_unit"];
+        if (!alive _unit) exitWith {};
+        _unit setVariable ["ace_captives_isHandcuffed", true, true];
+        _unit setVariable ["ACE_captive", true, true];
+        // Under ACE's own reason, so taking the handcuffs off clears it as it does for any other prisoner.
+        [_unit, "setCaptive", "ace_captives_handcuffed", true] call ace_common_fnc_statusEffect_set;
+        _unit disableAI "ANIM";
+        _unit setUnitPos "DOWN";
+        // Keyed to the unit so the pose change below replaces it for players who join later.
+        [_unit, selectRandom [
+            "Acts_AidlPsitMstpSsurWnonDnon01",
+            "Acts_AidlPsitMstpSsurWnonDnon02",
+            "Acts_AidlPsitMstpSsurWnonDnon05"
+        ]] remoteExec ["switchMove", 0, _unit];
+        _unit setVariable ["RW_captive_posed", true];
+    }, [_unit]] call CBA_fnc_execNextFrame;
 };
 
 _captive set ["unit", _unit];
@@ -156,6 +164,12 @@ _unit addEventHandler ["Killed", {
         _unit enableAI "ANIM";
         _unit setUnitPos "AUTO";
         [_unit, ["", "ACE_AmovPercMstpScapWnonDnon"] select _restrained] remoteExec ["switchMove", 0, _unit];
+        // From here ACE keeps him in the cuffed move, as it does a man players handcuffed themselves. It skips a man
+        // who already has the state, so that is cleared on this machine first, as ACE's own InitPost does.
+        if (_restrained) then {
+            _unit setVariable ["ace_captives_isHandcuffed", false];
+            [_unit, true] call ace_captives_fnc_setHandcuffed;
+        };
     };
 
     private _unitPos = getPosATL _unit;
