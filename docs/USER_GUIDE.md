@@ -521,12 +521,13 @@ object (empty when it has none, or when an Eden-synced object has no variable na
 true and lists its `itemsTotal` and `turnIns` in the same result, instead of in a separate `intelTurnIn` result.
 
 A `mobileAA` result adds `gunClass`, `roundsFired`, `firingPositions` (positions it fired from), `moves`,
-`lastFiringGrid`, `gunsLost` (guns destroyed at a position), `crewAlive`, `aircraftEngaged` and `aircraftDowned`.
+`lastFiringGrid`, `gunsLost` (1 once its gun was destroyed; the crew gets no other), `crewAlive`, `aircraftEngaged` and `aircraftDowned`.
 `aircraftEngaged` has one row per aircraft per firing position with `class`, `grid` (the aircraft's, at the first shot),
 `firingGrid`, `clock`, `seconds`, `rounds` and `by` (the aircraft crew's group callsign). `aircraftDowned` has one row per
 aircraft the crew brought down, with `class`, `grid`, `firingGrid`, `clock`, `seconds` and `by`; a crash with no known
 killer counts when the crew fired at it in the last 30 seconds. Place Smarter AA in the same mission and it runs the
-gun's aiming and fire, whatever its gun whitelist says.
+gun's aiming and fire, whatever its gun whitelist says. The gunner fires only at aircraft. The crew stays on the gun when enemies on the ground are near,
+and fights on foot only when it meets them between positions. If the gun is destroyed the crew stays there without one.
 
 You can export as often as you like during a session. Each export shows everything up to that moment.
 

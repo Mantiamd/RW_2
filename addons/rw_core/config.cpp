@@ -576,6 +576,8 @@ class CfgFunctions {
             class maSpawn {};
             class maCycle {};
             class maFromAir {};
+            class maAircraft {};
+            class maAirOnly {};
             class maAirKilled {};
             class maReport {};
         };
@@ -2029,8 +2031,8 @@ class CfgVehicles {
             RW_A_NUM(MoveMin,Minimum move,"Meters. Closest a firing position may be to the module. Minimum 50.",200)
             RW_A_NUM(MoveMax,Maximum move,"Meters. Farthest a firing position may be from the module.",800)
             RW_A_NUM(HopMin,Minimum hop,"Meters. The next position is at least this far from the last one.",150)
-            RW_A_NUM(ResumeTime,Resume time,"Seconds the crew keeps fighting a ground enemy before it moves again. The wait restarts while an enemy is still close.",120)
-            RW_A_NUM(EngageRadius,Engage radius,"Meters. An enemy on the ground within this distance that the crew knows about makes them leave the gun and fight. Aircraft do not. Minimum 25.",150)
+            RW_A_NUM(ResumeTime,Resume time,"Seconds the crew keeps fighting a ground enemy it met while walking between positions before it moves again. The wait restarts while an enemy is still close.",120)
+            RW_A_NUM(EngageRadius,Engage radius,"Meters. While the crew walks between positions an enemy on the ground within this distance that it knows about makes it stop and fight. With the gun up they stay on it. Aircraft never count. Minimum 25.",150)
 
             RW_HEADING(HeadingSpawn,Spawning)
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before the crew spawns.",0)
@@ -2046,7 +2048,7 @@ class CfgVehicles {
         };
 
         class ModuleDescription: ModuleDescription {
-            description = "Objective. Spawns an AA gun crew at mission start that walks between firing positions around this module, sets up its gun and fires at the aircraft it detects. The first shot from a position gives it away: after the relocate delay the crew packs the gun and moves on, firing until then. Positions in the open are preferred. Smarter AA runs the gun when that module is placed. Under fire from the ground or when they see a ground enemy close they leave the gun and fight, then resume after the resume time. The last man alive stays on the gun if it is up. The objective is complete when the whole crew is dead. Reports rounds fired, positions, moves, guns lost, the aircraft fired at and shot down, and the crew detections, losses and kills. A crew eliminated in an earlier cycle is not spawned again. Objectives can also be created from rw_import.txt with mobileAA instructions.";
+            description = "Objective. Spawns an AA gun crew at mission start that walks between firing positions around this module, sets up its gun and fires at the aircraft it detects. The first shot from a position gives it away: after the relocate delay the crew packs the gun and moves on, firing until then. Positions in the open are preferred. Smarter AA runs the gun when that module is placed. The gunner fires only at aircraft. Enemies on the ground do not take the crew off the gun. They only stop to fight when they meet one while walking between positions, then resume after the resume time. If the gun is destroyed they get no other and stay where they are. The last man alive stays on the gun if it is up. The objective is complete when the whole crew is dead. Reports rounds fired, positions, moves, guns lost, the aircraft fired at and shot down, and the crew detections, losses and kills. A crew eliminated in an earlier cycle is not spawned again. Objectives can also be created from rw_import.txt with mobileAA instructions.";
         };
     };
 #undef RW_MODULE

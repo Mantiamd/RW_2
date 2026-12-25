@@ -5,12 +5,16 @@
 
     - No target grid and no range. The crew sets the gun up and waits. The gunner is left to the game AI, and to
       Smarter AA when that module is placed (the gun is marked RW_aa_manage, because the whitelist may not name
-      this class), so they fire at whatever aircraft they detect, and at ground enemies too.
+      this class), so they fire at whatever aircraft they detect. The gunner never fires at anything else
+      (RW_fnc_maAirOnly).
     - The first shot from a position, at anything, starts relocateDelay (default 30 s). They keep firing until it
       runs out, then pack and move. With idleMove above 0 a gun that has not fired for that long moves too.
     - Spots are ranked most open first (fewest trees within 40 m), so the gun has sky to shoot at.
+    - Ground contact never takes the crew off a gun that is standing: they stay with it, ready for aircraft. The men
+      beside it shoot back from their places; the gunner does not. Only on foot between positions, with no gun, do they stop and fight.
     - Aircraft are not ground contact (RW_fnc_maFromAir), and an enemy in an aircraft is not an enemy close by.
-    - A gun destroyed at its position is left as a wreck, counted in gunsLost, and the crew moves on.
+    - A destroyed gun ends the cycle. It is left as a wreck and counted in gunsLost. The crew gets no other gun and
+      looks for no other position: whoever is left fights on foot where he is.
     - With one man left the cycle ends: if the gun is still up and he is within 40 m of it, he gets on it and keeps
       firing until he is killed. Otherwise he fights on foot.
 
@@ -41,7 +45,8 @@ private _fnc_alive = {
 };
 
 // Scripted while moving, so LAMBS and the autocombat AI do not pull the crew off its route. The gunner gets his
-// targeting back once he is on the gun (_fnc_arm). Released on ground contact, which is when they fight.
+// targeting back once he is on the gun, the others at their places by it (_fnc_arm). Released on ground contact on
+// foot, or for good when the gun is lost.
 private _fnc_scripted = {
     if (isNull _group) exitWith {};
     _group setBehaviour "AWARE";
@@ -52,12 +57,13 @@ private _fnc_scripted = {
         _x disableAI "TARGET";
         _x disableAI "AUTOTARGET";
         _x disableAI "AUTOCOMBAT";
+        _x enableAI "PATH";
         _x setUnitPos "AUTO";
         _x setVariable ["lambs_danger_disableAI", true, true];
     } forEach units _group;
 };
 
-// The gunner on the gun picks and engages his own targets. Fire at will.
+// A man at the gun picks and engages his own targets. Fire at will.
 private _fnc_arm = {
     params ["_man"];
     if (!alive _man) exitWith {};
@@ -86,6 +92,7 @@ private _fnc_release = {
         _x enableAI "TARGET";
         _x enableAI "AUTOTARGET";
         _x enableAI "AUTOCOMBAT";
+        _x enableAI "PATH";
         _x setUnitPos "AUTO";
         if (!isNull _lead) then { _x doFollow _lead };
         _x setVariable ["lambs_danger_disableAI", nil, true];
@@ -129,23 +136,33 @@ private _fnc_enemyClose = {
     } != -1
 };
 
+// A gun is standing, being set up, manned or packed. The crew stays with it whatever happens on the ground.
+private _fnc_hasGun = { alive (_objective getOrDefault ["gun", objNull]) };
+
+// The gun was destroyed (its Killed handler, set where it is placed). The wreck can be gone by the time this is asked.
+private _fnc_gunDown = {
+    private _gun = _objective getOrDefault ["gun", objNull];
+    (_objective getOrDefault ["gunDown", false]) || {!isNull _gun && {!alive _gun}}
+};
+
 private _fnc_seeEnemy = {
-    if (_objective get "fighting") exitWith {};
+    if (_objective get "fighting" || {call _fnc_hasGun}) exitWith {};
     if (call _fnc_enemyClose) then {
         _objective set ["fighting", true];
         _objective set ["quietSince", time];
     };
 };
 
-// Returns why the wait ended: "ready", "time", "fight", "crew" or "dead".
+// Returns why the wait ended: "ready", "time", "fight", "gunlost", "crew" or "dead".
 private _fnc_wait = {
     params ["_seconds", ["_ready", { false }]];
     private _until = time + _seconds;
     private _reason = "time";
     waitUntil {
         call _fnc_mark;
-        call _fnc_seeEnemy;
         if ((_objective get "status") == "eliminated") exitWith { _reason = "dead"; true };
+        if (call _fnc_gunDown) exitWith { _reason = "gunlost"; true };
+        call _fnc_seeEnemy;
         if (count (call _fnc_alive) < _minCrew) exitWith { _reason = "crew"; true };
         if (_objective get "fighting") exitWith { _reason = "fight"; true };
         if (call _ready) exitWith { _reason = "ready"; true };
@@ -359,7 +376,25 @@ private _fnc_onFired = {
         if (!isNull _gunner) then { _target = getAttackTarget _gunner };
         if (isNull _target && {_state == "ENGAGING"}) then { _target = _gun getVariable ["RW_aa_target", objNull] };
     };
-    if (isNull _target || {!alive _target} || {!((_target isKindOf "Helicopter") || {_target isKindOf "Plane"})} || {_target isKindOf "ParachuteBase"}) exitWith {};
+    // With no Smarter AA (every campaign mission) the game AI leaves getAttackTarget empty and assigns the pilot,
+    // not the aircraft: probe_mobileaa_noaa_ded2. Take his aircraft, and failing that the known enemy aircraft
+    // nearest the round's line of flight.
+    _target = [_target] call RW_fnc_maAircraft;
+    if (isNull _target && {!isNull _gunner}) then { _target = [assignedTarget _gunner] call RW_fnc_maAircraft };
+    if (isNull _target && {!isNull _gunner} && {!isNull _projectile}) then {
+        private _flight = vectorNormalized (velocity _projectile);
+        if (_flight isEqualTo [0, 0, 0]) then { _flight = _gun weaponDirection _weapon };
+        private _from = getPosASL _projectile;
+        private _bestDot = cos 10;
+        {
+            private _air = [_x] call RW_fnc_maAircraft;
+            if (alive _air) then {
+                private _dot = (_from vectorFromTo (getPosASL _air)) vectorDotProduct _flight;
+                if (_dot > _bestDot) then { _target = _air; _bestDot = _dot };
+            };
+        } forEach (_gunner targets [true, 3000]);
+    };
+    if (!alive _target) exitWith {};
 
     _objective set ["lastAirShot", [time, _target]];
     // Kept while it is fired at, so a kill can still name the players after they died in the crash.
@@ -399,7 +434,7 @@ private _min2 = (_settings get "moveMin") ^ 2;
 private _relax = 0;
 private _span = ((_settings get "moveMax") ^ 2) - _min2;
 
-while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eliminated"}} do {
+while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eliminated"} && {!(call _fnc_gunDown)}} do {
     if (_objective get "fighting") then {
         // Path checks and the walk can be interrupted before the wait that follows them runs.
         call _fnc_applyFight;
@@ -416,8 +451,7 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
         if ((_objective get "status") == "eliminated" || {count (call _fnc_alive) < _minCrew}) exitWith {};
         _objective set ["fighting", false];
         _released = false;
-        call _fnc_dismount;
-        if (!isNull (_objective get "gun")) then { _objective set ["moves", (_objective get "moves") + 1] };
+        // No gun to pack, they only fight without one. This shows the plants again and stands them up.
         call _fnc_pack;
         call _fnc_scripted;
     };
@@ -667,8 +701,7 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
         diag_log format ["RW %1: cleared %2 terrain objects at grid %3, %4 trees within 40 m.", _label, count (_objective getOrDefault ["cleared", []]), [_site] call RW_fnc_posToGrid, [_site] call _fnc_trees];
     };
     private _cleared = [5] call _fnc_wait;
-    call _fnc_applyFight;
-    if (_cleared != "time") then { continue };
+    if (_cleared != "time" || {_objective get "fighting"}) then { continue };
 
     private _gun = createVehicle [_class, _site, [], 0, "CAN_COLLIDE"];
     if (isNull _gun) then {
@@ -688,9 +721,22 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
     // Held off the gun until setup is done: its bursts do not need the gunner's own targeting.
     _gun setVariable ["RW_aa_ignore", true];
     _gun addEventHandler ["Fired", _fnc_onFired];
+    // Also counts a gun lost under the last man, after this cycle has ended. A gun left to a player is no longer theirs.
+    _gun addEventHandler ["Killed", {
+        params ["_gun"];
+        private _objective = _gun getVariable "RW_objective";
+        if (isNil "_objective" || {(_objective get "gun") isNotEqualTo _gun}) exitWith {};
+        if (_objective getOrDefault ["gunDown", false]) exitWith {};
+        _objective set ["gunDown", true];
+        _objective set ["gunsLost", (_objective get "gunsLost") + 1];
+        _objective set ["dirty", true];
+    }];
+    [_gun, _objective] spawn RW_fnc_maAirOnly;
     _objective set ["siteNo", (_objective get "siteNo") + 1];
     _objective set ["firstShotAt", -1];
     _objective set ["gun", _gun];
+    // A shot heard in the moment before the gun stood no longer matters: from here they stay with it.
+    _objective set ["fighting", false];
     _objective set ["lastSite", _site];
     // Tagged, so a gun destroyed from the air counts in the air result. Also logs its RW Spawn line.
     [_id, [_gun]] call RW_fnc_tagFrom;
@@ -713,7 +759,10 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
     // 20261213_123349, 20261213_235050). So every 4 s a man more than 6 m from his spot is sent back, and stopped
     // once he is there. A man standing in water is sent back even when he is closer than that. Each entry is
     // [man, spot, sent back and not yet stopped, when a send-back was last logged, checks without getting closer,
-    // distance at the last check].
+    // distance at the last check]. With his targeting on he kept running 20 to 60 m off (probes mobileaa_ded5,
+    // mobileaa_noaa_ded3), and seen only every 4 s he could pass his place and be missed (mobileaa_noaa_ded4). So he
+    // walks with targeting off, and within 1 s of coming within 6 m of his spot his PATH goes off and his targeting
+    // on: he can turn and shoot, not leave. _fnc_scripted, _fnc_release and a seat on the gun turn PATH on again.
     private _fnc_dryBy = {
         params ["_slotNo"];
         private _spotBy = [];
@@ -735,7 +784,20 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
         };
     } forEach _alive;
     private _holdNext = 0;
+    private _fnc_pin = {
+        params ["_man"];
+        doStop _man;
+        _man disableAI "PATH";
+        [_man] call _fnc_arm;
+    };
     private _fnc_hold = {
+        {
+            _x params ["_man", "_spotBy", "_sent"];
+            if (_sent && {alive _man} && {vehicle _man == _man} && {(_man distance2D _spotBy) <= 6} && {!surfaceIsWater getPosATL _man}) then {
+                [_man] call _fnc_pin;
+                _x set [2, false];
+            };
+        } forEach _holdAt;
         if (time < _holdNext) exitWith {};
         _holdNext = time + 4;
         {
@@ -757,13 +819,16 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
                     };
                     if (_strikes >= 3 && {(allPlayers findIf { (_x distance2D _man) < 500 || {(_x distance2D _spotBy) < 500} }) == -1}) then {
                         _man setPosATL _spotBy;
-                        doStop _man;
+                        [_man] call _fnc_pin;
                         _x set [2, false];
                         _x set [4, 0];
                         if (_debug) then {
                             diag_log format ["RW %1: %2 still not moving %3 m from the gun and no player near, so he was put at his place by the gun.", _label, name _man, round _off];
                         };
                     } else {
+                        _man disableAI "TARGET";
+                        _man disableAI "AUTOTARGET";
+                        _man enableAI "PATH";
                         _man doMove _spotBy;
                         // Every send-back is logged, the first one too, but at most once in 20 s per man.
                         if (_debug && {time >= _logged + 20}) then {
@@ -776,7 +841,7 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
                     _x set [4, 0];
                     _x set [5, _off];
                     if (_off < 2.5 || {!_sent}) then {
-                        doStop _man;
+                        [_man] call _fnc_pin;
                         _x set [2, false];
                     };
                 };
@@ -785,7 +850,6 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
     };
 
     private _setup = [_settings get "setupTime", { call _fnc_hold; false }] call _fnc_wait;
-    call _fnc_applyFight;
     if (_setup != "time") then { continue };
 
     // Nobody walked in during setup: seat a crewman directly, the assigned gunner first. Returns [seated, what was
@@ -808,6 +872,7 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
                 waitUntil { sleep 0.5; gunner _gun == _man || {time > _until} };
                 if (gunner _gun == _man) then {
                     _seated = true;
+                    _man enableAI "PATH";
                     _gunner = _man;
                     _objective set ["gunner", _man];
                 };
@@ -834,6 +899,7 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
             _seated = _seated2;
             _tried append _tried2;
         };
+        if (call _fnc_gunDown) exitWith { false };
         if (_seated) then {
             if (_debug) then {
                 diag_log format ["RW %1: no gunner on the gun at grid %2, so one was seated directly%3 (tried %4).", _label,
@@ -845,8 +911,11 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
         };
         _seated
     };
-    if !(call _fnc_man) then {
+    private _manned = call _fnc_man;
+    if (call _fnc_gunDown) then { continue };
+    if (!_manned) then {
         call _fnc_pack;
+        call _fnc_scripted;
         continue;
     };
     [gunner _gun] call _fnc_arm;
@@ -862,7 +931,6 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
     private _reseats = 0;
     private _held = [1e7, {
         call _fnc_hold;
-        if (!alive _gun) exitWith { _why = "destroyed"; true };
         private _first = _objective get "firstShotAt";
         if (_first >= 0 && {time >= _first + (_settings get "relocateDelay")}) exitWith { _why = "fired"; true };
         if (_first < 0 && {(_settings get "idleMove") > 0} && {time >= _upAt + (_settings get "idleMove")}) exitWith { _why = "idle"; true };
@@ -874,22 +942,8 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
         };
         _why != ""
     }] call _fnc_wait;
-    call _fnc_applyFight;
-    if (_held != "ready") then { continue };
+    if (_held != "ready" || {call _fnc_gunDown}) then { continue };
 
-    if (_why == "destroyed") then {
-        // The wreck stays. Its Despawn line comes when the engine cleans it up.
-        _objective set ["gunsLost", (_objective get "gunsLost") + 1];
-        _objective set ["gun", objNull];
-        _objective set ["moves", (_objective get "moves") + 1];
-        [_objective] call RW_fnc_maReport;
-        call _fnc_restore;
-        call _fnc_scripted;
-        if (_debug) then {
-            diag_log format ["RW %1: gun destroyed at grid %2, the crew moves on.", _label, _objective get "grid"];
-        };
-        continue;
-    };
     if (_why == "nogunner") then {
         call _fnc_pack;
         call _fnc_scripted;
@@ -916,16 +970,27 @@ while {count (call _fnc_alive) >= _minCrew && {(_objective get "status") != "eli
         };
         _holdNext = 0;
     };
-    { if (alive _x) then { _x setUnitPos "MIDDLE" } } forEach (call _fnc_alive);
+    // Off the gun but still with it: they shoot back from their places while they pack (_fnc_hold arms them there).
+    { _x setUnitPos "MIDDLE" } forEach (call _fnc_alive);
     private _packed = [_settings get "packTime", { call _fnc_hold; false }] call _fnc_wait;
     { if (alive _x) then { _x setUnitPos "AUTO" } } forEach units _group;
-    call _fnc_applyFight;
-    if (_packed != "time") then { continue };
+    if (_packed != "time" || {call _fnc_gunDown}) then { continue };
     call _fnc_pack;
+    call _fnc_scripted;
     _objective set ["moves", (_objective get "moves") + 1];
     _objective set ["dirty", true];
     // Everyone holds where he is until the next move order (its doMove and doFollow lift this).
     { if (alive _x) then { doStop _x } } forEach (call _fnc_alive);
+};
+
+// Gun lost. The wreck stays; its Despawn line comes when the engine cleans it up. The crew is released below to fight
+// where it is, and does not walk off to help another group.
+if (call _fnc_gunDown) then {
+    _objective set ["gun", objNull];
+    if (!isNull _group) then { _group setVariable ["lambs_danger_enableGroupReinforce", false, true] };
+    if (_debug) then {
+        diag_log format ["RW %1: gun destroyed at grid %2, the crew stays there without one.", _label, _objective get "grid"];
+    };
 };
 
 // One man left. If the gun is still up and he is near it, he gets on it and fires until he is killed.
@@ -934,6 +999,7 @@ private _last = call _fnc_alive;
 private _onGun = false;
 if ((_objective get "status") != "eliminated" && {count _last == 1} && {alive _gun}) then {
     private _man = _last select 0;
+    _man enableAI "PATH";
     if (vehicle _man != _gun && {(_man distance2D _gun) <= 40} && {isNull gunner _gun || {!alive gunner _gun}}) then {
         _man assignAsGunner _gun;
         [_man] orderGetIn true;
@@ -960,4 +1026,25 @@ if (!_onGun) then {
 if (_debug) then {
     [format ["%1 crew", _id], []] call RW_fnc_dbDraw;
     diag_log format ["RW %1: fire cycle ended with %2 crew alive%3.", _label, count (call _fnc_alive), ["", ", on the gun"] select _onGun];
+};
+
+// He stays on it. An empty gun makes the AI climb off, so he is given ammunition and seated again. If the gun is
+// destroyed and he lives, he fights on foot.
+if (_onGun) then {
+    private _man = _last select 0;
+    waitUntil {
+        sleep 5;
+        if (!alive _man || {!alive _gun}) exitWith { true };
+        if (vehicle _man == _man && {(lifeState _man) != "INCAPACITATED"} && {isNull gunner _gun} && {(_man distance2D _gun) <= 40}) then {
+            _gun setVehicleAmmo 1;
+            _man assignAsGunner _gun;
+            if ((_man distance2D _gun) <= 10) then { _man moveInGunner _gun } else { [_man] orderGetIn true };
+        };
+        false
+    };
+    if (alive _man) then {
+        _objective set ["gun", objNull];
+        if (!isNull _group) then { _group setVariable ["lambs_danger_enableGroupReinforce", false, true] };
+        call _fnc_release;
+    };
 };

@@ -720,7 +720,7 @@
         ],
         [
           "checks",
-          ["A 2-man DShK crew sets up in the open and fires at a helicopter flying near.", "30 s after the first shot they pack up and move, firing until then.", "Shooting at them from the ground makes them leave the gun and fight; a helicopter does not."]
+          ["A 2-man DShK crew sets up in the open and fires at a helicopter flying near.", "30 s after the first shot they pack up and move, firing until then.", "Shooting at them from the ground does not take them off the gun, and the gun never fires at you on the ground.", "Destroy the gun: the crew stays there and gets no other."]
         ],
         [
           "instruction",

@@ -4,7 +4,8 @@
     frozen gunner cannot stop firing while players are near. Server only; called by RW_fnc_spawnScheduler.
 
     Aircraft are what the crew is there to fight, so a hit, a nearby shot or a death from an aircraft is not the
-    ground contact that makes them leave the gun. The group is exempt from Ignore Aircraft, which would otherwise
+    ground contact that makes them fight on foot. Neither is one from the ground while their gun stands: they stay
+    with it (RW_fnc_maCycle). The group is exempt from Ignore Aircraft, which would otherwise
     stop the gunner from engaging high or fast aircraft.
 */
 params [["_objective", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_pos", [], [[]]]];
@@ -59,7 +60,7 @@ _objective set ["status", "spawned"];
         [_objective, "loss", getPosATL _unit] call RW_fnc_recordContact;
         // A death on the ground is contact. A death from the air is not: the gun is what answers an aircraft.
         private _shooter = [_instigator, _killer] select (isNull _instigator);
-        if !([_shooter] call RW_fnc_maFromAir) then {
+        if (!([_shooter] call RW_fnc_maFromAir) && {!alive (_objective get "gun")}) then {
             _objective set ["fighting", true];
             _objective set ["quietSince", time];
         };
@@ -78,6 +79,7 @@ _objective set ["status", "spawned"];
         private _who = [_instigator, _source] select (isNull _instigator);
         if (isNull _who || {side group _who == side group _unit} || {[_who] call RW_fnc_maFromAir}) exitWith {};
         private _objective = _unit getVariable "RW_objective";
+        if (alive (_objective get "gun")) exitWith {};
         _objective set ["fighting", true];
         _objective set ["quietSince", time];
     }];
@@ -87,6 +89,7 @@ _objective set ["status", "spawned"];
         if (side group _firer == side group _unit) exitWith {};
         if ([_firer] call RW_fnc_maFromAir) exitWith {};
         private _objective = _unit getVariable "RW_objective";
+        if (alive (_objective get "gun")) exitWith {};
         if (_distance > (_objective get "engageRadius")) exitWith {};
         _objective set ["fighting", true];
         _objective set ["quietSince", time];
