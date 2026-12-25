@@ -1,7 +1,7 @@
 /*
     Spawns a Camp: clears the ground, spawns its composition with every fire lit, then seats its sentries around the
-    fire. Simulation stays on. MOVE is turned off and the sit is played again every few seconds, the same way a
-    sleeping civilian is kept down, because a frozen unit and a single switchMove leave them standing. They face
+    fire. Simulation stays on, because a frozen man does not take the pose. Their AI movement and animation are off while
+    they sit, as in the Foot Patrol breaks (RW_fnc_fpBreakRun): with animation on, the AI stands them up again. They face
     the fire when the composition has one, otherwise the camp centre. They stand up and fight once they detect the
     enemy, come under fire or lose one of their own (RW_fnc_cpAlert). Returns the sentry group, or grpNull when it
     failed to spawn. Server only; called by RW_fnc_spawnScheduler.
@@ -33,19 +33,18 @@ private _lookAt = _pos;
 if (_fires isNotEqualTo []) then { _lookAt = getPosATL (_fires select 0); };
 _camp set ["lookAt", _lookAt];
 
-// playMoveNow only changes the machine it runs on, so it is sent to every machine, JIP included, with the unit as
-// the JIP ID. It is dropped when they stand up (RW_fnc_cpAlert) or die. ANIM stays on: turning it off blocks the sit.
+// switchMove only changes the machine it runs on, so it is sent to every machine, JIP included, with the unit as
+// the JIP ID. It is dropped when they stand up (RW_fnc_cpAlert) or die.
 private _fnc_sit = {
     params ["_unit", "_lookAt"];
     if (!alive _unit || {!(_unit getVariable ["RW_cp_sitting", false])}) exitWith {};
-    _unit setUnitPos "UP";
+    _unit disableAI "ANIM";
     _unit disableAI "MOVE";
     _unit disableAI "PATH";
     doStop _unit;
     _unit setDir (_unit getDir _lookAt);
     _unit doWatch _lookAt;
-    [_unit, _unit getVariable ["RW_cp_anim", ""]] remoteExec ["playMoveNow", 0, _unit];
-    _unit setVariable ["RW_cp_sentAt", time];
+    [_unit, _unit getVariable ["RW_cp_anim", ""]] remoteExec ["switchMove", 0, _unit];
 };
 
 private _group = createGroup [_side, true];
@@ -107,20 +106,20 @@ private _enemySide = [east, west, independent, civilian] select (["east", "west"
 // Every few seconds is enough: an enemy close enough to be noticed takes longer than that to reach the fire.
 [{
     params ["_args", "_handle"];
-    _args params ["_camp", "_group", "_enemySide", "_threshold", "_detectAi", "_lookAt", "_fnc_sit"];
+    _args params ["_camp", "_group", "_enemySide", "_threshold", "_detectAi", "_lookAt", "_fnc_sit", "_sends"];
 
     if ((_camp get "alerted") || {(units _group) findIf { alive _x } == -1}) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
     };
 
-    // playMoveNow does not stick, so a sentry who is still sitting is put back into the pose when he has left it here.
-    // His copy on a player's machine can leave it while he still sits here, so with a player close enough to see that
-    // it is sent on every pass, and otherwise every 20 s.
-    private _seen = (allPlayers - entities "HeadlessClient_F") findIf { (_x distance2D _lookAt) < 300 } != -1;
+    // The pose holds by itself. It is sent again to a sentry who has left it here, and on two passes after the camp spawns
+    // or a player comes near, for a machine that missed it. Not more often, because each time starts the pose over.
+    private _near = (allPlayers - entities "HeadlessClient_F") findIf { (_x distance2D _lookAt) < 300 } != -1;
+    private _again = _near && {_sends > 0};
+    if (_again) then { _args set [7, _sends - 1] };
+    if (!_near) then { _args set [7, 2] };
     {
-        if (_seen || {animationState _x != (_x getVariable ["RW_cp_anim", ""])} || {time - (_x getVariable ["RW_cp_sentAt", -1e9]) >= 20}) then {
-            [_x, _lookAt] call _fnc_sit;
-        };
+        if (_again || {animationState _x != (_x getVariable ["RW_cp_anim", ""])}) then { [_x, _lookAt] call _fnc_sit };
     } forEach units _group;
 
     if ((units _group) findIf { alive _x && {behaviour _x == "COMBAT"} } != -1) exitWith { [_camp] call RW_fnc_cpAlert };
@@ -130,7 +129,7 @@ private _enemySide = [east, west, independent, civilian] select (["east", "west"
         alive _x && {(side group _x) isEqualTo _enemySide} && {!(_x getVariable ["RW_cd_disguised", false])}
     };
     if (_enemies findIf { (_group knowsAbout _x) >= _threshold } != -1) then { [_camp] call RW_fnc_cpAlert };
-}, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _lookAt, _fnc_sit]] call CBA_fnc_addPerFrameHandler;
+}, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _lookAt, _fnc_sit, 2]] call CBA_fnc_addPerFrameHandler;
 
 [_pos, _settings, _camp, _group] call RW_fnc_objectiveSmell;
 

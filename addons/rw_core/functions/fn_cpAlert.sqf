@@ -12,6 +12,7 @@ private _group = _camp get "group";
     if (alive _x) then {
         _x setVariable ["RW_cp_sitting", false];
         _x setUnitPos "AUTO";
+        _x enableAI "ANIM";
         _x enableAI "MOVE";
         _x enableAI "PATH";
         _x doWatch objNull;
