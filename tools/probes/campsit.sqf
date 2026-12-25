@@ -3,12 +3,15 @@
     Uses the RW_Test mission on Tien Giang.
 
     1. Four camps of three men, one sit animation each. The client and the server look at every man twice a second for
-       60 s: he sits all the time, and in his own animation.
-    2. The same for 30 s after the player has been 900 m away and came back.
+       75 s: he sits all the time, and the client sees each camp's own animation (the weapon checks and the smoking play
+       once and are then repeated).
+    2. The same after the player has been 900 m away and came back.
     3. One man of the first camp dies: the others there stand up and can move and fight, on the client too, and the
        other camps stay seated.
-    4. A player in the open is still noticed: the second camp stands up without a shot.
-    Logs "RWT PROBE ..." lines, with "PASS" or "FAIL" on each check, a summary and a RESULT line at the end. Takes about 5
+    4. A player 9 m from the fire, straight in front of a sentry, is noticed and the second camp stands up. As a control
+       three men seated the old way (animation left on) get the same view at the third camp. Knowledge and line of sight
+       of every man are logged.
+    Logs "RWT PROBE ..." lines, with "PASS" or "FAIL" on each check, a summary and a RESULT line at the end. Takes about 8
     minutes. The runner rewrites the word player to RWT_tp outside strings, so client code is sent as strings.
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
@@ -106,9 +109,16 @@ format ["test place grid %1", [_pos] call RW_fnc_posToGrid] call _log;
 private _anims = ["AmovPsitMstpSrasWrflDnon", "AmovPsitMstpSrasWrflDnon_WeaponCheck1", "AmovPsitMstpSrasWrflDnon_WeaponCheck2", "AmovPsitMstpSrasWrflDnon_Smoking"];
 [_pos] call _fnc_movePlayer;
 private _camps = [];
+// Dry spots 35 m out, well apart. A camp whose grid spot is in water is skipped.
+private _spots = [];
+for "_dir" from 0 to 345 step 15 do {
+    private _spot = [[_pos getPos [35, _dir]] call RW_fnc_posToGrid] call RW_fnc_gridToPos;
+    if (!surfaceIsWater _spot && {_spots findIf { (_x distance2D _spot) < 30 } == -1}) then { _spots pushBack _spot };
+};
+if (count _spots < 4) exitWith { format ["RESULT FAIL (only %1 dry spots for the camps here)", count _spots] call _log; "done" call _log };
 {
     private _id = format ["PROBE_SIT_%1", _forEachIndex + 1];
-    private _at = _pos getPos [35, 90 * _forEachIndex];
+    private _at = _spots select _forEachIndex;
     [createHashMapFromArray [
         ["type", "camp"], ["id", _id], ["grid", [_at] call RW_fnc_posToGrid], ["spawnMode", "timer"], ["spawnDelay", 0], ["sentryMin", 3], ["sentryMax", 3],
         ["sentryClassnames", ["O_hssn_nlf68_rifleman_k98k_localforce"]], ["sitAnimations", [_x]], ["patrolChance", 0], ["outerPatrolChance", 0],
@@ -161,16 +171,20 @@ private _fnc_watch = {
                 _x params ["_looks", "_seated", "_own", "_seen"];
                 format ["%1 %2, %3: %4 looks, %5 seated, %6 in the own animation, seen %7", _label, _where, _moves select _forEachIndex, _looks, _seated, _own, _seen] call _log;
                 [format ["%1 they stay seated on the %2 (%3)", _label, _where, _moves select _forEachIndex], _looks > 30 && {_seated / _looks >= 0.98}, format ["%1 of %2", _seated, _looks]] call _fnc_check;
-                [format ["%1 in their own animation on the %2 (%3)", _label, _where, _moves select _forEachIndex], _looks > 30 && {_own / _looks >= 0.9}, format ["%1 of %2", _own, _looks]] call _fnc_check;
+                // The server's copy stands still in the first frame of its animation, so only the client is judged here.
+                if (_where == "client") then {
+                    [format ["%1 the player sees %2", _label, _moves select _forEachIndex], _own > 0, format ["%1 of %2 looks", _own, _looks]] call _fnc_check;
+                };
             } forEach _counts;
         };
     } forEach [["client", _client], ["server", missionNamespace getVariable ["RWP_server", "no result"]]];
 };
 
-"part 1: 60 s with the player near" call _log;
+"part 1: 75 s with the player near" call _log;
 call _fnc_ready;
-sleep 8;
-["1", _groups, _anims, 60] call _fnc_watch;
+// Past the first showing of every animation, so what is seen below is a repeat.
+sleep 32;
+["1", _groups, _anims, 75] call _fnc_watch;
 ["1 nobody was alerted", _camps findIf { _x get "alerted" } == -1] call _fnc_check;
 
 "part 2: the player leaves and comes back" call _log;
@@ -179,7 +193,7 @@ sleep 20;
 [_pos] call _fnc_movePlayer;
 call _fnc_ready;
 sleep 8;
-["2", _groups, _anims, 30] call _fnc_watch;
+["2", _groups, _anims, 75] call _fnc_watch;
 
 "part 3: a sentry dies" call _log;
 private _first = _groups select 0;
@@ -194,16 +208,72 @@ private _up2 = ["_this apply { animationState _x }", _alive] call _fnc_ask;
 ["3 and on the client", _up2 isEqualType [] && {_up2 findIf { "amovpsit" in toLower _x } == -1}, str _up2] call _fnc_check;
 ["3 the other camps stay seated", (_camps select [1, 3]) findIf { _x get "alerted" } == -1] call _fnc_check;
 
-// Without the first camp's men, so they cannot start the fight.
-"part 4: a player in the open" call _log;
-{ deleteVehicle _x } forEach _first;
+"part 4: a player in front of a sentry" call _log;
+private _threshold = 1.5;
+// Without the other camps' men, so they cannot start the fight. The third camp's seats are kept for the control.
+private _seats = (_groups select 2) apply { [getPosATL _x, getDir _x] };
+{ { deleteVehicle _x } forEach (_groups select _x) } forEach [0, 2, 3];
 ["4 the second camp still sits", !((_camps select 1) get "alerted")] call _fnc_check;
-private _from = getPosATL ((_groups select 1) select 0);
-[_from vectorAdd [0, 8, 0]] call _fnc_movePlayer;
-private _since = time;
 [player, false] remoteExec ["setCaptive", player];
-private _noticed = [120, { (_camps select 1) get "alerted" }] call _fnc_waitFor;
-["4 they notice him and stand up", _noticed, format ["after %1 s, captive %2", round (time - _since), captive player]] call _fnc_check;
+[10, { !captive player }] call _fnc_waitFor;
+// Puts the player 9 m past the fire as seen from the first man, and waits up to 90 s for the men to know of him.
+private _fnc_notice = {
+    params ["_name", "_men", "_fire"];
+    private _group = group (_men select 0);
+    private _to = _fire getPos [9, (_men select 0) getDir _fire];
+    [_to] call _fnc_movePlayer;
+    private _since = time;
+    private _best = 0;
+    waitUntil {
+        sleep 1;
+        _best = _best max (_group knowsAbout player);
+        _best >= _threshold || {time - _since > 90}
+    };
+    format ["%1: knowledge %2 after %3 s, behaviour %4, player captive %5, side %6", _name, _best, round (time - _since), behaviour (_men select 0), captive player, side group player] call _log;
+    {
+        format ["%1 man %2: %3 m away, %4 degrees off his front, line of sight %5, knows %6, move %7", _name, _forEachIndex + 1, round (_x distance player),
+            round (abs (((_x getRelDir player) + 180) % 360 - 180)), ([_x, "VIEW", player] checkVisibility [eyePos _x, eyePos player]) toFixed 2, _x knowsAbout player, animationState _x] call _log;
+    } forEach _men;
+    _best >= _threshold
+};
+private _fire = (_camps select 1) get "lookAt";
+private _noticed = ["the camp", _groups select 1, _fire] call _fnc_notice;
+sleep 4;
+private _stood = (_camps select 1) get "alerted";
+{ deleteVehicle _x } forEach (_groups select 1);
+
+_fire = (_camps select 2) get "lookAt";
+[_fire getPos [60, 0]] call _fnc_movePlayer;
+private _control = createGroup [east, true];
+{
+    _x params ["_at", "_dir"];
+    private _man = _control createUnit ["O_hssn_nlf68_rifleman_k98k_localforce", _at, [], 0, "CAN_COLLIDE"];
+    _man setPosATL _at;
+    _man setDir _dir;
+} forEach _seats;
+_control setBehaviour "CARELESS";
+_control setCombatMode "WHITE";
+private _old = [_control, _fire] spawn {
+    params ["_control", "_fire"];
+    while { true } do {
+        {
+            _x setUnitPos "UP";
+            _x disableAI "MOVE";
+            _x disableAI "PATH";
+            doStop _x;
+            _x doWatch _fire;
+            [_x, "AmovPsitMstpSrasWrflDnon"] remoteExec ["playMoveNow", 0];
+        } forEach units _control;
+        sleep 2;
+    };
+};
+sleep 8;
+private _controlNoticed = ["the control", units _control, _fire] call _fnc_notice;
+terminate _old;
+{ deleteVehicle _x } forEach units _control;
+format ["the camp noticed him: %1, men seated the old way did: %2", _noticed, _controlNoticed] call _log;
+["4 the camp notices him", _noticed, ["men seated the old way did not either", "men seated the old way did"] select _controlNoticed] call _fnc_check;
+["4 and stands up", _stood] call _fnc_check;
 [player, true] remoteExec ["setCaptive", player];
 
 { { deleteVehicle _x } forEach _x } forEach _groups;

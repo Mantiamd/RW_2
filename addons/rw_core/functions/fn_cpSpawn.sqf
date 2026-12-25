@@ -45,6 +45,7 @@ private _fnc_sit = {
     _unit setDir (_unit getDir _lookAt);
     _unit doWatch _lookAt;
     [_unit, _unit getVariable ["RW_cp_anim", ""]] remoteExec ["switchMove", 0, _unit];
+    _unit setVariable ["RW_cp_next", time + 25 + random 25];
 };
 
 private _group = createGroup [_side, true];
@@ -59,6 +60,9 @@ for "_i" from 0 to (_count - 1) do {
     private _anim = selectRandom _anims;
     _unit setVariable ["RW_cp_sitting", true];
     _unit setVariable ["RW_cp_anim", _anim];
+    // The weapon checks and the smoking play once (6 to 25 s) and end in the plain sit, which is a still pose with a huge
+    // speed. Those that end are played again now and then.
+    _unit setVariable ["RW_cp_plays", abs getNumber (configFile >> "CfgMovesMaleSdr" >> "States" >> _anim >> "speed") < 1000];
 };
 
 if (units _group isEqualTo []) exitWith {
@@ -106,20 +110,23 @@ private _enemySide = [east, west, independent, civilian] select (["east", "west"
 // Every few seconds is enough: an enemy close enough to be noticed takes longer than that to reach the fire.
 [{
     params ["_args", "_handle"];
-    _args params ["_camp", "_group", "_enemySide", "_threshold", "_detectAi", "_lookAt", "_fnc_sit", "_sends"];
+    _args params ["_camp", "_group", "_enemySide", "_threshold", "_detectAi", "_lookAt", "_fnc_sit", "_sent"];
 
     if ((_camp get "alerted") || {(units _group) findIf { alive _x } == -1}) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
     };
 
-    // The pose holds by itself. It is sent again to a sentry who has left it here, and on two passes after the camp spawns
-    // or a player comes near, for a machine that missed it. Not more often, because each time starts the pose over.
+    // The pose holds by itself. It is sent again to a sentry who has left it here, once after the camp spawns or a player
+    // comes near, for a machine that missed it, and with a player near also when it is time to check the weapon or smoke
+    // again. His copy on a player's machine is back in the plain sit by then; here his animation does not run on.
     private _near = (allPlayers - entities "HeadlessClient_F") findIf { (_x distance2D _lookAt) < 300 } != -1;
-    private _again = _near && {_sends > 0};
-    if (_again) then { _args set [7, _sends - 1] };
-    if (!_near) then { _args set [7, 2] };
+    private _again = _near && !_sent;
+    if (_near isNotEqualTo _sent) then { _args set [7, _near] };
     {
-        if (_again || {animationState _x != (_x getVariable ["RW_cp_anim", ""])}) then { [_x, _lookAt] call _fnc_sit };
+        if (_again || {animationState _x != (_x getVariable ["RW_cp_anim", ""])}
+            || {_near && {_x getVariable ["RW_cp_plays", false]} && {time >= (_x getVariable ["RW_cp_next", 0])}}) then {
+            [_x, _lookAt] call _fnc_sit;
+        };
     } forEach units _group;
 
     if ((units _group) findIf { alive _x && {behaviour _x == "COMBAT"} } != -1) exitWith { [_camp] call RW_fnc_cpAlert };
@@ -129,7 +136,7 @@ private _enemySide = [east, west, independent, civilian] select (["east", "west"
         alive _x && {(side group _x) isEqualTo _enemySide} && {!(_x getVariable ["RW_cd_disguised", false])}
     };
     if (_enemies findIf { (_group knowsAbout _x) >= _threshold } != -1) then { [_camp] call RW_fnc_cpAlert };
-}, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _lookAt, _fnc_sit, 2]] call CBA_fnc_addPerFrameHandler;
+}, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _lookAt, _fnc_sit, false]] call CBA_fnc_addPerFrameHandler;
 
 [_pos, _settings, _camp, _group] call RW_fnc_objectiveSmell;
 
