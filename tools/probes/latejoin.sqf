@@ -136,13 +136,14 @@ if (_tweaked) then {
 
 private _captiveSettings = createHashMapFromArray [["dynamicSimulation", false], ["debug", true], ["triggerSide", "west"]];
 private _fnc_captive = {
-    params ["_name", "_at"];
-    private _captive = createHashMapFromArray [["class", _soldier], ["name", _name], ["face", _face], ["speaker", _voice], ["loadout", []]];
+    params ["_name", "_at", ["_class", _soldier]];
+    private _captive = createHashMapFromArray [["class", _class], ["name", _name], ["face", _face], ["speaker", _voice], ["loadout", []]];
     [createHashMapFromArray [["id", "PROBE_POW"]], _captive, east, [], _at, true, _captiveSettings, {}] call RW_fnc_objectiveCaptive;
     _captive get "unit"
 };
 private _captiveA = ["Probe Captive A", _pos vectorAdd [10, 0, 0]] call _fnc_captive;
-private _captiveB = ["Probe Captive B", _pos vectorAdd [16, 0, 0]] call _fnc_captive;
+// CBA initializes A's class in a loop and B's at once, so they get their handcuffs at different moments.
+private _captiveB = ["Probe Captive B", _pos vectorAdd [16, 0, 0], "vn_b_men_jetpilot_01"] call _fnc_captive;
 
 private _fnc_man = {
     params ["_class", "_side", "_at"];
@@ -217,6 +218,8 @@ private _targetClass = "Land_Bulldozer_01_abandoned_F";
 
 private _campsUp = [60, { (_campA getOrDefault ["spawned", false]) && {_campB getOrDefault ["spawned", false]} }] call _fnc_waitFor;
 ["setup: both camps spawned", _campsUp] call _fnc_check;
+["setup: ACE has not handcuffed the captives its own way", [_captiveA, _captiveB] findIf { (_x getVariable ["ace_captives_handcuffAnimEHID", -1]) != -1 } == -1
+    && {[_captiveA, _captiveB] findIf { !(_x getVariable ["ace_captives_isHandcuffed", false]) } == -1}] call _fnc_check;
 ["setup: Kit Carson, captives and villagers exist", [_kit, _captiveA, _captiveB, _manA, _manB, _mule, _other, _old] findIf { isNull _x } == -1] call _fnc_check;
 private _sentriesA = if (_campsUp) then { units (_campA get "group") } else { [] };
 private _sentriesB = if (_campsUp) then { units (_campB get "group") } else { [] };

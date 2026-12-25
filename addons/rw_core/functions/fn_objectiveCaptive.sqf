@@ -88,10 +88,14 @@ if (_restrain) then {
     _unit setCaptive true;
     // ACE's own handcuffing forces its standing cuffed move back whenever the animation changes, so the sitting
     // pose only holds when the cuffed state is set directly. ACE also handcuffs, in its own way, any new man who
-    // already has that state when his InitPost runs, one frame after he is made. So the state waits for the next
-    // frame, which comes after it (probe_latejoin_ded2: both prisoners stood).
-    [{
+    // already has that state when his InitPost runs. CBA runs that one frame after it has initialized him, and for a
+    // class without CBA's event handlers (the Quyet Thang men) that is up to 0.1 s and more after he is made. So the
+    // state waits for CBA's mark on him and then for the next frame (probe_latejoin_ded4: one frame alone was too
+    // early, and both prisoners stood). After 5 s without the mark it is set anyway.
+    _unit setVariable ["RW_captive_settling", true];
+    private _fnc_pose = {
         params ["_unit"];
+        _unit setVariable ["RW_captive_settling", nil];
         if (!alive _unit) exitWith {};
         _unit setVariable ["ace_captives_isHandcuffed", true, true];
         _unit setVariable ["ACE_captive", true, true];
@@ -106,7 +110,19 @@ if (_restrain) then {
             "Acts_AidlPsitMstpSsurWnonDnon05"
         ]] remoteExec ["switchMove", 0, _unit];
         _unit setVariable ["RW_captive_posed", true];
-    }, [_unit]] call CBA_fnc_execNextFrame;
+    };
+    private _fnc_nextFrame = { params ["_unit", "_fnc_pose"]; [_fnc_pose, [_unit]] call CBA_fnc_execNextFrame };
+    [
+        {
+            params ["_unit"];
+            // Before the mission has started, CBA keeps the InitPost of everybody until its postInit is done.
+            !alive _unit || {(SLX_XEH_MACHINE select 8) && {_unit getVariable ["cba_xeh_isInitialized", false]}}
+        },
+        _fnc_nextFrame,
+        [_unit, _fnc_pose],
+        5,
+        _fnc_nextFrame
+    ] call CBA_fnc_waitUntilAndExecute;
 };
 
 _captive set ["unit", _unit];
@@ -149,6 +165,9 @@ _unit addEventHandler ["Killed", {
     if (isNull _unit || {!alive _unit} || {(_captive get "state") in ["extracted", "dead"]}) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
     };
+
+    // Not handcuffed yet, see above. Without this he would be reported free for a moment.
+    if (_unit getVariable ["RW_captive_settling", false]) exitWith {};
 
     private _restrained = _unit getVariable ["ace_captives_isHandcuffed", false];
     private _state = ["free", "restrained"] select _restrained;
