@@ -351,8 +351,12 @@ if (_at != -1) then {
 // ---- 7. A camp.
 "part 7: Camp" call _log;
 [_pos] call _fnc_movePlayer;
-private _campPos = _pos getPos [35, 0];
-private _campGrid = [_campPos] call RW_fnc_posToGrid;
+// A camp whose grid spot is in water is skipped.
+private _campGrid = [_pos getPos [35, 0]] call RW_fnc_posToGrid;
+for "_dir" from 0 to 330 step 30 do {
+    private _grid = [_pos getPos [35, _dir]] call RW_fnc_posToGrid;
+    if (!surfaceIsWater ([_grid] call RW_fnc_gridToPos)) exitWith { _campGrid = _grid };
+};
 private _known = allUnits;
 [createHashMapFromArray [
     ["type", "camp"], ["id", "PROBE_CP"], ["grid", _campGrid], ["spawnMode", "timer"], ["spawnDelay", 0], ["sentryMin", 3], ["sentryMax", 3],
@@ -374,7 +378,7 @@ if (_up) then {
     private _share = [_sentries, "(toLower animationState _this) find 'amovpsit' == 0", 20] call _fnc_share;
     terminate _watch;
     format ["on the server %1 of %2 samples were seated, poses %3", RWP_serverSat select 0, RWP_serverSat select 1, _sentries apply { _x getVariable ["RW_cp_anim", ""] }] call _log;
-    ["7 they stay seated on the client", _share >= 0.8, _share toFixed 2] call _fnc_check;
+    ["7 they stay seated on the client", _share >= 0.95, _share toFixed 2] call _fnc_check;
     ["7 nobody was alerted meanwhile", _sentries findIf { !(_x getVariable ["RW_cp_sitting", false]) } == -1] call _fnc_check;
 };
 { deleteVehicle _x } forEach _sentries;

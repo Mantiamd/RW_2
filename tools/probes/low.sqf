@@ -282,7 +282,15 @@ if ((missionNamespace getVariable ["RW_hb_areas", []]) isEqualTo []) then {
     };
     private _wt = [createHashMapFromArray [["clearRadius", 0]], "PROBE_WT"] call RW_fnc_wtParseSettings;
     private _line = createHashMapFromArray [["id", "PROBE_WT"], ["settings", _wt], ["status", "pending"]];
-    private _entry = [_pos vectorAdd [0, 15, 0], 0, 5, false];
+    // The pole stands beside the road spot, and one in water is skipped.
+    private _road = _pos vectorAdd [0, 15, 0];
+    for "_dir" from 0 to 345 step 15 do {
+        private _at = _pos getPos [15, _dir];
+        private _foot = _at getPos [_wt get "poleOffset", 90];
+        if (!surfaceIsWater _foot && {!surfaceIsWater _at}) exitWith { _road = _at };
+    };
+    format ["the pole's spot is in water: %1", surfaceIsWater (_road getPos [_wt get "poleOffset", 90])] call _log;
+    private _entry = [_road, 0, 5, false];
     private _inside = [_pos, 100, { [_line, _entry, 0] call RW_fnc_wtPole }] call _fnc_withBase;
     ["4 no pole inside a base", isNull _inside] call _fnc_check;
     _pole = [_line, _entry, 0] call RW_fnc_wtPole;
