@@ -120,7 +120,7 @@ private _spec = [
     ["disableSimulation", "DisableSimulation", true],
     ["seatMinDistance", "SeatMinDistance", 100],
     ["seatMaxDistance", "SeatMaxDistance", 300],
-    ["pilotClass", "PilotClass", "vn_b_men_aircrew_05"],
+    ["pilotClass", "PilotClass", ""],
     ["pilotName", "PilotName", ""],
     ["pilotFace", "PilotFace", ""],
     ["pilotSpeaker", "PilotSpeaker", ""],
@@ -208,7 +208,11 @@ if ((_settings get "smokeClass") isNotEqualTo "" && {!isClass (configFile >> "Cf
 _settings set ["smokeAmmo", _smokeAmmo];
 
 private _pilotClass = _settings get "pilotClass";
-if (_pilotClass isEqualTo "") then { _pilotClass = _typePilot };
+if (_pilotClass isEqualTo "") then {
+    _pilotClass = _typePilot;
+    // A missing class would skip the whole objective, which nobody asked for by leaving the setting empty.
+    if !(isClass (configFile >> "CfgVehicles" >> _pilotClass)) then { _pilotClass = "vn_b_men_aircrew_05" };
+};
 private _pilot = [createHashMapFromArray [
     ["class", _pilotClass],
     ["name", _settings get "pilotName"],

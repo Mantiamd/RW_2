@@ -1,8 +1,8 @@
 /*
     Adds the "Ask about the area" ACE action to one village civilian. A class action on CAManBase does not show on
     the men who inherit from it, so the action is added to the unit itself, as Kit Carson does. Runs on each player
-    machine, including players who join later. Sent by RW_fnc_caSpawn with the unit as the JIP id, so it leaves with him.
-    The action hides while he sleeps.
+    machine, including players who join later. Sent by RW_fnc_caSpawn through RW_fnc_unitJip, so it leaves with him
+    and his work and sleep poses do not replace it. The action hides while he sleeps.
 */
 params [["_unit", objNull, [objNull]]];
 

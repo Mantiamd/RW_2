@@ -31,18 +31,18 @@ private _triggerSide = [east, west, independent, civilian] select (["east", "wes
     };
 
     // Deleting in view of players would look like vehicles vanishing, so it waits until none are near.
-    if (_reached && {allPlayers findIf { alive _x && {side group _x isEqualTo _side} && {(_x distance2D _lead) < _safeDistance} } == -1}) then {
-        ["arrived", _vehicles] call RW_fnc_tagGone;
-        {
-            private _vehicle = _x;
-            { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);
-            deleteVehicle _vehicle;
-        } forEach _vehicles;
-        // Passengers who got out on the way are no longer in a vehicle's crew.
-        {
-            { deleteVehicle _x } forEach (units _x);
-            deleteGroup _x;
-        } forEach ([_group] + _passengerGroups);
+    // Every vehicle and living man counts, not only the lead: the tail can be far behind, and men can be out on foot.
+    // Prisoners do not count, because they stay in the world anyway (RW_fnc_removeSpawned).
+    if (_reached && {allPlayers findIf {
+        private _player = _x;
+        alive _player && {side group _player isEqualTo _side} && {
+            private _things = _vehicles select { alive _x };
+            { _things append (units _x select { alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} }) } forEach ([_group] + _passengerGroups);
+            _things findIf { (_x distance2D _player) < _safeDistance } != -1
+        }
+    } == -1}) then {
+        // The groups too: passengers who got out on the way are no longer in a vehicle's crew.
+        ["arrived", _vehicles, [_group] + _passengerGroups] call RW_fnc_removeSpawned;
         [_handle] call CBA_fnc_removePerFrameHandler;
         if (_debug) then {
             diag_log format ["RW Convoy '%1': reached its end and was deleted.", _convoy get "id"];

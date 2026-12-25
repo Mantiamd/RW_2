@@ -18,7 +18,7 @@ private _ignoreClasses = _settings get "ignoreClassnames";
         private _vehicle = objectParent _x;
         private _forget = (toLower typeOf _x) in _ignoreClasses || {!isNull _vehicle && {
             _vehicle isKindOf "Air"
-            || {((getPosATL _vehicle) select 2) > _ignoreHeight}
+            || {((ASLToAGL getPosASL _vehicle) select 2) > _ignoreHeight}
             || {(toLower typeOf _vehicle) in _ignoreClasses}
         }};
         if (_forget) then { _unit forgetTarget _x };

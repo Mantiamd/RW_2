@@ -39,7 +39,7 @@ removeFromRemainsCollector [_unit];
 
 private _face = _entry get "face";
 if (_face isNotEqualTo "") then {
-    [_unit, "", _face, ""] remoteExec ["RW_fnc_objectiveIdentity", 0, _unit];
+    [_unit, "RW_fnc_objectiveIdentity", ["", _face, ""]] call RW_fnc_unitJip;
 };
 
 _unit

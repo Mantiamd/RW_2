@@ -45,7 +45,8 @@ private _fnc_hot = {
     } != -1
 };
 
-private _hot = [_village get "centre"] call _fnc_hot;
+// A shot or death this instant has just set combatAt, so there is nothing to look for.
+private _hot = time - (_village getOrDefault ["combatAt", -1e9]) < 1 || {[_village get "centre"] call _fnc_hot};
 if (!_hot) then {
     _hot = ((_village get "residents") findIf {
         private _unit = _x get "unit";

@@ -7,4 +7,4 @@ params [["_source", objNull, [objNull]], ["_sounds", [], [[]]]];
 
 if (!isServer || {isNull _source} || {_sounds isEqualTo []}) exitWith {};
 
-playSound3D [format ["\rw_core\sounds\trackers\%1.ogg", selectRandom _sounds], _source, false, getPosASL _source, 5, 1, 300];
+playSound3D [format ["rw_core\sounds\trackers\%1.ogg", selectRandom _sounds], _source, false, getPosASL _source, 5, 1, 300];

@@ -23,9 +23,10 @@ if (isNil "RW_notebook_PAGES") exitWith {};
     RW_notebook_SPREAD = 0;
     call RW_fnc_poNotebookSave;
 
-    // Closing the dialog captures the page on screen. Skip that, or the clear would be written back.
-    RW_notebook_skipCapture = true;
+    // Closing the dialog captures the page on screen. Skip that, or the clear would be written back. Only while it is open:
+    // left set, it would drop the page on screen the next time.
     if (!isNil "RW_notebook_OPEN" && {RW_notebook_OPEN}) then {
+        RW_notebook_skipCapture = true;
         closeDialog 0;
     };
 

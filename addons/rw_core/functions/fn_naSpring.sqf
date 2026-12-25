@@ -57,7 +57,7 @@ _site set ["signal", ["whistle", "flare"] select (!_isDay && {_flareClass != ""}
         // playSound3D is heard on every machine, so the server plays it once.
         private _source = _alive select 0;
         private _whistle = selectRandom ["enemy_whistle_2", "enemy_whistle_3", "enemy_whistle_4", "enemy_whistling_2", "enemy_whistling_3", "enemy_whistling_4"];
-        playSound3D [format ["\rw_core\sounds\reinforcements\%1.ogg", _whistle], _source, false, getPosASL _source, 5, 1, 300];
+        playSound3D [format ["rw_core\sounds\reinforcements\%1.ogg", _whistle], _source, false, getPosASL _source, 5, 1, 300];
     };
 
     if (!_contact) then { sleep _delay };

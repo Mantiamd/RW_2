@@ -3,7 +3,8 @@
     moved away. One handler for every lane, every few seconds. Server only.
 
     The leave distance is larger than the arrive distance. A herd that has walked toward a player is kept while
-    he is still near one of the animals, so it does not vanish in front of him.
+    he is still near one of the animals, so it does not vanish in front of him. A buffalo that was killed does not come
+    back with the rest.
 */
 if (!isServer) exitWith {};
 if (isNil "RW_waterway_sites" || {RW_waterway_sites isEqualTo []}) exitWith {};
@@ -72,6 +73,7 @@ private _fnc_remove = {
             _keep = _units findIf { [getPosATL _x, _site get "leave"] call _fnc_near } != -1;
         };
         if (!_keep) then {
+            _site set ["buffalo", (_units select { alive _x && {!isNil { _x getVariable "RW_waterway_spot" }} }) apply { _x getVariable "RW_waterway_spot" }];
             _units call _fnc_remove;
             _site set ["units", []];
             _site set ["spawned", false];
@@ -84,7 +86,10 @@ private _fnc_remove = {
             private _created = [];
             {
                 private _animal = [_site get "buffaloClass", _x, _site get "facing", false] call _fnc_make;
-                if (!isNull _animal) then { _created pushBack _animal };
+                if (!isNull _animal) then {
+                    _animal setVariable ["RW_waterway_spot", _x];
+                    _created pushBack _animal;
+                };
             } forEach (_site get "buffalo");
             private _flock = [];
             {

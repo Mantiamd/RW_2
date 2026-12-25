@@ -11,7 +11,8 @@ if !(isClass (configFile >> "CfgGesturesMale" >> "States" >> "tsp_animate_map_lo
 if (_start) exitWith {
     [_unit, "tsp_animate_map_in", "tsp_animate_map_loop", "tsp_common_stop", true, true] spawn tsp_fnc_gesture_play;
 
-    private _prop = createSimpleObject ["\A3\Structures_F\Items\Documents\Map_unfolded_F.p3d", [0, 0, 0], false];
+    // Local: this runs on every machine, so a global one would be made once per player.
+    private _prop = createSimpleObject ["\A3\Structures_F\Items\Documents\Map_unfolded_F.p3d", [0, 0, 0], true];
     _unit setVariable ["RW_notebookProp", _prop];
     _prop attachTo [_unit, [-0.01, 0.01, -0.01], "leftHand", true];
 

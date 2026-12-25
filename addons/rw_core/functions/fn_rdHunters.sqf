@@ -42,7 +42,8 @@ if (!isNull _group && {_classes isNotEqualTo []}) then {
     private _min = _settings get "hunterMin";
     private _size = _min + floor random ((_settings get "hunterMax") - _min + 1);
     for "_i" from 1 to _size do {
-        private _class = selectRandom _classes;
+        // The first classname always leads, so the mission maker controls who commands the group.
+        private _class = [selectRandom _classes, _classes select 0] select (_i == 1);
         if (isClass (configFile >> "CfgVehicles" >> _class)) then {
             private _man = _group createUnit [_class, _spawnPos, [], 0, "NONE"];
             if (!isNull _man) then {

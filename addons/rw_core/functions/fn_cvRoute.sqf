@@ -22,7 +22,7 @@ private _fnc_fail = {
 private _fnc_out = {
     params ["_p", "_what"];
     if !(_p isEqualType []) exitWith { _p };
-    [_p, "road", 0, format ["Convoy '%1' %2", _id, _what]] call RW_fnc_hbMoveOut
+    [_p, "road", 0, format ["Convoy '%1' %2", _id, _what], _types] call RW_fnc_hbMoveOut
 };
 
 private _startSetting = [_settings get "startPos", "start"] call _fnc_out;

@@ -42,7 +42,7 @@ if (isNull _unit) then {
     };
 
     if ([_person get "name", _person get "face", _person get "speaker"] findIf { _x isNotEqualTo "" } != -1) then {
-        [_unit, _person get "name", _person get "face", _person get "speaker"] remoteExec ["RW_fnc_objectiveIdentity", 0, _unit];
+        [_unit, "RW_fnc_objectiveIdentity", [_person get "name", _person get "face", _person get "speaker"]] call RW_fnc_unitJip;
     };
 };
 
@@ -121,8 +121,8 @@ _unit addEventHandler ["Killed", {
     [_informant] call RW_fnc_kcReport;
 }];
 
-// The action is on this man, not on every man. The unit is the JIP id, so it leaves with him.
-[_unit] remoteExec ["RW_fnc_kcAction", 0, _unit];
+// The action is on this man, not on every man, and leaves with him.
+[_unit, "RW_fnc_kcAction"] call RW_fnc_unitJip;
 
 if (_informant get "debug") then {
     diag_log format ["RW Kit Carson '%1': %2 (%3) at grid %4 with %5 line(s).", _id, name _unit, typeOf _unit, _informant get "grid", count _lines];

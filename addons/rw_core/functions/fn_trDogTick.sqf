@@ -19,7 +19,7 @@ private _height = _settings get "triggerHeight";
 private _enemies = (_dog nearEntities [["CAManBase"], _range]) select {
     alive _x
     && {(side group _x) isEqualTo _enemySide}
-    && {((getPosATL _x) select 2) <= _height}
+    && {((ASLToAGL getPosASL _x) select 2) <= _height}
     && {!(_x getVariable ["RW_signalTarget", false])}
     && {!(_x getVariable ["RW_cd_disguised", false])}
 };

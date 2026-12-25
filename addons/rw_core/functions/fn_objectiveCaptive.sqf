@@ -79,8 +79,8 @@ _unit allowFleeing 0;
 if (_settings get "dynamicSimulation") then { _group enableDynamicSimulation true };
 
 if ([_captive get "name", _captive get "face", _captive get "speaker"] findIf { _x isNotEqualTo "" } != -1) then {
-    // The JIP entry is keyed to the unit, so it is dropped when the unit is deleted.
-    [_unit, _captive get "name", _captive get "face", _captive get "speaker"] remoteExec ["RW_fnc_objectiveIdentity", 0, _unit];
+    // Reaches players who join later too, whatever pose he is put in below.
+    [_unit, "RW_fnc_objectiveIdentity", [_captive get "name", _captive get "face", _captive get "speaker"]] call RW_fnc_unitJip;
 };
 
 if (_restrain) then {
@@ -127,6 +127,8 @@ _unit setVariable ["RW_captive", [_objective, _captive, _onChange, _fnc_log, _de
 _unit addEventHandler ["Killed", {
     params ["_unit", "_killer", "_instigator"];
     (_unit getVariable "RW_captive") params ["_objective", "_captive", "_onChange", "_fnc_log", "_debug"];
+    // Drop the queued pose, so a player who joins later does not see the body sitting or standing.
+    remoteExec ["", _unit];
     if ((_captive get "state") == "extracted") exitWith {};
 
     // The instigator is the gunner or driver when a vehicle does the killing.

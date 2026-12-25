@@ -90,7 +90,7 @@ if (_pending isEqualTo []) exitWith {
     ["No gun positions are free."] call _fnc_tell
 };
 
-[{
+private _fnc_assign = {
     params ["_vehicle", "_group", "_pending", "_settings", "_localCall", "_callerOwner"];
 
     private _fnc_tell = {
@@ -163,4 +163,19 @@ if (_pending isEqualTo []) exitWith {
         diag_log format ["RW AI Crew '%1': assigned %2 gunners to %3.", _id, count _crew, typeOf _vehicle];
     };
     [format ["AI crew assigned: %1 gunners.", count _crew]] call _fnc_tell;
-}, [_vehicle, _group, _pending, _settings, _localCall, _callerOwner], 1] call CBA_fnc_waitAndExecute;
+};
+
+// The pilot's machine owns the vehicle and seats them, so a slow one gets up to 15 s. After that, or once all of them sit
+// (1 s at the least), whoever has a seat is the crew.
+[
+    {
+        params ["_vehicle", "", "_pending", "", "", "", "_from"];
+        time - _from >= 1 && {
+            !alive _vehicle || {_pending findIf { alive (_x select 0) && {vehicle (_x select 0) != _vehicle} } == -1}
+        }
+    },
+    _fnc_assign,
+    [_vehicle, _group, _pending, _settings, _localCall, _callerOwner, time],
+    15,
+    _fnc_assign
+] call CBA_fnc_waitUntilAndExecute;

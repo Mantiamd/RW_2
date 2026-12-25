@@ -54,6 +54,9 @@ if (isNil "RW_contacts_killHandler") then {
 
 {
     _x setVariable ["RW_contacts_tracked", _tracked];
+    // A logistics load passes its groups again when it takes on more men, and one check per group is enough.
+    if (_x getVariable ["RW_contacts_watched", false]) then { continue };
+    _x setVariable ["RW_contacts_watched", true];
 
     // Checked every few seconds rather than every frame because the result only feeds the export.
     [{
@@ -63,6 +66,8 @@ if (isNil "RW_contacts_killHandler") then {
         if (isNull _group || {(units _group) findIf { alive _x } == -1}) exitWith {
             [_handle] call CBA_fnc_removePerFrameHandler;
         };
+        // Handcuffed men still know what they see, but they report to nobody.
+        if !([_group] call RW_fnc_groupActive) exitWith {};
 
         // The gap is shared by every group of the module, so two squads seeing the same enemy log it once.
         private _last = _tracked getOrDefault ["lastDetection", -1];

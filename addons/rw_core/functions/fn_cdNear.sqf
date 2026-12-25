@@ -19,5 +19,5 @@ allPlayers findIf {
     && {_x getVariable ["RW_cd_disguised", false]}
     && {(side group _x) isEqualTo _side}
     && {_x inArea _trigger}
-    && {_height < 0 || {((getPosATL _x) select 2) <= _height}}
+    && {_height < 0 || {((ASLToAGL getPosASL _x) select 2) <= _height}}
 } != -1

@@ -1,7 +1,7 @@
 /*
     Builds one Ambient Sound zone's settings from an Eden module (object) or an import instruction (hashmap).
-    Missing or invalid values use the defaults below. Each enabled set is appended to "sounds" as
-    ["addon", path] or ["mission", path], so playback knows where the file has to be resolved.
+    Missing or invalid values use the defaults below. Each enabled set appends its addon paths to
+    "sounds". A path has no leading backslash, because playSound3D does not take one.
     Further sets are more checkboxes added the same way as the monkey calls.
 */
 params ["_source", ["_id", "", [""]]];
@@ -46,11 +46,13 @@ _settings set ["volume", ((_settings get "volume") max 0) min 2];
 private _sounds = [];
 if (_settings get "monkeySounds") then {
     _sounds append [
-        ["addon", "\rw_core\sounds\ambient\monkeys_1.ogg"],
-        ["addon", "\rw_core\sounds\ambient\monkeys_2.ogg"],
-        ["addon", "\rw_core\sounds\ambient\monkeys_howling.ogg"]
+        "rw_core\sounds\ambient\monkeys_1.ogg",
+        "rw_core\sounds\ambient\monkeys_2.ogg"
     ];
 };
 _settings set ["sounds", _sounds];
+if (_sounds isEqualTo []) then {
+    [format ["%1 has every sound set turned off, so it plays nothing.", _label]] call RW_fnc_warn;
+};
 
 _settings

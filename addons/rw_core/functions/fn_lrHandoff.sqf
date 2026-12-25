@@ -199,14 +199,7 @@ private _leftUnits = (_pending get "leftUnits") select { !isNull _x };
 private _leftVehicle = _pending get "leftVehicle";
 private _delete = _mode == "finish" && {param [3, false]};
 if (_delete) then {
-    ["handoff", [_leftVehicle] + _leftUnits] call RW_fnc_tagGone;
-    if (alive _leftVehicle) then {
-        _leftVehicle setVariable ["RW_boatRoute_deleting", true];
-        { _leftVehicle deleteVehicleCrew _x } forEach (crew _leftVehicle);
-        deleteVehicle _leftVehicle;
-    };
-    { deleteVehicle _x } forEach _leftUnits;
-    { if (!isNull _x && {units _x isEqualTo []}) then { deleteGroup _x } } forEach (_pending get "leftGroups");
+    ["handoff", [_leftVehicle] select { alive _x }, _leftUnits, _pending get "leftGroups"] call RW_fnc_removeSpawned;
 } else {
     if (_leftUnits isNotEqualTo [] || {!isNull _leftVehicle}) then {
         private _walk = _pending get "walk";
@@ -223,18 +216,7 @@ if (_delete) then {
 
 if ((_pending get "release") == "carry" && {!_delete}) then {
     private _path = ((_route get "stages") select (_load get "stage")) get "path";
-    {
-        private _group = _x;
-        while { count waypoints _group > 0 } do { deleteWaypoint ((waypoints _group) select 0) };
-        {
-            private _wp = _group addWaypoint [_x, 0];
-            _wp setWaypointType "MOVE";
-            _wp setWaypointCompletionRadius 8;
-        } forEach (_path select [1, count _path - 1]);
-        // The group may still point past its old waypoints, and its men may hold an order of their own.
-        _group setCurrentWaypoint [_group, 0];
-        { _x doFollow leader _group } forEach units _group;
-    } forEach ((_load get "groups") select { !isNull _x });
+    { [_x, _path, 8, 100] call RW_fnc_lrWaypoints } forEach ((_load get "groups") select { !isNull _x });
 };
 
 if (_debug) then {

@@ -55,6 +55,7 @@ if (isNil "RW_ac_menus") then { RW_ac_menus = createHashMap };
 
             private _dismissAction = [format ["RW_ac_%1_dismiss", _key], "Dismiss AI Crew", "\a3\ui_f\data\IGUI\Cfg\Actions\eject_ca.paa", _drop, _dismiss] call ace_interact_menu_fnc_createAction;
             [_vehicle, 1, ["ACE_SelfActions", format ["RW_ac_%1", _key]], _dismissAction] call ace_interact_menu_fnc_addActionToObject;
-        }, [_netId, _key]] call CBA_fnc_waitUntilAndExecute;
+        // One deleted before this player joined never comes, so the wait ends. A later message starts it again.
+        }, [_netId, _key], 300, { RW_ac_menus deleteAt (_this select 0) }] call CBA_fnc_waitUntilAndExecute;
     };
 } forEach _entries;

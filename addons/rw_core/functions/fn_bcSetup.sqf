@@ -40,6 +40,14 @@ _trigger setVariable ["RW_bc_unit", _unit];
 _trigger setVariable ["RW_bc_settings", _settings];
 _unit setVariable ["RW_bc_trigger", _trigger];
 
+// Without him the trigger would be evaluated for the rest of the mission. MPKilled, because he may be local to a
+// headless client; the trigger is only known here.
+_unit addMPEventHandler ["MPKilled", {
+    params ["_unit"];
+    if (isServer) then { deleteVehicle (_unit getVariable ["RW_bc_trigger", objNull]) };
+}];
+_unit addEventHandler ["Deleted", { deleteVehicle ((_this select 0) getVariable ["RW_bc_trigger", objNull]) }];
+
 if (_settings get "debug") then {
     diag_log format ["RW Bad Civi '%1': %2 (%3) will draw %4 within %5 m of %6.",
         _settings getOrDefault ["id", ""], name _unit, typeOf _unit, _settings get "weapon", _distance, _settings get "triggerSide"];

@@ -22,13 +22,7 @@ private _keep = [];
             if (local _group) then { deleteGroup _group } else { [_group] remoteExec ["deleteGroup", groupOwner _group] };
         };
     } else {
-        if (local _group) then {
-            [_vehicle] call RW_fnc_acFollow;
-        } else {
-            if (!isNull _group && {groupOwner _group > 0}) then {
-                [_vehicle] remoteExec ["RW_fnc_acFollow", groupOwner _group];
-            };
-        };
+        [_vehicle] call RW_fnc_acFollow;
 
         private _crew = _vehicle getVariable ["RW_ac_crew", []];
         private _changed = false;

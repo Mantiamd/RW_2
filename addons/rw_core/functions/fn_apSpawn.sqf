@@ -46,6 +46,7 @@ private _count = _settings get "waypointCount";
 private _pauseMin = _settings get "waypointPauseMin";
 private _pauseMax = _settings get "waypointPauseMax";
 private _startDir = random 360;
+private _first = [];
 for "_i" from 0 to (_count - 1) do {
     private _wpPos = _center getPos [_radius * (0.8 + random 0.2), _startDir + _i * 360 / _count];
 
@@ -55,12 +56,16 @@ for "_i" from 0 to (_count - 1) do {
     // A waypoint inside a Home Base exclusion area is left out, so the patrol keeps to the outside of the base.
     if !([_safePos] call RW_fnc_hbOutside) then { continue };
 
+    if (_first isEqualTo []) then { _first = _safePos };
     private _wp = _group addWaypoint [_safePos, 0];
     _wp setWaypointType "MOVE";
     _wp setWaypointTimeout [_pauseMin, (_pauseMin + _pauseMax) / 2, _pauseMax];
     _wp setWaypointCompletionRadius 20;
 };
-(_group addWaypoint [_center, 0]) setWaypointType "CYCLE";
+// CYCLE goes on to the waypoint nearest to it, so it lies on the first one (as RW_fnc_objectiveGarrison does). At the
+// centre, where all of them are about as far away, part of the loop could be left out.
+if (_first isEqualTo []) then { _first = _center };
+(_group addWaypoint [_first, 0]) setWaypointType "CYCLE";
 
 _patrol set ["spawned", true];
 _patrol set ["groupSize", count units _group];

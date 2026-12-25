@@ -5,7 +5,7 @@
 
     enableChannel leaves text on. Turning text off there also turns off markers, and scripted chat has to keep
     a channel. Player text is hidden by HandleChatMessage and player markers are removed by MarkerCreated.
-    Both checks use the sender's side, so a blocked side cannot be read or seen by anyone. ACRE is not touched.
+    Both checks use the side of the sender's group (an unconscious or captive unit itself reads as civilian), so a blocked side cannot be read or seen by anyone. ACRE is not touched.
 
     The handlers are run later by the engine, so they cannot use variables from this script. Everything they
     need lives in missionNamespace.
@@ -13,7 +13,7 @@
 if (!hasInterface) exitWith {};
 if (isNil "RW_sc_settings" || {isNull player}) exitWith {};
 
-private _side = switch (side player) do {
+private _side = switch (side group player) do {
     case east: { "east" };
     case west: { "west" };
     case independent: { "independent" };
@@ -45,7 +45,7 @@ addMissionEventHandler ["HandleChatMessage", {
     if (_channel < 0 || {_channel > 5}) exitWith { false };
     if (isNull _person || {isNil "RW_sc_settings"}) exitWith { false };
 
-    private _sender = switch (side _person) do {
+    private _sender = switch (side group _person) do {
         case east: { "east" };
         case west: { "west" };
         case independent: { "independent" };
@@ -75,7 +75,7 @@ addMissionEventHandler ["MarkerCreated", {
     if (_channelNumber < 0 || {_channelNumber > 5}) exitWith {};
     if (isNil "RW_sc_settings" || {isNull player}) exitWith {};
 
-    private _placer = switch (side player) do {
+    private _placer = switch (side group player) do {
         case east: { "east" };
         case west: { "west" };
         case independent: { "independent" };

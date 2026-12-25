@@ -14,6 +14,8 @@
     or a new walk. When it passes, a man who was stopped for the reply gets movement back, and a posed man is
     turned back to the direction the reply saved.
 
+    A handcuffed resident is left alone. Once he is freed he picks up his day again from "go".
+
     _sun is [sunrise, sunset], worked out once per tick.
 */
 params [
@@ -29,6 +31,29 @@ private _settings = _village get "settings";
 private _state = _resident get "state";
 private _asleepNow = [dayTime, _sun select 0, _sun select 1, _resident get "wakeAt", _resident get "bedAt"] call RW_fnc_caAsleep;
 
+// Poses and orders would fight the ACE handcuff animation and the player escorting him. MOVE is given back only once he
+// is freed, so nothing here moves him while he is held.
+if (_unit getVariable ["ace_captives_isHandcuffed", false]) exitWith {
+    if (_resident getOrDefault ["held", false]) exitWith {};
+    _resident set ["held", true];
+    // Drop the queued pose, so a player who joins later does not see him in it.
+    if (_resident get "posed") then { remoteExec ["", _unit] };
+    private _mat = _resident get "mat";
+    if (!isNull _mat) then { deleteVehicle _mat };
+    _resident set ["mat", objNull];
+    _resident set ["posed", false];
+    _resident set ["pose", ""];
+    _resident set ["talkUntil", 0];
+    _resident set ["talkHeld", false];
+    _resident set ["talkDir", -1];
+    _resident set ["state", "go"];
+    _unit setVariable ["RW_ca_asleep", false, true];
+};
+if (_resident getOrDefault ["held", false]) then {
+    _resident set ["held", false];
+    _unit enableAI "MOVE";
+};
+
 // Hands movement back after a job or a sleep, otherwise MOVE stays off and he cannot walk.
 private _fnc_release = {
     if (_resident get "posed") then {
@@ -39,10 +64,13 @@ private _fnc_release = {
     };
 };
 
-// playMoveNow does not stick, so a resident who is working or asleep is put back into his pose on every pass.
+// playMoveNow does not stick, so a resident who is working or asleep is put back into his pose when he has left it
+// here. It is also sent every 30 s, for a machine where only his copy left it.
 private _fnc_hold = {
     private _pose = _resident getOrDefault ["pose", ""];
-    if (_resident get "posed" && {_pose isNotEqualTo ""}) then {
+    if (_resident get "posed" && {_pose isNotEqualTo ""}
+        && {animationState _unit != _pose || {time - (_resident getOrDefault ["poseSentAt", -1e9]) >= 30}}) then {
+        _resident set ["poseSentAt", time];
         [_unit, _pose] remoteExec ["playMoveNow", 0, _unit];
     };
 };

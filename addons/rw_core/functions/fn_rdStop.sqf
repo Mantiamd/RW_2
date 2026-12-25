@@ -93,7 +93,7 @@ if (_team && {_settings get "enablePatrol"}) then {
     private _crossings = [_previous, _duration, _settings get "patrolInterval"] call RW_fnc_rdCrossings;
     RW_rd_groupTime set [_groupId, _previous + _duration];
 
-    RW_rd_patrols = RW_rd_patrols select { !isNull _x && {(units _x) findIf { alive _x } != -1} };
+    RW_rd_patrols = RW_rd_patrols select { !isNull _x && {[_x] call RW_fnc_groupActive} };
     private _room = ((_settings get "maxPatrols") - count RW_rd_patrols) max 0;
     private _spawned = 0;
     for "_i" from 1 to (_crossings min _room) do {
@@ -127,7 +127,7 @@ if (_elapsed < (_settings get "cooldown")) exitWith {
     };
 };
 
-RW_rd_hunters = RW_rd_hunters select { !isNull _x && {(units _x) findIf { alive _x } != -1} };
+RW_rd_hunters = RW_rd_hunters select { !isNull _x && {[_x] call RW_fnc_groupActive} };
 if ((count RW_rd_hunters + RW_rd_huntsPending) >= (_settings get "maxHunters")) exitWith {
     if (_debug) then {
         diag_log format ["RW Radio: %1 was not hunted. %2 hunter groups are already out.", name _unit, _settings get "maxHunters"];

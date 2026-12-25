@@ -4,7 +4,8 @@
     (it sleeps). Server only.
 
     While it runs, the gunner's own targeting is off and the group is on hold fire (BLUE), so only the script's
-    fire command shoots. The loop that still owns the gun puts them back when it ends.
+    fire command shoots. The loop that still owns the gun puts them back when it ends. Two guns can share a group,
+    so the group keeps its own mode and the list of guns holding it, and gets the mode back from the last of them.
     Each loop takes a generation number on the gun and stops as soon as a newer one exists, because two loops on
     one gun would fight over the turret.
 */
@@ -32,9 +33,13 @@ private _fnc_active = {
     && {(_gun getVariable ["RW_aa_generation", 0]) == _generation}
 };
 
-// Stored on the gun only once, so a loop that overlaps another can never save BLUE as the mode to restore.
+// Saved only while no gun holds the group, so an overlapping loop or a second gun can never save BLUE as the mode to
+// restore.
 private _group = group _gunner;
-if (isNil {_gun getVariable "RW_aa_prevMode"}) then { _gun setVariable ["RW_aa_prevMode", combatMode _group] };
+private _holding = (_group getVariable ["RW_aa_holding", []]) select { !isNull _x };
+if (_holding isEqualTo []) then { _group setVariable ["RW_aa_prevMode", combatMode _group] };
+_holding pushBackUnique _gun;
+_group setVariable ["RW_aa_holding", _holding];
 _gunner disableAI "AUTOTARGET";
 _gunner disableAI "TARGET";
 _group setCombatMode "BLUE";
@@ -98,15 +103,24 @@ while { (call _fnc_active) && {alive _gun} && {(gunner _gun) isEqualTo _gunner} 
 
 deleteVehicle _helper;
 
-if ((_gun getVariable ["RW_aa_generation", 0]) == _generation) then {
+private _owner = (_gun getVariable ["RW_aa_generation", 0]) == _generation;
+// A newer loop on this gun keeps the hold, unless its gunner is from another group. A deleted gun holds nothing.
+if (!isNull _group && {_owner || {isNull _gun} || {group gunner _gun isNotEqualTo _group}}) then {
+    private _left = (_group getVariable ["RW_aa_holding", []]) select { !isNull _x && {_x isNotEqualTo _gun} };
+    _group setVariable ["RW_aa_holding", _left];
+    private _prevMode = _group getVariable ["RW_aa_prevMode", ""];
+    if (_left isEqualTo [] && {_prevMode != ""}) then {
+        _group setCombatMode _prevMode;
+        _group setVariable ["RW_aa_prevMode", nil];
+    };
+};
+
+if (_owner) then {
     _gun setVariable ["RW_aa_burstActive", false];
     if (!isNull _gunner && {alive _gunner}) then {
         _gunner enableAI "AUTOTARGET";
         _gunner enableAI "TARGET";
     };
-    private _prevMode = _gun getVariable ["RW_aa_prevMode", ""];
-    if (_prevMode != "" && {!isNull _group}) then { _group setCombatMode _prevMode };
-    _gun setVariable ["RW_aa_prevMode", nil];
     // A loop that ended on its own (target lost, gunner replaced) hands the decision back to the gun tick.
     if ((_gun getVariable ["RW_aa_state", ""]) in ["BLINDFIRE", "AIMEDFIRE"]) then { _gun setVariable ["RW_aa_state", "PREPPED"] };
 };

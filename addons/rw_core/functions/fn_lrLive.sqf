@@ -10,7 +10,8 @@
     Otherwise progress follows the carrier along the path, the load is done once the carrier reaches the end of the
     leg, and the carrier holds short of the end while the next stage still has a load in it. A truck also holds
     while the supplies are handed to it or from it (load "pending"); mules are left to RW_fnc_lrHandoff then,
-    because they walk to the truck to take their packs.
+    because they walk to the truck to take their packs. A carrier that stops for any other reason gets its orders
+    again and is in the end moved on (RW_fnc_lrUnstick), so it never holds up the loads behind it for good.
 */
 params [["_route", createHashMap, [createHashMap]], ["_load", createHashMap, [createHashMap]]];
 
@@ -72,10 +73,16 @@ if (_lost) exitWith {
     };
 };
 
-private _here = if (_type == "carry") then { getPosATL (_carrying select 0) } else { getPosATL _vehicle };
+// The first mule still on his feet speaks for the carry, so one lying unconscious does not hold its progress back.
+private _upright = _carrying findIf { lifeState _x != "INCAPACITATED" && {!(_x getVariable ["ACE_isUnconscious", false])} };
+private _here = if (_type == "carry") then { getPosATL (_carrying select (_upright max 0)) } else { getPosATL _vehicle };
 private _along = [_path, _here] call RW_fnc_lrAlong;
-// A path that doubles back can put a far stretch nearest the carrier, so a big jump is not taken as progress.
-if (_along > (_load get "progress") && {_along - (_load get "progress") < 300}) then { _load set ["progress", _along] };
+// A path that doubles back can put a far stretch nearest the carrier, so a big jump is not taken as progress, unless
+// there has been none for a minute: a carrier that went round something is then further along than its progress says,
+// and would never catch up with it.
+private _move = _load getOrDefault ["move", createHashMap];
+private _stalled = (_move getOrDefault ["stage", -1]) == _index && {time - (_move get "since") > 60};
+if (_along > (_load get "progress") && {_stalled || {_along - (_load get "progress") < 300}}) then { _load set ["progress", _along] };
 
 private _arrived = switch (_type) do {
     case "boat": { ((_load get "column") getOrDefault ["state", ""]) == "ARRIVED" };
@@ -120,3 +127,5 @@ switch (_type) do {
         } forEach _movers;
     };
 };
+
+[_route, _load, [_units select _fnc_able, _carrying] select (_type == "carry"), _hold, [_length, _length - _short] select _nextBusy] call RW_fnc_lrUnstick;

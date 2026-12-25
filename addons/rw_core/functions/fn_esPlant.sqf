@@ -20,7 +20,8 @@ if (!isNull _wearer && {_wearer isKindOf "CAManBase"}) then { _subject = _wearer
 
 private _kind = "cargo";
 private _side = sideUnknown;
-if (_subject isKindOf "WeaponHolder") then {
+// The dead drop their weapons in a WeaponHolderSimulated, which is not a WeaponHolder.
+if (_subject isKindOf "WeaponHolder" || {_subject isKindOf "WeaponHolderSimulated"}) then {
     _kind = "holder";
 } else {
     if (_subject isKindOf "CAManBase") then {

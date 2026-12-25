@@ -21,7 +21,9 @@ private _me = getPosASL (vehicle player);
     private _d = _me distance2D [_px, _py];
     private _objs = RW_ft_obj getOrDefault [_key, []];
     if (_d < _show) then {
-        if (_objs isEqualTo []) then {
+        // Unscheduled, so RW_fnc_ftApply cannot replace or remove the print between building its panels and storing them.
+        if (_objs isEqualTo []) then { isNil {
+            if !((RW_ft_c getOrDefault [_key, []]) isEqualTo _print) exitWith {};
             private _texture = RW_ft_textures param [_tex, RW_ft_textures select 0];
             // Seed from the position, so every machine lays the same print the same way.
             private _seed = floor ((_px * 13 + _py * 7) mod 1000);
@@ -50,7 +52,7 @@ private _me = getPosASL (vehicle player);
                 _objs pushBack _panel;
             } forEach _layout;
             RW_ft_obj set [_key, _objs];
-        };
+        } };
     } else {
         if (_objs isNotEqualTo [] && {_d > _show + 10}) then {
             { deleteVehicle _x } forEach _objs;

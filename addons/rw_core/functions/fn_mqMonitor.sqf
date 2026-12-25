@@ -113,9 +113,14 @@ params [
             };
             _assaulted = true;
             _args set [9, true];
-            _zone set ["dismounted", true];
-            [_zone] call RW_fnc_mqReport;
         };
+    };
+
+    // Reported when a passenger is really out, not when the order is given: a column can have none, or lose them all.
+    if (_ordered && {_paxAlive} && {!(_zone get "dismounted")}
+        && {(units _passengers) findIf { alive _x && {isNull objectParent _x} } != -1}) then {
+        _zone set ["dismounted", true];
+        [_zone] call RW_fnc_mqReport;
     };
 
     if (_debug) then {

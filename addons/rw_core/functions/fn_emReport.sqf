@@ -38,7 +38,8 @@ private _markers = [];
 
         if (_trigger != "Timer") then {
             private _pos = getPosATL _explosive;
-            _rows pushBack [
+            // Class and position first, to sort by: sort does not look inside the row's own [key, value] pairs.
+            _rows pushBack [_ammo, _pos select 0, _pos select 1, _pos select 2, [
                 ["ammo", _ammo],
                 ["magazine", _magazine],
                 ["trigger", _trigger],
@@ -47,7 +48,7 @@ private _markers = [];
                 ["owner", _record get "owner"],
                 ["detonator", _record get "detonator"],
                 ["side", _record get "side"]
-            ];
+            ]];
             if (RW_em_debug) then {
                 private _text = [_trigger, "unknown trigger"] select (_trigger isEqualTo "");
                 if ((_record get "owner") isNotEqualTo "") then { _text = _text + " " + (_record get "owner") };
@@ -60,7 +61,7 @@ _rows sort true;
 
 ["emplaced", [
     ["type", "emplacedMunitions"],
-    ["munitions", _rows]
+    ["munitions", _rows apply { _x select 4 }]
 ]] call RW_fnc_setResult;
 
 if (RW_em_debug) then {

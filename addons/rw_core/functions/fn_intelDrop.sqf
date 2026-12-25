@@ -16,6 +16,9 @@ private _carriers = _settings get "intelCarriers";
 private _debug = _settings getOrDefault ["debug", false];
 
 {
+    // A logistics load passes its men again when it takes on more, and each man has one roll.
+    if (_x getVariable ["RW_intel_rolled", false]) then { continue };
+    _x setVariable ["RW_intel_rolled", true];
     // The carrier list is lower case, as RW_fnc_readSettings returns every list.
     if ((_carriers isEqualTo [] || {(toLower typeOf _x) in _carriers}) && {random 100 < _chance}) then {
         private _item = selectRandom _items;

@@ -45,12 +45,15 @@ private _systems = [];
 if (_settings get "includeSystems") then {
     private _ai = _units select { !isPlayer _x };
     private _counted = [];
+    // Filtered once: the loop below asks for it for every system.
+    private _allVehicles = vehicles select { alive _x && {_x isKindOf "AllVehicles"} };
     _systems = [
         ["Area patrols", "RW_areaPatrol", false],
         ["Foot patrols", "RW_footPatrol", false],
         ["Convoys", "RW_convoy", false],
         ["Mounted QRF", "RW_mq_response", true],
-        ["Reinforcements", "RW_rd_point", true],
+        ["Reinforcements", "RW_rf_party", true],
+        ["Radio groups", "RW_rd_point", true],
         ["Trackers", "RW_tracker", false],
         ["Waterway boats", "RW_waterway_lane", false],
         ["Boat routes", "RW_boatRoute", false],
@@ -77,7 +80,7 @@ if (_settings get "includeSystems") then {
             _ai select { !isNil { _x getVariable _var } }
         };
         private _taggedGroups = [];
-        private _taggedVehicles = vehicles select { alive _x && {_x isKindOf "AllVehicles"} && {!isNil { _x getVariable _var }} };
+        private _taggedVehicles = _allVehicles select { !isNil { _x getVariable _var } };
         {
             _taggedGroups pushBackUnique group _x;
             if (!isNull objectParent _x) then { _taggedVehicles pushBackUnique objectParent _x };

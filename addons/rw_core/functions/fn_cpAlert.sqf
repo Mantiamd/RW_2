@@ -15,8 +15,9 @@ private _group = _camp get "group";
         _x enableAI "MOVE";
         _x enableAI "PATH";
         _x doWatch objNull;
-        // Same JIP ID as the sit animation, so this replaces it and joining players don't see the unit sitting.
-        [_x, ""] remoteExec ["switchMove", 0, _x];
+        [_x, ""] remoteExec ["switchMove", 0];
+        // Drop the queued sit, so a player who joins later does not see him sitting.
+        remoteExec ["", _x];
     };
 } forEach units _group;
 _group setBehaviour "COMBAT";

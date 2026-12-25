@@ -28,4 +28,4 @@ _unit addEventHandler ["Killed", {
     [_route] call RW_fnc_lrReport;
 }];
 (_route get "units") pushBack _unit;
-[_unit] remoteExec ["RW_fnc_lrAction", 0, _unit];
+[_unit, "RW_fnc_lrAction"] call RW_fnc_unitJip;

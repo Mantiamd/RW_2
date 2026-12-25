@@ -3,8 +3,8 @@
     can call it, and only the first call does anything. Server only; safe unscheduled, because the sequence that
     sleeps runs in its own thread.
 
-    The signal is a whistle by day, 1 s before the volley, or at night an illumination flare over the channel, 3 s
-    before it. A trip flare at someone's feet will not sit on a boat, which is why the flare is a round in the air.
+    The signal is a whistle by day, 1 s before the volley, or at night a flare, 3 s before it: a trip flare set off
+    on the bank (the default), or a flare round over the channel when flareClassname is a CfgAmmo class.
     With _contact (true for early contact from a hit or nearby shot) the line opens fire with the signal, so players
     who fired first get no free seconds.
 
@@ -62,7 +62,7 @@ _site set ["signal", ["whistle", "flare"] select (!_isDay && {_flareClass != ""}
         // playSound3D is heard on every machine, so the server plays it once.
         private _source = _alive select 0;
         private _whistle = selectRandom ["enemy_whistle_2", "enemy_whistle_3", "enemy_whistle_4", "enemy_whistling_2", "enemy_whistling_3", "enemy_whistling_4"];
-        playSound3D [format ["\rw_core\sounds\reinforcements\%1.ogg", _whistle], _source, false, getPosASL _source, 5, 1, 300];
+        playSound3D [format ["rw_core\sounds\reinforcements\%1.ogg", _whistle], _source, false, getPosASL _source, 5, 1, 300];
     };
 
     if (!_contact) then { sleep _delay };

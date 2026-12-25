@@ -36,7 +36,7 @@ private _avoid = [];
 {
     if ((side _x) isEqualTo _huntSide) then {
         {
-            if (alive _x && {((getPosATL _x) select 2) <= _height}) then { _avoid pushBack (getPosATL _x) };
+            if (alive _x && {((ASLToAGL getPosASL _x) select 2) <= _height}) then { _avoid pushBack (getPosATL _x) };
         } forEach units _x;
     };
 } forEach allGroups;

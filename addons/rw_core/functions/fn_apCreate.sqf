@@ -39,8 +39,9 @@ _trigger setVariable ["RW_triggerHeight", _settings get "triggerHeight"];
 // setting, such as the ambushes and trackers, leave it 0 and stay ground only.
 _trigger setVariable ["RW_airRadius", _settings getOrDefault ["airRadius", 0]];
 _trigger setTriggerArea [_radius, _radius, 0, false, -1];
-_trigger setTriggerActivation [_triggerSide, "PRESENT", false];
-_trigger setTriggerStatements ["(thisList findIf { ((getPosATL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear} || {[thisTrigger] call RW_fnc_airTrigger}", "", ""];
+// Repeating when a light window holds it, so it follows who is there now (see RW_fnc_spawnScheduler).
+_trigger setTriggerActivation [_triggerSide, "PRESENT", (_settings get "activeTime") != "both"];
+_trigger setTriggerStatements ["(thisList findIf { ((ASLToAGL getPosASL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear} || {[thisTrigger] call RW_fnc_airTrigger}", "", ""];
 _trigger setVariable ["RW_areaPatrol", [_patrol, _settings]];
 
 // Presence alone does not fire it outside the window, so a side already in the radius spawns as the light changes.

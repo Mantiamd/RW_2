@@ -105,6 +105,22 @@
       ["debug", true]
     ],
     [
+      ["type", "civilianTrailPatrol"],
+      ["id", "L01_TP_Trail"],
+      ["grid", "03070712"],
+      ["minGroupSize", 1],
+      ["maxGroupSize", 3],
+      ["routeMode", "outAndBack"],
+      ["routeTypes", ["hidden", "track", "trail"]],
+      ["maxRouteLength", 1500],
+      ["triggerSide", "west"],
+      ["triggerRadius", 600],
+      ["repeat", true],
+      ["repeatInterval", 600],
+      ["maxActive", 1],
+      ["debug", true]
+    ],
+    [
       ["type", "convoy"],
       ["id", "L02_CV_Supply"],
       ["grid", "07330740"],
@@ -1055,6 +1071,10 @@
     ["sensorSystem", [
       ["debug", true],
       ["sensors", []]
+    ]],
+    ["remains", [
+      ["debug", true],
+      ["remains", []]
     ]]
   ]]
 ]

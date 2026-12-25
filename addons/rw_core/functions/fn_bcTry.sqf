@@ -23,8 +23,12 @@ if (_head isEqualTo "hold") exitWith {
             if (!isNull _group && {units _group isEqualTo []}) then { deleteGroup _group };
         };
 
-        removeAllWeapons _unit;
-        { _unit removeMagazine _x } forEach magazines _unit;
+        // Only the first time: when he changes owner later, his magazines are the intel he was given since.
+        if !(_unit getVariable ["RW_bc_stripped", false]) then {
+            _unit setVariable ["RW_bc_stripped", true, true];
+            removeAllWeapons _unit;
+            { _unit removeMagazine _x } forEach magazines _unit;
+        };
         _unit allowFleeing 0;
         _unit setBehaviour "CARELESS";
         _unit setCombatMode "BLUE";
@@ -83,6 +87,8 @@ if (!isServer || {isNull _trigger}) exitWith {};
 
 private _unit = _trigger getVariable ["RW_bc_unit", objNull];
 if (isNull _unit || {!alive _unit} || {_unit getVariable ["RW_bc_armed", false]}) exitWith {};
+// A prisoner or an unconscious man draws nothing. The trigger tries again the next time the side comes near.
+if (_unit getVariable ["ace_captives_isHandcuffed", false] || {_unit getVariable ["ACE_isUnconscious", false]}) exitWith {};
 
 private _settings = _trigger getVariable ["RW_bc_settings", createHashMap];
 if (random 100 >= (_settings get "chance")) exitWith {

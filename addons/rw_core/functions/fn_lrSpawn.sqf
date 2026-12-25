@@ -132,15 +132,6 @@ private _fnc_vehicle = {
     _made
 };
 
-private _fnc_waypoints = {
-    params ["_group", "_points", "_radius"];
-    {
-        private _wp = _group addWaypoint [_x, 0];
-        _wp setWaypointType "MOVE";
-        _wp setWaypointCompletionRadius _radius;
-    } forEach _points;
-};
-
 private _packs = [[], _load getOrDefault ["packs", []]] select _withPacks;
 
 if (_waiting) exitWith {
@@ -187,7 +178,7 @@ if (_waiting) exitWith {
             _group setSpeedMode "NORMAL";
             _group setCombatMode "YELLOW";
             _vehicle forceFollowRoad true;
-            [_group, _path select [_nextIndex, count _path - _nextIndex], 20] call _fnc_waypoints;
+            [_group, [_pos] + (_path select [_nextIndex, count _path - _nextIndex]), 20] call RW_fnc_lrWaypoints;
             // Held until the load is his; RW_fnc_lrLive lets him go once the handoff is done.
             (driver _vehicle) disableAI "MOVE";
             (driver _vehicle) setVariable ["RW_lr_hold", true];
@@ -301,7 +292,9 @@ if ((_stage get "kind") == "leg") then {
             // RW_boatRoute_deleting so the crew can go ashore.
             _vehicle addEventHandler ["GetOut", {
                 params ["_boat", "_role", "_unit"];
-                if (alive _unit && {alive _boat} && {!(_boat getVariable ["RW_boatRoute_deleting", false])}) then {
+                // Only the crew: a player who climbed aboard, or a prisoner being taken off, is free to leave.
+                if (alive _unit && {!isPlayer _unit} && {!(_unit getVariable ["ace_captives_isHandcuffed", false])}
+                    && {alive _boat} && {!(_boat getVariable ["RW_boatRoute_deleting", false])}) then {
                     [{
                         params ["_boat", "_unit", "_role"];
                         if (alive _unit && {alive _boat} && {isNull objectParent _unit}) then {
@@ -345,7 +338,7 @@ if ((_stage get "kind") == "leg") then {
             _group setSpeedMode "NORMAL";
             _group setCombatMode "YELLOW";
             _vehicle forceFollowRoad true;
-            [_group, _rest select [1, count _rest - 1], 20] call _fnc_waypoints;
+            [_group, _rest, 20] call RW_fnc_lrWaypoints;
         };
         case "carry": {
             private _mules = [];
@@ -359,7 +352,7 @@ if ((_stage get "kind") == "leg") then {
             _group setCombatMode "BLUE";
             _group setSpeedMode "LIMITED";
             _group setFormation "FILE";
-            [_group, _rest select [1, count _rest - 1], 8] call _fnc_waypoints;
+            [_group, _rest, 8, 100] call RW_fnc_lrWaypoints;
         };
     };
 } else {

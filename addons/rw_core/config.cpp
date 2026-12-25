@@ -50,7 +50,6 @@
 // PATROLMAX must match the maximum patrol radius the module's parser passes; 0 keeps every patrol on the minimum radius.
 // OUTERCOUNT must match the outer patrol count the module's parser passes; 0 spawns no outer patrols.
 #define RW_OBJ_DEFENDERS(CLASSES) RW_OBJ_DEFENDERS_LISTS(CLASSES,"""""",0,0)
-#define RW_OBJ_DEFENDERS_DEF(CLASSES,PATROLMAX) RW_OBJ_DEFENDERS_LISTS(CLASSES,"""""",PATROLMAX,0)
 #define RW_OBJ_DEFENDERS_OUTER(CLASSES,PATROLMAX,OUTERCOUNT) RW_OBJ_DEFENDERS_LISTS(CLASSES,"""""",PATROLMAX,OUTERCOUNT)
 #define RW_OBJ_DEFENDERS_LISTS(CLASSES,PATROLS,PATROLMAX,OUTERCOUNT) \
     RW_HEADING(HeadingDefenders,Defenders) \
@@ -137,7 +136,7 @@ class CfgPatches {
         // RW_2 version, written into the mission export and the Map Index export as rwVersion so the backend knows
         // which version made a file. Keep it equal to version in mod.cpp. Bump it whenever an instruction type, a
         // setting, or an export or import field changes.
-        rwVersion = "0.9.32";
+        rwVersion = "0.9.33";
         units[] = {"RW_Core_Module", "RW_Core_PlayerOptions", "RW_Core_RON", "RW_Core_EmplacedMunitions", "RW_Core_SensorSystem", "RW_Core_Remains", "RW_Core_AITweaks", "RW_Core_AreaPatrol", "RW_Core_FootPatrol", "RW_Core_NearAmbush", "RW_Core_WaterwayAmbush", "RW_Core_BoobyTrapArea", "RW_Core_Tracker", "RW_Core_Reinforcements", "RW_Core_MountedQRF", "RW_Core_Convoy", "RW_Core_BoatRoute", "RW_Core_LogisticsRoute", "RW_Core_RoadExport", "RW_Core_FlatArea", "RW_Core_WaterExport", "RW_Core_BuildingIndex", "RW_Core_FieldIndex", "RW_Core_MapIndex", "RW_Core_WaterwayAmbience", "RW_Core_CivilianTraffic", "RW_Core_CivilianTrailPatrol", "RW_Core_CivilianActivity", "RW_Core_AmbientSound", "RW_Core_LandAnimals", "RW_Core_PerfMonitor", "RW_Core_Destroy", "RW_Core_DestroyComms", "RW_Core_HVT", "RW_Core_POW", "RW_Core_POOSite", "RW_Core_MobileMortar", "RW_Core_MobileAA", "RW_Core_StaticDefense", "RW_Core_CompositionGrabber", "RW_Core_IntelTurnIn", "RW_Core_KitCarson", "RW_Core_Camp", "RW_Core_GenericObjective", "RW_Core_SmarterAA", "RW_Core_IgnoreAircraft", "RW_Core_EldestSon", "RW_Core_PsychWarfare", "RW_Core_Radio", "RW_Core_Wiretap", "RW_Core_Photograph", "RW_Core_SoilSample", "RW_Core_SR71Recovery", "RW_Core_Brightlight", "RW_Core_Debug", "RW_Core_Weather", "RW_Core_SideChat", "RW_Core_CovertDisguise", "RW_Core_AreaArsenal", "RW_Core_JIP", "RW_Core_HomeBase", "RW_Core_Spectator", "RW_Core_AICrew", "RW_Core_BadCivi"};
         weapons[] = {};
         requiredVersion = 2.10;
@@ -156,9 +155,13 @@ class CfgFunctions {
             class versionTellAdmins {};
             class moduleCore {};
             class importLoad {};
+            class importQueue {};
+            class importRun {};
             class registerInstruction {};
             class pairsToHashMap {};
             class warn {};
+            class unitJip {};
+            class unitJipRun {};
             class exportRequest {};
             class exportReceive {};
             class exportBuild {};
@@ -261,6 +264,7 @@ class CfgFunctions {
             class initAITweaks { postInit = 1; };
             class aiParseProfile {};
             class aiConfigureUnit {};
+            class aiAnimSpeed {};
             class aiReleaseWalk {};
             class aiWalkWatch {};
             class aiFlashlights {};
@@ -341,6 +345,8 @@ class CfgFunctions {
             class recordContact {};
             class tagFrom {};
             class tagGone {};
+            class removeSpawned {};
+            class groupActive {};
             class tagLog {};
             class airKilled {};
             class airHits { postInit = 1; };
@@ -396,6 +402,7 @@ class CfgFunctions {
             class wtMove {};
             class wtPlace {};
             class wtRetrieve {};
+            class wtReward {};
             class wtReport {};
         };
         class Compositions {
@@ -598,6 +605,7 @@ class CfgFunctions {
             file = "\rw_core\functions";
             class moduleBadCivi {};
             class initBadCivi { preInit = 1; };
+            class bcListen { postInit = 1; };
             class bcInstruction {};
             class bcParseSettings {};
             class bcCreate {};
@@ -702,6 +710,7 @@ class CfgFunctions {
             file = "\rw_core\functions";
             class moduleBoobyTrapArea {};
             class initBoobyTrapArea { preInit = 1; };
+            class btListen { postInit = 1; };
             class btInstruction {};
             class btParseSettings {};
             class btTypes {};
@@ -802,6 +811,8 @@ class CfgFunctions {
             class lrTick {};
             class lrAdvance {};
             class lrLive {};
+            class lrUnstick {};
+            class lrWaypoints {};
             class lrSpawn {};
             class lrPacks {};
             class lrHandoff {};
@@ -929,7 +940,6 @@ class CfgFunctions {
             class asSource {};
             class asFire {};
             class asPlay {};
-            class asPlayLocal {};
         };
         class LandAnimals {
             file = "\rw_core\functions";
@@ -2181,7 +2191,7 @@ class CfgVehicles {
             RW_OBJ_SMELL(150)
 
             RW_HEADING(HeadingPerformance,Performance)
-            RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the sentries while no player is near. The distance is the Dynamic Simulation setting in the Eden scenario attributes.",true)
+            RW_A_BOOL(DynamicSimulation,Use dynamic simulation,"Freeze the camp's bad civis while no player is near. The sentries are never frozen because they would stand up from their sit. The distance is the Dynamic Simulation setting in the Eden scenario attributes.",true)
 
             RW_INTEL_DROPS_DEF(10,"""O_hssn_nlf68_scout_mat49_localforce O_hssn_nlf68_scout_mat49_localforce O_hssn_nlf68_squadleader_ak_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1garand_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_squadleader_mat49_localforce O_hssn_nlf68_rifleman_m1carbine_localforce O_hssn_nlf68_rifleman_k98k_localforce""")
             RW_BAD_CIVI
@@ -2697,7 +2707,7 @@ class CfgVehicles {
             RW_A_NUM(MaxVehicles,Maximum vehicles,"Maximum number of vehicles in the column.",2)
             RW_A_STR(CrewClassname,Crew classnames,"Infantry classnames. Each driver and gunner and commander gets one at random. Empty uses the first passenger class or the vehicle default crew when there are no passengers. Separate with commas or new lines.","""O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_antitank_rpg2_sks O_hssn_pavn65_asstgunner_b40_type56 O_hssn_pavn65_squadleader_k50m O_hssn_pavn65_machinegunner_dp27 O_hssn_pavn65_asstgunner_dp27_sks O_hssn_pavn65_squadleader_sks O_hssn_pavn65_grenadier_sks O_hssn_pavn65_rifleman_sks O_hssn_pavn65_squadleader_type56 O_hssn_pavn65_ammobearer O_hssn_pavn65_rifleman_type56""")
             RW_A_BOOL(FillCargo,Fill cargo seats,"Fill every passenger seat from the passenger classnames. Full troop trucks add a lot of AI.",true)
-            RW_A_STR(PassengerClassnames,Passenger classnames,"Infantry classes picked at random to fill every passenger seat. They share one group and get out together. Separate with spaces or new lines.","""""")
+            RW_A_STR(PassengerClassnames,Passenger classnames,"Infantry classes picked at random to fill every passenger seat. They share one group and get out together. Empty sends the column with its crews only and no assault troops. Separate with spaces or new lines.","""""")
 
             RW_HEADING(HeadingDetection,Detection)
             RW_A_SIDE(TriggerSide,Trigger side,"A unit of the vehicle side inside the radius that knows about this side calls the column. This side is also the enemy whose detections and kills are counted.","""west""")
@@ -4446,7 +4456,7 @@ class CfgVehicles {
             RW_A_NUM(SeatMaxDistance,Seat maximum distance,"Meters from the module.",300)
 
             RW_HEADING(HeadingPilot,Pilot)
-            RW_A_STR(PilotClass,Pilot classname,"Infantry class of the downed pilot. Empty uses the pilot of the crash type.","""vn_b_men_aircrew_05""")
+            RW_A_STR(PilotClass,Pilot classname,"Infantry class of the downed pilot. Empty uses the pilot of the crash type.","""""")
             RW_A_STR(PilotName,Pilot name,"Name shown for the pilot in game. Empty keeps the unit name.","""""")
             RW_A_STR(PilotFace,Pilot face,"Face classname. Empty keeps the unit face.","""""")
             RW_A_STR(PilotSpeaker,Pilot voice,"Speaker classname. Empty keeps the unit voice.","""""")

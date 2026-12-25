@@ -64,6 +64,8 @@ _gun setVariable ["RW_objective", _objective];
 _gun addEventHandler ["Fired", {
     params ["_gun"];
     private _objective = _gun getVariable "RW_objective";
+    // Rounds a player fires from a captured gun are not the site's.
+    if !((gunner _gun) in (_objective get "crew")) exitWith {};
     if ((_objective get "firingSince") isEqualTo []) then {
         private _hours = floor dayTime;
         private _minutes = floor ((dayTime - _hours) * 60);

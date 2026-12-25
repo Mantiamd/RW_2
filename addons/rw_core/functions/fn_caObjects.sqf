@@ -1,8 +1,8 @@
 /*
     Places the village's scenery once at Create: boats and cages along the shore, and carts and stalls inside
-    each field. They are not part of the pooled residents and are never deleted. Each one is placed on the water
-    surface where it falls on water and on the ground elsewhere, and is frozen and made undamageable so a boat
-    does not drift off or sink. A kind is skipped when its spawn setting is off or its class list is empty.
+    each field. A field another village has already furnished is left out. They are not part of the pooled residents
+    and are never deleted. Each one is placed on the water surface where it falls on water and on the ground
+    elsewhere, and is frozen and made undamageable so a boat does not drift off or sink. A kind is skipped when its spawn setting is off or its class list is empty.
     Server only.
 
     fishingObjectCount is a total for the village. The shore list is already that many points, 4 m back from the
@@ -39,8 +39,14 @@ if ((_settings get "spawnFishingObjects") && {_fishing isNotEqualTo []} && {(_se
 
 private _fieldObjects = _settings get "fieldObjectClassnames";
 if ((_settings get "spawnFieldObjects") && {_fieldObjects isNotEqualTo []} && {(_settings get "fieldObjectCount") >= 1}) then {
+    // Villages close together find the same farmland, and nothing here is ever deleted.
+    private _taken = missionNamespace getVariable ["RW_ca_furnished", []];
+    private _own = [];
     {
         private _field = _x;
+        private _centre = _field get "pos";
+        if (_taken findIf { _x distance2D _centre < 50 } != -1) then { continue };
+        _own pushBack _centre;
         for "_i" from 1 to (_settings get "fieldObjectCount") do {
             // Anywhere in the rectangle, the same layout the field workers walk, but never inside a Home Base area:
             // up to 10 draws, and the object is left out when none lands outside.
@@ -50,6 +56,7 @@ if ((_settings get "spawnFieldObjects") && {_fieldObjects isNotEqualTo []} && {(
             };
         };
     } forEach (_settings get "fields");
+    RW_ca_furnished = _taken + _own;
 };
 
 _village set ["objects", _objects];

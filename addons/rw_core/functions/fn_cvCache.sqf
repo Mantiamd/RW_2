@@ -221,13 +221,7 @@ while { true } do {
             if (_entity get "reached") then {
                 // Deleting in view of players would look like vehicles vanishing, so it waits until none are near.
                 if (_things findIf { [_x, _safeDistance, _side] call RW_fnc_cacheNear } == -1) then {
-                    ["arrived", _vehicles + [_group] + (_entity get "passengerGroups")] call RW_fnc_tagGone;
-                    {
-                        private _vehicle = _x;
-                        { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);
-                        deleteVehicle _vehicle;
-                    } forEach _vehicles;
-                    { if (!isNull _x) then { { deleteVehicle _x } forEach (units _x); deleteGroup _x } } forEach ([_group] + (_entity get "passengerGroups"));
+                    ["arrived", _vehicles, [_group] + (_entity get "passengerGroups")] call RW_fnc_removeSpawned;
                     _entity set ["done", true];
                     if (_debug) then { diag_log format ["RW %1: convoy %2 reached its end and was deleted.", _label, _entity get "number"] };
                 };
@@ -235,8 +229,10 @@ while { true } do {
             };
 
             if (_things findIf { [_x, _radius + 200, _side, -1, _airKeep] call RW_fnc_cacheNear } != -1) then { continue };
+            // A vehicle with a prisoner aboard cannot go back to data, so it keeps the convoy on the map.
             private _usable = _vehicles select {
                 alive _x && {canMove _x} && {alive driver _x} && {driver _x in _men}
+                && {(crew _x) findIf { alive _x && {_x getVariable ["ace_captives_isHandcuffed", false]} } == -1}
             };
             if (_usable isNotEqualTo [] && {_men findIf { !((objectParent _x) in _usable) } == -1}) then {
                 [_entity, _men, _usable] call _fnc_despawn;

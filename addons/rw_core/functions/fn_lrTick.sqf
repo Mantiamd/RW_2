@@ -88,7 +88,11 @@ while { true } do {
     };
     if (!_night && {_nightSeen} && {!_nightOver}) then {
         _nightOver = true;
-        if (_debug) then { diag_log format ["RW %1: dawn, no more loads leave tonight.", _label] };
+        // Loads still waiting behind a full first stage stay home too. They never set off, so they are not in loadsSent.
+        private _waiting = { (_x get "state") == "queued" } count _loads;
+        _loads = _loads select { (_x get "state") != "queued" };
+        _route set ["loads", _loads];
+        if (_debug) then { diag_log format ["RW %1: dawn, no more loads leave tonight (%2 still waiting were dropped).", _label, _waiting] };
     };
 
     {
@@ -236,19 +240,7 @@ while { true } do {
                         case "carry": {
                             [_receivers] call _fnc_adopt;
                             private _path = _stage get "path";
-                            {
-                                private _group = _x;
-                                while { count waypoints _group > 0 } do { deleteWaypoint ((waypoints _group) select 0) };
-                                {
-                                    private _wp = _group addWaypoint [_x, 0];
-                                    _wp setWaypointType "MOVE";
-                                    _wp setWaypointCompletionRadius 8;
-                                } forEach (_path select [1, count _path - 1]);
-                                // The group may still point past its old waypoints, and its men may hold an order of
-                                // their own.
-                                _group setCurrentWaypoint [_group, 0];
-                                { _x doFollow leader _group } forEach units _group;
-                            } forEach ((_load get "groups") select { !isNull _x });
+                            { [_x, _path, 8, 100] call RW_fnc_lrWaypoints } forEach ((_load get "groups") select { !isNull _x });
                         };
                         // RW_fnc_lrLive lets the driver go now the load is his.
                         default { [_receivers] call _fnc_adopt };
@@ -350,12 +342,13 @@ while { true } do {
     _route set ["units", _units];
 
     // Spare carriers go once no trigger-side player is near. A boat crew first waits by the stash, then walks the
-    // whole crewLeaveDistance before that check, with a time limit in case they get stuck on the way.
+    // whole crewLeaveDistance before that check, with a time limit in case they get stuck on the way. A prisoner is no
+    // longer one of them: he neither walks off nor holds the rest here, and he is not deleted (RW_fnc_removeSpawned).
     private _leftovers = _route get "leftovers";
     {
         private _entry = _x;
         if (time < (_entry get "after")) then { continue };
-        private _alive = (_entry get "units") select { alive _x };
+        private _alive = (_entry get "units") select { alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} };
         if ((_entry get "walk") && {_alive isNotEqualTo []}) then {
             _entry set ["walk", false];
             private _distance = _settings get "crewLeaveDistance";
@@ -372,17 +365,10 @@ while { true } do {
         };
         private _to = _entry getOrDefault ["to", []];
         if (_to isNotEqualTo [] && {time < (_entry get "arriveBy")}
-            && {_alive findIf { (_x getVariable ["ace_captives_isHandcuffed", false]) || {(_x distance2D _to) < 15} } == -1}) then { continue };
+            && {_alive findIf { (_x distance2D _to) < 15 } == -1}) then { continue };
         private _things = _alive + ((_entry get "vehicles") select { alive _x });
         if (_things findIf { [getPosATL _x, _entry get "radius"] call _fnc_near } != -1) then { continue };
-        ["leftover", _things] call RW_fnc_tagGone;
-        {
-            private _vehicle = _x;
-            { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);
-            deleteVehicle _vehicle;
-        } forEach ((_entry get "vehicles") select { alive _x });
-        { deleteVehicle _x } forEach _alive;
-        { if (!isNull _x && {units _x isEqualTo []}) then { deleteGroup _x } } forEach (_entry getOrDefault ["groups", []]);
+        ["leftover", (_entry get "vehicles") select { alive _x }, (_entry get "units") select { alive _x }, _entry getOrDefault ["groups", []]] call RW_fnc_removeSpawned;
         _entry set ["done", true];
     } forEach _leftovers;
     _route set ["leftovers", _leftovers select { !(_x getOrDefault ["done", false]) }];

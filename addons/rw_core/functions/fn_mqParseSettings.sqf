@@ -96,6 +96,7 @@ _settings set ["vehicleClassnames", _vehicles];
 
 private _fnc_isMan = { isClass (configFile >> "CfgVehicles" >> _this) && {_this isKindOf "CAManBase"} };
 
+private _passengersGiven = (_settings get "passengerClassnames") isNotEqualTo [];
 _settings set ["passengerClassnames", (_settings get "passengerClassnames") select {
     private _ok = _x call _fnc_isMan;
     if (!_ok) then {
@@ -118,7 +119,8 @@ if (_crew isEqualTo [] && {(_settings get "passengerClassnames") isNotEqualTo []
 };
 _settings set ["crewClassname", _crew];
 
-if ((_settings get "fillCargo") && {(_settings get "passengerClassnames") isEqualTo []}) then {
+// An empty list is a choice (the default), so only a list with nothing usable in it is worth telling everyone about.
+if (_passengersGiven && {_settings get "fillCargo"} && {(_settings get "passengerClassnames") isEqualTo []}) then {
     [format ["%1 has no valid passenger classnames, so the column spawns with crew only.", _label]] call RW_fnc_warn;
 };
 

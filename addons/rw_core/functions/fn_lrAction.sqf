@@ -2,7 +2,7 @@
     Adds the "Question the prisoner" ACE action to one Logistics Route man. It shows only while ACE has him
     handcuffed. A class action on CAManBase does not show on the men who inherit from it, so the action is added to
     the unit itself, as Civilian Activity does. Runs on each player machine, including players who join later; sent
-    by RW_fnc_lrSpawn with the unit as the JIP id, so it leaves with him. The server picks the answer (RW_fnc_lrTalk).
+    by RW_fnc_lrMan through RW_fnc_unitJip, so it leaves with him. The server picks the answer (RW_fnc_lrTalk).
 */
 params [["_unit", objNull, [objNull]]];
 

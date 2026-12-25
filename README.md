@@ -53,6 +53,7 @@ campaign forward, and the FAQ.
 | --- | --- |
 | ACRE2 | The Radio module (battery drain, reaction patrols). Without ACRE the Radio module does nothing. |
 | LAMBS Danger | Patrols can opt into LAMBS group reinforcement. |
+| Glass | The Sensor System module, which records Glass's MINISID sensors. Without Glass it does nothing. |
 
 RW_2 does not require a particular map. The bundled RW Test mission and the examples use Tien Giang
 (`rtbf_tien_giang`).
@@ -73,6 +74,8 @@ for every system.
 | **Player Options** | Player limits and quality-of-life settings: gamma and view distance caps, unit traits, camouflage, forced faces, pain sounds, body bags, notebooks. |
 | **RON System** | Remain Overnight. A group leader saves the team's positions and loadouts with an ACE action, and next session moves them back there with another. Admins wipe a save with `#rwwipe`. |
 | **Emplaced Munitions** | Mines and claymores placed through ACE stay armed into the next session and reconnect to their owner's clacker. |
+| **Sensor System** | Glass sensors that players plant are recorded and stand again in the next session. The backend decides what each one picked up. |
+| **Remains** | Players' bodies and body bags left in the field stay there between sessions until they are brought to a Home Base. |
 | **AI Tweaks** | Skill profiles for the AI of a side, on the server and headless clients. |
 | **Smarter AA** | Static AA crews hear aircraft coming, fire blind through the canopy with lead, and reach farther than the normal AI. |
 | **Ignore Aircraft** | Ground AI ignore fast or high aircraft so they keep to their waypoints. Low and slow aircraft are still targets. |
@@ -206,7 +209,7 @@ commands are also in the ACE self-interaction menu.
 | [`addons/rw_core/`](addons/rw_core/) | The framework: module configs (`config.cpp`), all scripts (`functions/`), sounds and UI. |
 | [`addons/rw_objects/`](addons/rw_objects/) | Intel and prop items, models and textures. |
 | `addons/rtbf_campaign_*/` | Character faces, one addon per set (US advisors, LDNN, PRU, Vietnamese young, middle-aged and older). See [`docs/CHARACTERS.md`](docs/CHARACTERS.md). |
-| [`examples/`](examples/) | Example `rw_import.txt` files: `rw_import_test_all.txt` covers every system, and smaller files show single systems. |
+| [`examples/`](examples/) | Example `rw_import.txt` files: `rw_import_test_all.txt` covers every system, and smaller files show single systems. The `*_map_index` folders hold the map indexes the static check reads map sizes from. |
 | [`missions/RW_Test.rtbf_tien_giang/`](missions/RW_Test.rtbf_tien_giang/) | The RW Test mission for trying every system in game. |
 | [`tools/`](tools/) | Build, dev-link, static check, unattended test runner and RPT summary scripts. |
 | `mod.cpp` | Mod metadata and the RW_2 version. |
@@ -220,11 +223,12 @@ commands are also in the ACE self-interaction menu.
 - **Live editing:** `tools\dev-link.ps1` links the source into your Arma install and the test mission into your
   profile, so a game started with `-filePatching` loads the loose scripts.
 - **Static checks:** `python tools\static_check.py` runs the checks that need no game in a few seconds.
-  `--import <file>` checks a single import file (it currently assumes Tien Giang).
+  `--import <file>` checks a single import file, with its grids checked against the size of the map in its header. A map
+  without an index in `examples/` gets a warning and is checked against Tien Giang's size.
 - **In-game testing:** the [RW Test mission](missions/RW_Test.rtbf_tien_giang/README.md) spawns any system on demand,
   shows what to check for each one, and records a verdict.
 - **Unattended runs:** `tools\test-run.ps1` plays the test catalog or an import file in Arma without anyone at the
-  keyboard. [tools/TEST_HARNESS.md](tools/TEST_HARNESS.md) is the contract for tools that drive it.
+  keyboard, in single player or, with `-Dedicated`, on a local dedicated server. [tools/TEST_HARNESS.md](tools/TEST_HARNESS.md) is the contract for tools that drive it.
 - **Versioning:** `mod.cpp` `version` and `rwVersion` in `addons/rw_core/config.cpp` must match. Bump them whenever an
   instruction type, a setting, or an export or import field changes. The export includes `rwVersion`, so the backend
   knows which format it is reading.

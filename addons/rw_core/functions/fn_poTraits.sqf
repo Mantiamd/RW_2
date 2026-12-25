@@ -1,7 +1,7 @@
 /*
     Client-side: sets the player's camouflage and audible traits, using the override values for listed unit classes.
-    The traits are set here and on every other machine (RW_fnc_poSetTraits), with a JIP entry tied to the unit so a
-    machine that joins later sets them too. The entry goes when the unit is deleted, and a later apply replaces it.
+    The traits are set here and on every other machine (RW_fnc_poSetTraits), including machines that join
+    later (RW_fnc_unitJip). A later apply replaces the queued one.
 */
 params [["_settings", createHashMap, [createHashMap]]];
 
@@ -12,12 +12,12 @@ private _apply = {
     private _settings = RW_playerOptions_settings;
     private _isOverride = (toLower typeOf _unit) in (_settings get "traitOverrideUnits");
     private _args = [
-        _unit,
         _settings get (["camouflageCoef", "overrideCamouflageCoef"] select _isOverride),
         _settings get (["audibleCoef", "overrideAudibleCoef"] select _isOverride)
     ];
-    _args call RW_fnc_poSetTraits;
-    _args remoteExec ["RW_fnc_poSetTraits", -clientOwner, _unit];
+    // Here at once, then everywhere. Setting them here a second time changes nothing.
+    ([_unit] + _args) call RW_fnc_poSetTraits;
+    [_unit, "RW_fnc_poSetTraits", _args] call RW_fnc_unitJip;
 };
 
 [player] call _apply;

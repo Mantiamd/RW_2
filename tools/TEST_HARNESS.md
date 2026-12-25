@@ -10,7 +10,7 @@ stable. Anything marked **not yet** is planned but not built.
 ```
 powershell -ExecutionPolicy Bypass -File "<RW_2>\tools\test-run.ps1" -Mode import -ImportFile <path>
     [-DirectivesFile <path>] [-PerfFile <path>] [-MissionHook <path>] [-RunId <id>] [-NoBuild] [-Preset RW2_testing]
-    [-StartTimeoutMin 6] [-TimeoutMin <n>]
+    [-World <name>] [-Dedicated [-Port 2422] [-ClientModPath <folder>]] [-Screenshots] [-StartTimeoutMin 6] [-TimeoutMin <n>]
 ```
 
 - `-ImportFile`: an `rw_import.txt` anywhere. It is copied, never edited in place.
@@ -23,8 +23,11 @@ powershell -ExecutionPolicy Bypass -File "<RW_2>\tools\test-run.ps1" -Mode impor
   non-zero exit prints `RWT HOOK FAILED exit <code>` and stops the run with exit 4. `results.json` gets
   `missionHook: {path, exitCode}`. Works with every mode and with `-PrepareOnly`.
 - `-RunId`: `[A-Za-z0-9_-]{1,64}`. Default `yyyyMMdd_HHmmss`. A run folder that already exists is refused (exit 4).
+- `-World`: play on another map than the import header's `map`.
+- `-Dedicated`: play on a local dedicated server with a local client instead of in single player, see section 9.
+- `-Screenshots`: a picture of what each instruction spawned, see section 9.
 - `-NoBuild`: skip `tools\build.ps1`. Use it only when `Finished\RW_2` matches the RW_2 code you mean to test.
-- `-TimeoutMin`: default `10 + ceil(0.5 * instructions)`, plus the extra time a `-PerfFile` asks for (section 10).
+- `-TimeoutMin`: default `10 + ceil(0.5 * instructions)`, plus the extra time a `-PerfFile` asks for (section 10), the time each directive takes (section 7) and 10 seconds an instruction with `-Screenshots`.
 - `-Mode catalog` (the default) is the RW Test catalog tour. It writes `results.json` and `arma.rpt` too, but no
   IMPORT/EXPORT lines.
 
@@ -50,7 +53,7 @@ ids, grids on the map), it fails ids that are empty or contain whitespace and a 
    directives (if any) as `rwt\directives.txt`, and the perf settings (if any) as `rwt\perf.txt`.
 3. Sets the copy's RW Core module Campaign ID to the import header's `campaignId`, so Campaign Core accepts the import.
 4. Writes the flag `rwt\autorun.txt` (content `import`) in the copy, builds unless `-NoBuild`, and starts Arma single
-   player with `-autotest` on the copy.
+   player with `-autotest` on the copy (with `-Dedicated`, a server and a client, section 9).
 5. Watches the RPT. Stops at `RWT AUTO done`, when Arma exits, or at a timeout. Then writes the outputs (section 5).
 
 Nothing is written inside RW_2, apart from the build output in `Finished\RW_2`.
@@ -94,7 +97,7 @@ RWT AUTO done at <s> s
 - `<source>` is a heuristic: the text before the first ` '` in the warning (for example `Logistics Route`), else `RW`.
 - `PASS` detail is free text (currently `<n> AI within 1500 m, fps <n>`). Don't parse it.
 - Export: built by the same function as `#rwexport` (`fn_exportBuild`), after the tour and the directives. It is a
-  single line, `str` of `[["header", [...]], ["results", [[id, [[key, value], ...]], ...]]]`, with strings in SQF form
+  single line, `str` of `[["header", [...]], ["rwVersion", "<version>"], ["results", [[id, [[key, value], ...]], ...]]]`, with strings in SQF form
   (`""` doubling). It is logged in parts of 900 characters. Rebuild it by concatenating the `<text>` of every
   `line 1 <part>` in order, verbatim including leading spaces, and check the length against `<chars>`. `<chars>`
   counts UTF-16 code units (JS `String.length`, .NET `String.Length`). Vietnamese letters are all in the BMP, so this
@@ -131,6 +134,8 @@ of stdout is always `RWT RUN FOLDER <absolute path>`, for every exit code, once 
 {
   "runId": "20261123_140000",
   "mode": "import",
+  "world": "rtbf_tien_giang",
+  "dedicated": false,
   "exitCode": 0,
   "outcome": "finished | arma exited early | timed out | did not start | setup error",
   "campaignId": "RW_E2E_20261123_181_4ZU",
@@ -217,11 +222,18 @@ About 3 minutes to start, then 25 seconds per instruction visited, plus about 3 
 directive and 25 seconds per contact, about 20 to 75 seconds per die (most of it the respawn) and 15 to 40
 seconds per bag. A 9-instruction import takes about 7 minutes.
 
+## 8. What a run shows without directives
+
+- Mounted QRF and Reinforcements need contact, so without a `contact` directive they only show that they loaded.
+- Photograph, Soil Sample and Wiretap need a player action, so without `complete` they stay pending.
+- Nothing is attacked, so kia, destroyed and completed results stay at their starting values.
+
 ## 9. Dedicated server
 
-The same import run can be played on a dedicated server, such as the user's rented one. **Run it only when the user
-asks for a dedicated-server test.** The single-player run in sections 1 to 5 stays the default, and nothing here
-changes it.
+RW_2 is played on dedicated servers, so tests are too: pass `-Dedicated` for import and probe runs (see "A local
+dedicated server" below). Without it the runner still plays in single player, as sections 1 to 5 describe, where some
+directives (`die`, `bag`) can't work. The same run can also be prepared for another server, such as the user's rented
+one. **Do that only when the user asks for it.**
 
 ### Preparing the mission
 
@@ -235,8 +247,8 @@ and flag) and also writes the RunId to `rwt\runid.txt` in the copy. It then prin
 0, or 4 on a setup error. It doesn't look for Arma, the launcher or a preset, and it never builds. `results.json` holds
 `outcome: "prepared"`.
 
-The mission copy is `<run folder>\RW_Test.rtbf_tien_giang\`. Upload it to the server's `mpmissions` unpacked, under
-any name ending in `.rtbf_tien_giang`, and load it (for example with RCon `#mission <name>`). It is a co-op mission
+The mission copy is `<run folder>\RW_Test.<map>\`. Upload it to the server's `mpmissions` unpacked, under any name
+ending in `.<map>`, and load it (for example with RCon `#mission <name>`). It is a co-op mission
 with four playable BLUFOR slots.
 
 The server plays the mission with **its own** copy of the RW_2 mod. `-PrepareOnly` doesn't build or upload the mod, so
@@ -314,6 +326,13 @@ Plays an import or probe run on this PC's `arma3server_x64.exe`, with a local cl
   folder needs `addons\rw_core.pbo`. Make one with `tools\build.ps1 -Root <source tree> -Out <folder>`, for example
   from a git worktree of an older commit. The local server has `verifySignatures = 0`, so the build needs no key.
   `results.json` adds `clientModPath`. Used by `tools\probes\versioncheck.sqf`, the RW_2 version check probe.
+- Late joiners: a probe can have the client leave and join the running mission again. It logs `RWT PROBE REJOIN close`,
+  and the runner closes the client and keeps its RPT as `client_first.rpt`. The probe waits until `allPlayers` is empty
+  (the server can take a minute or two to notice), then logs `RWT PROBE REJOIN open`, and the runner starts a new
+  client. Once that one is in, the probe sets `RWT_tp` to its unit and logs `RWT PROBE REJOIN joined <name>`. Only one
+  client runs at a time, and a run can do this once. `client.rpt` and `clientScriptErrors` are then the second
+  client's, and `results.json` adds `firstClientRptPath` and `firstClientScriptErrors`. `clientJoined` is true only if
+  the second client got in. Used by `tools\probes\latejoin.sqf`.
 - The runner adds 5 minutes to the default timeout for the server and client to start.
 
 ## 10. Performance samples
@@ -371,19 +390,13 @@ Numbers are whole. Keys may be added later; ignore keys you don't know.
 ### What stays spawned after the player moves on
 
 Several systems take their units out once no player is near, so the `settle` figures cover only what is still in the
-world near the end of the tour, not everything the import placed. Camps take their residents out
-once no trigger-side player is near; Near and Waterway Ambushes that never sprang despawn and re-arm about a minute after
+world near the end of the tour, not everything the import placed. Near and Waterway Ambushes that never sprang despawn and re-arm about a minute after
 players leave; Logistics Route carriers, and cached Foot Patrols, Civilian Trail Patrols, Convoys and Boat Routes (the default), go back to data once no
 player is within their trigger radius plus 200 m and keep moving along their route; uncached convoys and boat routes,
 civilian traffic and civilian residents are deleted at their end or once no player is near (each module's delete
 distance); Trackers that gave up, and Reinforcements groups that went cold, are deleted. Uncached Foot Patrols, Area
-Patrols, Static Defense crews, Mounted QRF and objective defenders stay until killed.
+Patrols, Camp sentries, Static Defense crews, Mounted QRF and objective defenders stay until killed.
 
 A cached Foot Patrol, Civilian Trail Patrol, Convoy or Boat Route sets off at mission start, so by the time the tour visits its grid it may be further
 away than its trigger radius and nothing of it is on the map: `own` is 0 and a `kill` directive on it fails. Send
 `["cached", false]` in that instruction when a run needs its units at the grid.
-## 8. What a run shows without directives
-
-- Mounted QRF and Reinforcements need contact, so without a `contact` directive they only show that they loaded.
-- Photograph, Soil Sample and Wiretap need a player action, so without `complete` they stay pending.
-- Nothing is attacked, so kia, destroyed and completed results stay at their starting values.

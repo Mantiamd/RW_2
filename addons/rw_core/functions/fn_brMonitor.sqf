@@ -50,7 +50,13 @@ private _triggerSide = [east, west, independent, civilian] select (["east", "wes
             };
             default {
                 // Progress is judged on the lead, which changes when the lead is lost.
-                private _lead = _driven select 0;
+                // An unconscious driver steers nothing, so an awake one leads. With none awake the stuck time runs, as he
+                // may come round.
+                private _awake = _driven select {
+                    private _driver = driver (_x get "boat");
+                    lifeState _driver != "INCAPACITATED" && {!(_driver getVariable ["ACE_isUnconscious", false])}
+                };
+                private _lead = (_awake + _driven) select 0;
                 private _boat = _lead get "boat";
                 private _index = _lead get "index";
                 private _distance = (getPosASL _boat) distance2D ((_column get "route") select _index);
@@ -80,20 +86,15 @@ private _triggerSide = [east, west, independent, civilian] select (["east", "wes
     // Deleting in view of players would look like boats vanishing, so it waits until none are near.
     if (_finished && {allPlayers findIf {
         private _player = _x;
-        alive _player && {side group _player isEqualTo _side} && {_boats findIf { (_x distance2D _player) < _safeDistance } != -1}
+        alive _player && {side group _player isEqualTo _side} && {
+            // Men who got out on the bank count too, but not prisoners, who stay anyway.
+            private _things = +_boats;
+            { _things append (units _x select { alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} }) } forEach ([_group] + _passengerGroups);
+            _things findIf { (_x distance2D _player) < _safeDistance } != -1
+        }
     } == -1}) then {
-        ["arrived", _boats] call RW_fnc_tagGone;
-        {
-            private _boat = _x;
-            _boat setVariable ["RW_boatRoute_deleting", true];
-            { _boat deleteVehicleCrew _x } forEach (crew _boat);
-            deleteVehicle _boat;
-        } forEach _boats;
-        // Crew and passengers who died or got out on the water are no longer in a boat's crew.
-        {
-            { deleteVehicle _x } forEach (units _x);
-            deleteGroup _x;
-        } forEach ([_group] + _passengerGroups);
+        // The groups too: crew and passengers who died or got out on the water are no longer in a boat's crew.
+        ["arrived", _boats, [_group] + _passengerGroups] call RW_fnc_removeSpawned;
         call _fnc_release;
         if (_debug) then { diag_log format ["RW Boat Route '%1': a finished column was deleted.", _boatRoute get "id"] };
     };

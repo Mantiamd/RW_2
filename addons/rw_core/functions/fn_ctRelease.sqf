@@ -1,7 +1,8 @@
 /*
     Lets go of one civilian vehicle. The vehicle stays in the world when it was shot, wrecked or taken, or when it
     was stuck where a player could see it. It is deleted only when it finished out of sight, got stuck out of
-    sight, or the zone went quiet and no player of the trigger side is near.
+    sight, or the zone went quiet and no player of the trigger side is near. One stuck in view is parked: it no longer
+    counts as active, and RW_fnc_ctDrive deletes it once no player is near.
     A fleeing driver is kept on the record until he is out of sight. Calling this twice does nothing the second time.
 */
 params [["_record", createHashMap, [createHashMap]], ["_reason", "", [""]]];
@@ -40,13 +41,7 @@ if (_reason == "commandeered") then {
 
 private _delete = _reason in ["despawn", "done", "stuckFar"];
 if (_delete) exitWith {
-    [_reason, [_vehicle, _group]] call RW_fnc_tagGone;
-    if (!isNull _vehicle) then {
-        { _vehicle deleteVehicleCrew _x } forEach (crew _vehicle);
-        deleteVehicle _vehicle;
-    };
-    { if (!isNull _x && {!isPlayer _x}) then { deleteVehicle _x } } forEach (units _group);
-    if (!isNull _group && {units _group isEqualTo []}) then { deleteGroup _group };
+    [_reason, [_vehicle], [_group]] call RW_fnc_removeSpawned;
     _record set ["state", "DROP"];
 };
 
@@ -60,8 +55,10 @@ if (_reason == "stuckNear" || {_reason == "dead"}) exitWith {
         };
     } forEach (units _group);
     if (!isNull _group && {units _group isEqualTo []}) then { deleteGroup _group };
-    if (units _hold isEqualTo []) then { deleteGroup _hold };
-    _record set ["state", "DROP"];
+    private _held = units _hold isNotEqualTo [];
+    if (!_held) then { deleteGroup _hold };
+    _record set ["group", [grpNull, _hold] select _held];
+    _record set ["state", ["DROP", "PARKED"] select (_held && {_reason == "stuckNear"})];
 };
 
 // Shot, taken or wrecked: the vehicle stays. Anyone still alive gets out and is removed later, out of sight.

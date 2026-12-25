@@ -132,6 +132,9 @@ private _fnc_finishLeg = {
         reverse _back;
         if (_back isNotEqualTo []) then { _back deleteAt 0 };
         private _points = _back apply { [_x select 0, false] };
+        // The way out has no waypoint at the start itself, where the vehicle already stood.
+        private _route = _traffic get "route";
+        if (!isNil "_route") then { _points pushBack [(_route get "path") select 0, false] };
         if (_points isEqualTo []) then {
             _traffic set ["reachedEnd", (_traffic get "reachedEnd") + 1];
             [_traffic] call RW_fnc_ctReport;
@@ -170,6 +173,19 @@ private _keep = [];
     private _side = _traffic get "side";
     private _safe = _settings get "deleteSafeDistance";
 
+    // Stuck in view of players and let go (RW_fnc_ctRelease). A wreck, or a car a player took, is left alone.
+    if (_state == "PARKED") then {
+        private _vehicle = _record get "vehicle";
+        private _group = _record get "group";
+        if (isNull _vehicle || {!alive _vehicle} || {(units _group) findIf { alive _x } == -1} || {(crew _vehicle) findIf { isPlayer _x } != -1}) then { continue };
+        if ([getPosATL _vehicle, _safe, _side] call _fnc_near) then {
+            _keep pushBack _record;
+        } else {
+            ["stuckNear", [_vehicle], [_group]] call RW_fnc_removeSpawned;
+        };
+        continue;
+    };
+
     if (_state == "DROP") then {
         _keepThis = false;
     } else {
@@ -177,13 +193,16 @@ private _keep = [];
             private _driver = _record get "driver";
             private _fleeGroup = _record get "group";
             if (!alive _driver) then {
-                { if (!isNull _x && {!isPlayer _x}) then { deleteVehicle _x } } forEach (units _fleeGroup);
-                if (!isNull _fleeGroup) then { deleteGroup _fleeGroup };
-                _keepThis = false;
+                // His body stays where it fell. Someone who fled with him is followed instead.
+                private _others = (units _fleeGroup) select { alive _x };
+                if (_others isEqualTo []) then {
+                    _keepThis = false;
+                } else {
+                    _record set ["driver", _others select 0];
+                };
             } else {
                 if !([getPosATL _driver, _safe, _side] call _fnc_near) then {
-                    { if (!isNull _x && {!isPlayer _x}) then { deleteVehicle _x } } forEach (units _fleeGroup);
-                    if (!isNull _fleeGroup) then { deleteGroup _fleeGroup };
+                    ["", [], [_fleeGroup]] call RW_fnc_removeSpawned;
                     _keepThis = false;
                 };
             };

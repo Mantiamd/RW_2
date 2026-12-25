@@ -35,6 +35,12 @@ private _fnc_spawnGroup = {
     [_spawnPos, _side, _composition] call BIS_fnc_spawnGroup
 };
 
+// Dry, and outside every Home Base area.
+private _fnc_open = {
+    params ["_spot"];
+    !surfaceIsWater _spot && {[_spot] call RW_fnc_hbOutside}
+};
+
 private _sentryCount = [_settings get "sentryMin", _settings get "sentryMax"] call _fnc_size;
 if (_sentryCount > 0 && {_sentryClasses isNotEqualTo []} && {random 100 < (_settings get "sentryChance")}) then {
     _wanted = _wanted + 1;
@@ -43,14 +49,15 @@ if (_sentryCount > 0 && {_sentryClasses isNotEqualTo []} && {random 100 < (_sett
 
     private _radius = _settings get "sentryRadius";
     {
-        // Up to 8 draws for a post outside every Home Base area; the last draw stands if none is.
+        // Up to 8 draws for a dry post outside every Home Base area. If none is, he stands at the site itself.
         private _post = _pos;
         for "_try" from 1 to 8 do {
             _post = _pos getPos [_radius * (0.5 + random 0.5), random 360];
-            if ([_post] call RW_fnc_hbOutside) exitWith {};
+            if ([_post] call _fnc_open) exitWith {};
         };
+        if !([_post] call _fnc_open) then { _post = _pos };
         private _free = _post findEmptyPosition [0, 10, typeOf _x];
-        if (_free isNotEqualTo []) then { _post = _free };
+        if (_free isNotEqualTo [] && {!surfaceIsWater _free}) then { _post = _free };
         _x setPosATL _post;
         _x setDir (_pos getDir _post);
         // doStop holds each sentry at its post; it still turns, takes cover and returns fire.
@@ -72,13 +79,16 @@ private _fnc_patrols = {
         _wanted = _wanted + 1;
 
         private _patrolRadius = _radiusMin + random (_radiusMax - _radiusMin);
-        // A start bearing whose spawn point is outside every Home Base area, of up to 8 tried.
+        // A start bearing whose spawn point is dry and outside every Home Base area, of up to 8 tried. If none is, they
+        // start from the site itself.
         private _startDir = random 360;
         for "_try" from 1 to 8 do {
-            if ([_pos getPos [_patrolRadius, _startDir]] call RW_fnc_hbOutside) exitWith {};
+            if ([_pos getPos [_patrolRadius, _startDir]] call _fnc_open) exitWith {};
             _startDir = _startDir + 45;
         };
-        private _group = [_pos getPos [_patrolRadius, _startDir], [_settings get "patrolMinSize", _settings get "patrolMaxSize"] call _fnc_size, _patrolClasses] call _fnc_spawnGroup;
+        private _start = _pos getPos [_patrolRadius, _startDir];
+        if !([_start] call _fnc_open) then { _start = _pos };
+        private _group = [_start, [_settings get "patrolMinSize", _settings get "patrolMaxSize"] call _fnc_size, _patrolClasses] call _fnc_spawnGroup;
 
         if (!isNull _group) then {
             _group setBehaviour "SAFE";
@@ -86,14 +96,15 @@ private _fnc_patrols = {
             _group setFormation "STAG COLUMN";
 
             for "_i" from 0 to 3 do {
-                // A waypoint inside a Home Base exclusion area is left out.
-                if !([_pos getPos [_patrolRadius, _startDir + _i * 90]] call RW_fnc_hbOutside) then { continue };
-                private _wp = _group addWaypoint [_pos getPos [_patrolRadius, _startDir + _i * 90], 0];
+                // A waypoint in water or inside a Home Base exclusion area is left out.
+                private _point = _pos getPos [_patrolRadius, _startDir + _i * 90];
+                if !([_point] call _fnc_open) then { continue };
+                private _wp = _group addWaypoint [_point, 0];
                 _wp setWaypointType "MOVE";
                 _wp setWaypointTimeout [10, 20, 30];
                 _wp setWaypointCompletionRadius 15;
             };
-            (_group addWaypoint [_pos getPos [_patrolRadius, _startDir], 0]) setWaypointType "CYCLE";
+            (_group addWaypoint [_start, 0]) setWaypointType "CYCLE";
             _groups pushBack _group;
         };
     };

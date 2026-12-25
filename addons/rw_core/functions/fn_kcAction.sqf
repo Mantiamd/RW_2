@@ -1,7 +1,7 @@
 /*
     Adds the Kit Carson ACE action to one informant. A class action on CAManBase does not show on the men who
     inherit from it, so the action is added to the unit itself. Runs on each player machine, including players
-    who join later. Sent by RW_fnc_kcCreate with the unit as the JIP id.
+    who join later. Sent by RW_fnc_kcCreate through RW_fnc_unitJip.
 */
 params [["_unit", objNull, [objNull]]];
 
@@ -75,7 +75,7 @@ private _action = [
                 "\a3\ui_f\data\igui\cfg\simpletasks\types\intel_ca.paa",
                 {
                     params ["_target", "_player", "_lineId"];
-                    [_target, _player, _lineId] remoteExec ["RW_fnc_kcTalk", 2];
+                    [_target, _player, _lineId] remoteExecCall ["RW_fnc_kcTalk", 2];
                 },
                 { true },
                 {},

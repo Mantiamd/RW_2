@@ -1,8 +1,8 @@
 /*
     Reads the ACE clacker lists of _units and records each player as the owner of the tracked munitions in it.
     Clacker rows are [explosive, fuseTime, code, magazine, triggerName]. A munition in nobody's list keeps the
-    owner it already has, so it stays theirs while they are away. _uid is for a single unit whose player is
-    leaving, when HandleDisconnect gives it and getPlayerUID may no longer. Server only.
+    owner it already has, so it stays theirs while they are away. One in several lists stays with the owner it has too,
+    so two exports do not name different players. _uid is for a single unit whose player is leaving, when HandleDisconnect gives it and getPlayerUID may no longer. Server only.
 */
 params [["_units", [], [[]]], ["_uid", "", [""]]];
 
@@ -21,7 +21,12 @@ private _given = _uid;
                 if (_index != -1) then {
                     private _record = (RW_em_tracked select _index) select 1;
                     private _detonator = [_unit, _trigger] call RW_fnc_emDetonator;
-                    if (_detonator isNotEqualTo "") then {
+                    private _owner = _record get "owner";
+                    private _ownerHolds = _owner isNotEqualTo "" && {_owner isNotEqualTo _uid} && {allPlayers findIf {
+                        getPlayerUID _x isEqualTo _owner
+                            && {(_x getVariable ["ace_explosives_clackers", []]) findIf { (_x param [0, objNull]) isEqualTo _explosive } != -1}
+                    } != -1};
+                    if (_detonator isNotEqualTo "" && {!_ownerHolds}) then {
                         _record set ["owner", _uid];
                         _record set ["detonator", _detonator];
                     };

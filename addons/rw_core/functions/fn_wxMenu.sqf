@@ -59,6 +59,7 @@ if (isNil "RW_wx_objects") then { RW_wx_objects = createHashMap };
                     ["midnight", "Midnight 00:00"]
                 ];
             };
-        }, _netId] call CBA_fnc_waitUntilAndExecute;
+        // One deleted before this player joined never comes, so the wait ends. A later message starts it again.
+        }, _netId, 300, { RW_wx_objects deleteAt _this }] call CBA_fnc_waitUntilAndExecute;
     };
 } forEach _netIds;

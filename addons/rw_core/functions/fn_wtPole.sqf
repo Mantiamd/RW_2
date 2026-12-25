@@ -2,7 +2,7 @@
     Spawns one pole of a Wiretap objective from its RW_fnc_wtLine entry, poleOffset metres out from the road object
     on the side given by _index (even poles one side, odd the other), with a wire from its top into the ground each
     way along the road. The road width is not used: the reported width sits inside the dirt on these roads. Returns
-    the pole, or objNull when the spot is on a bridge or in water. Server only.
+    the pole, or objNull when the spot is on a bridge, in water or inside a Home Base area. Server only.
 */
 params [["_objective", createHashMap, [createHashMap]], ["_entry", [], [[]]], ["_index", 0, [0]]];
 
@@ -13,9 +13,10 @@ private _side = _heading + ([90, -90] select (_index % 2));
 private _pos = _roadPos getPos [_settings get "poleOffset", _side];
 _pos set [2, 0];
 
-if (_bridge || {surfaceIsWater _pos}) exitWith {
+// Before anything is hidden, so a pole never clears a base's buildings either.
+if (_bridge || {surfaceIsWater _pos} || {!([_pos] call RW_fnc_hbOutside)}) exitWith {
     if (_settings get "debug") then {
-        diag_log format ["RW Wiretap '%1': pole %2 skipped, its spot is on a bridge or in water.", _objective get "id", _index + 1];
+        diag_log format ["RW Wiretap '%1': pole %2 skipped, its spot is on a bridge, in water or inside a Home Base area.", _objective get "id", _index + 1];
     };
     objNull
 };

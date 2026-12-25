@@ -4,7 +4,7 @@
     Armed: the first on-foot trigger-side player inside the trigger radius lays out a line (RW_fnc_naLine) ahead of
     him and spawns it (RW_fnc_naSpawn). A site whose terrain holds no line stays armed and tries again 5 s later.
     Waiting: springs when a player walks into the kill zone, is wiped if every ambusher died first, and despawns and
-    re-arms when no player has been near for the last part of a minute. Sprung and wiped sites are dropped.
+    re-arms once no player has been near for a full minute. Sprung and wiped sites are dropped.
 
     Direction of travel is each player's movement over the last few seconds, because velocity jumps with every
     sidestep. A player who has not moved 2 m in that time is taken to be heading where he faces.
@@ -100,11 +100,9 @@ private _fnc_travelDir = {
             };
             if (_spring) exitWith { [_site, false] call RW_fnc_naSpring };
 
-            if (time - (_site get "spawnTime") > 60
-                && {_players findIf { _x distance2D _pos < (_settings get "triggerRadius") + 100 } == -1}) then {
-                ["unsprung", [_group]] call RW_fnc_tagGone;
-                { deleteVehicle _x } forEach units _group;
-                deleteGroup _group;
+            if (_players findIf { _x distance2D _pos < (_settings get "triggerRadius") + 100 } != -1) then { _site set ["lastNear", time] };
+            if (time - ((_site getOrDefault ["lastNear", 0]) max (_site get "spawnTime")) > 60) then {
+                ["unsprung", [], [_group]] call RW_fnc_removeSpawned;
                 _site set ["group", grpNull];
                 _site set ["line", []];
                 _site set ["mode", ""];

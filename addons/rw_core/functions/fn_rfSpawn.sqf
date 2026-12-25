@@ -27,7 +27,7 @@ private _spawnSide = _sides select (_sideKeys find (_settings get "targetSide"))
 private _huntSide = _sides select (_sideKeys find (_settings get "triggerSide"));
 
 private _fnc_parties = {
-    RW_rf_groups = RW_rf_groups select { !isNull _x && {(units _x) findIf { alive _x } != -1} };
+    RW_rf_groups = RW_rf_groups select { !isNull _x && {[_x] call RW_fnc_groupActive} };
     private _ids = [];
     {
         private _party = _x getVariable ["RW_rf_party", ""];
@@ -81,7 +81,7 @@ private _avoid = [];
 {
     if ((side _x) isEqualTo _huntSide) then {
         {
-            if (alive _x && {((getPosATL _x) select 2) <= _height}) then { _avoid pushBack (getPosATL _x) };
+            if (alive _x && {((ASLToAGL getPosASL _x) select 2) <= _height}) then { _avoid pushBack (getPosATL _x) };
         } forEach units _x;
     };
 } forEach allGroups;
@@ -97,7 +97,7 @@ private _fnc_make = {
         grpNull
     };
 
-    private _living = (_zone get "groups") select { !isNull _x && {(units _x) findIf { alive _x } != -1} };
+    private _living = (_zone get "groups") select { !isNull _x && {[_x] call RW_fnc_groupActive} };
     _zone set ["groups", _living];
     if (count _living >= (_settings get "maxGroups")) exitWith {
         if (_debug) then {
@@ -145,7 +145,6 @@ private _fnc_make = {
     _group setVariable ["RW_rf_color", _color];
     _group setVariable ["RW_rf_origin", _pos];
     _group setVariable ["RW_rf_spotted", _spotted];
-    _group setVariable ["RW_rf_target", _target];
 
     (_zone get "groups") pushBack _group;
     RW_rf_groups pushBack _group;

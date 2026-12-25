@@ -29,7 +29,7 @@ private _positions = _players apply { getPosATL _x };
     private _side = _village get "side";
     private _height = _settings get "triggerHeight";
 
-    private _watchers = _players select { (side group _x) isEqualTo _side && {((getPosATL _x) select 2) <= _height} };
+    private _watchers = _players select { (side group _x) isEqualTo _side && {((ASLToAGL getPosASL _x) select 2) <= _height} };
     private _watchPositions = _watchers apply { getPosATL _x };
 
     // A flying aircraft within airRadius wakes the village too, and one within 200 m more keeps it (RW_fnc_airNear).
@@ -45,10 +45,10 @@ private _positions = _players apply { getPosATL _x };
         private _keep = _watchPositions findIf { (_x distance2D _centre) <= (_settings get "deactivateRadius") } != -1
             || {_air > 0 && {[_centre, _air + 200, _side] call RW_fnc_airNear}};
         if (!_keep) then {
-            // A wanderer far from the village is still kept while a watcher is near him.
+            // A wanderer far from the village is still kept while a watcher is near him, unless they took him prisoner.
             _keep = ((_village get "residents") findIf {
                 private _unit = _x get "unit";
-                !isNull _unit && {(_x get "job") == "wanderer"} && {_watchPositions findIf { (_x distance2D _unit) <= (_settings get "deactivateRadius") } != -1}
+                !isNull _unit && {(_x get "job") == "wanderer"} && {!(_unit getVariable ["ace_captives_isHandcuffed", false])} && {_watchPositions findIf { (_x distance2D _unit) <= (_settings get "deactivateRadius") } != -1}
             }) != -1;
         };
         if (!_keep) then {

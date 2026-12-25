@@ -10,7 +10,8 @@ if (isNil "RW_ro_saves") exitWith {};
 private _rows = [];
 {
     private _record = RW_ro_saves get _x;
-    _rows pushBack [
+    // The UID first, to sort by: sort does not look inside the row's own [key, value] pairs.
+    _rows pushBack [_x, [
         ["uid", _record get "uid"],
         ["name", _record get "name"],
         ["side", _record get "side"],
@@ -18,13 +19,13 @@ private _rows = [];
         ["pos", _record get "pos"],
         ["dir", _record get "dir"],
         ["loadout", _record get "loadout"]
-    ];
+    ]];
 } forEach keys RW_ro_saves;
 _rows sort true;
 
 ["ron", [
     ["type", "ron"],
-    ["players", _rows]
+    ["players", _rows apply { _x select 1 }]
 ]] call RW_fnc_setResult;
 
 private _movable = (keys RW_ro_imported) apply { [_x, (RW_ro_imported get _x) get "side"] };

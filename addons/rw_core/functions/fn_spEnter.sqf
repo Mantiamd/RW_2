@@ -56,7 +56,8 @@ if (_thermal) then {
 [_addVision, _removeVision] call ace_spectator_fnc_updateVisionModes;
 
 private _sides = [east, west, independent, civilian];
-private _playerSide = side player;
+// The group's side: a captive or unconscious player reads as civilian himself.
+private _playerSide = side group player;
 if (_ownSide && {_playerSide in _sides}) then {
     [[_playerSide], _sides - [_playerSide]] call ace_spectator_fnc_updateSides;
 } else {

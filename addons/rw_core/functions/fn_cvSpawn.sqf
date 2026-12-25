@@ -7,8 +7,8 @@
     "progress" instead of from the start of the route, and gets only the waypoints still ahead of it. The first
     time it comes onto the map ("vehicles" empty) it is built as an uncached convoy is. After that it is rebuilt
     from the records it left the map with: each vehicle's damage, fuel and cargo, and each man's loadout and
-    seat, so nothing lost or looted comes back. Either way the column first moves clear of any vehicle or wreck on
-    its spots and the terrain objects around them are hidden for 60 seconds. A rebuilt convoy is not counted as a new spawn, its men are not
+    seat. Magazines in the cargo come back full, and a mounted gun has its full ammunition again. Either way
+    the column first moves clear of any vehicle or wreck on its spots and the terrain objects around them are hidden for 60 seconds. A rebuilt convoy is not counted as a new spawn, its men are not
     rolled for intel again, and RW_fnc_cvCache watches it instead of RW_fnc_cvMonitor.
 */
 params [["_convoy", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_entity", createHashMap, [createHashMap]]];

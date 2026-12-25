@@ -1,6 +1,6 @@
 /*
     Server: removes the crew from one vehicle. A forced call comes from the vehicle being destroyed, and does not
-    need a driver. The action call is checked the same way as a request.
+    need a driver, so it is refused when a client sent it. The action call is checked the same way as a request.
 */
 if (!isServer) exitWith {};
 
@@ -10,6 +10,7 @@ if (isNull _vehicle) exitWith {};
 
 private _callerOwner = remoteExecutedOwner;
 private _localCall = _callerOwner in [0, clientOwner];
+if (_forced && {!_localCall}) exitWith {};
 private _fnc_tell = {
     params ["_text"];
     if (_forced) exitWith {};

@@ -32,7 +32,8 @@ if (_debug) then {
     diag_log format ["RW POO Site '%1': firing %2 at grid %3, %4 rounds every %5 s.", _id, _magazine, _objective get "targetGrid", _salvoSize, _interval];
 };
 
-while {alive _gun && {alive gunner _gun}} do {
+// Only its own crew: a player who takes the seat fires for himself.
+while {alive _gun && {alive gunner _gun} && {gunner _gun in (_objective get "crew")}} do {
     private _fired = _objective get "roundsFired";
     if (_maxRounds > 0 && {_fired >= _maxRounds}) exitWith {};
 

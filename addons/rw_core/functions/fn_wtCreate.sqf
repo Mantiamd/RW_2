@@ -9,7 +9,7 @@ if (!isServer) exitWith {};
 if !([_id, "Wiretap"] call RW_fnc_claimId) exitWith {};
 
 // Inside a Home Base exclusion area: moved just outside (warned), or skipped when there is no room.
-_pos = [_pos, "road", 25, format ["Wiretap '%1'", _id]] call RW_fnc_hbMoveOut;
+_pos = [_pos, "road", 25, format ["Wiretap '%1'", _id], _settings get "roadTypes"] call RW_fnc_hbMoveOut;
 if (_pos isEqualTo []) exitWith {};
 
 // Found now so a site with no road warns at mission start rather than when players come near.
@@ -19,6 +19,9 @@ if (_line isEqualTo []) exitWith {
 };
 
 private _retrieved = (_settings get "status") == "retrieved";
+// A tap left in place by an earlier cycle is reported from the start. The line only spawns when players come near,
+// and an export written before that must not lose the tap.
+private _tapped = !_retrieved && {_settings get "tapped"};
 
 // Progress counts placing the tap and retrieving it.
 private _objective = createHashMapFromArray [
@@ -26,7 +29,7 @@ private _objective = createHashMapFromArray [
     ["type", "wiretap"],
     ["completeStatus", "retrieved"],
     ["status", ["pending", "retrieved"] select _retrieved],
-    ["progress", [[0, 2], [2, 2]] select _retrieved],
+    ["progress", if (_retrieved) then { [2, 2] } else { [[0, 2], [1, 2]] select _tapped }],
     ["grid", [_pos] call RW_fnc_posToGrid],
     ["completedBy", ""],
     ["completedAt", []],
@@ -36,7 +39,7 @@ private _objective = createHashMapFromArray [
     ["contacts", []],
     ["poles", []],
     ["poleGrids", []],
-    ["tapped", false],
+    ["tapped", _tapped],
     ["tapGrid", ""],
     ["tappedBy", ""],
     ["tappedAt", []],

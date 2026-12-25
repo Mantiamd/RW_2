@@ -1,7 +1,8 @@
 /*
     Whether an ASL position can be stood on. A roof still counts: the check looks for a surface just below the
-    point, not for terrain. Open water, mid-air and the inside of a vehicle do not. Used when a RON is set, and
-    again before a player is moved there in case a vehicle now stands on the spot.
+    point, not for terrain. Over water it has to be a pier, bridge or stilt house. Open water, mid-air and
+    the inside of a vehicle do not. Used when a RON is set, and again before a
+    player is moved there in case a vehicle now stands on the spot.
 */
 params [["_pos", [], [[]]]];
 
@@ -19,7 +20,6 @@ if (!_numbers) exitWith { false };
 
 private _agl = ASLToAGL _pos;
 if (_agl # 0 < 0 || {_agl # 0 > worldSize} || {_agl # 1 < 0} || {_agl # 1 > worldSize}) exitWith { false };
-if (surfaceIsWater _agl) exitWith { false };
 
 // Start just above the point so a position sunk slightly into a floor still finds that floor.
 private _hits = lineIntersectsSurfaces [
@@ -28,6 +28,8 @@ private _hits = lineIntersectsSurfaces [
     objNull, objNull, true, 1, "GEOM", "NONE"
 ];
 if (_hits isEqualTo []) exitWith { false };
+// The terrain has no object, so over water that is the bed.
+if (surfaceIsWater _agl && {isNull ((_hits select 0) select 2)}) exitWith { false };
 
 private _blocked = false;
 {

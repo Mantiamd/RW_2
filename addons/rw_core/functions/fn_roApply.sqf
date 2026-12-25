@@ -20,7 +20,7 @@ if (count _loadout >= 10) then {
     _unit setUnitLoadout +_loadout;
 };
 
-// The saved gear may bring back a clacker. Emplaced Munitions only links for a minute after spawn, so ask again.
+// The saved gear may bring back a clacker. Emplaced Munitions only tries for two minutes after spawn, so ask again.
 if ((entities "RW_Core_EmplacedMunitions") isNotEqualTo []) then {
     [_unit] remoteExec ["RW_fnc_emRequest", 2];
 };

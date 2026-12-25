@@ -229,44 +229,20 @@ _closeBtn ctrlSetText "CLOSE";
 _closeBtn ctrlSetFontHeight _btnFontH;
 _closeBtn ctrlCommit 0;
 
-// Coordinate debug readout temporarily disabled.
-private _coordDebug = false;
-
-private _oldPFH = uiNamespace getVariable ["RW_NotebookCursorPFH", -1];
-if (typeName _oldPFH == "SCALAR" && {_oldPFH >= 0}) then {
-    [_oldPFH] call CBA_fnc_removePerFrameHandler;
-};
-uiNamespace setVariable ["RW_NotebookCursorPFH", -1];
-
-if (_coordDebug) then {
-    private _coordReadout = _display ctrlCreate ["RscText", 9657];
-    _coordReadout ctrlSetPosition [_panelX + _panelW - 0.26, _panelY + 0.012, 0.24, 0.028];
-    _coordReadout ctrlSetBackgroundColor [0, 0, 0, 0.45];
-    _coordReadout ctrlSetTextColor [0.95, 0.6, 0.2, 1];
-    _coordReadout ctrlSetText "NBX=---  NBY=---";
-    _coordReadout ctrlCommit 0;
-    _display setVariable ["RW_notebook_COORD_CTRL", _coordReadout];
-
-    private _pfhId = [{
-        params ["_args"];
-        _args params ["_display", "_texX", "_texY", "_texW", "_texH"];
-
-        if (isNull _display) exitWith {};
-
-        private _txt = _display getVariable ["RW_notebook_COORD_CTRL", controlNull];
-        if (isNull _txt) exitWith {};
-
-        getMousePosition params ["_mx", "_my"];
-        private _nx = (_mx - _texX) / _texW;
-        private _ny = (_my - _texY) / _texH;
-
-        private _nxs = if (_nx >= -0.1 && {_nx <= 1.1}) then { _nx toFixed 3 } else { "---" };
-        private _nys = if (_ny >= -0.1 && {_ny <= 1.1}) then { _ny toFixed 3 } else { "---" };
-
-        _txt ctrlSetText format ["NBX=%1  NBY=%2", _nxs, _nys];
-    }, 0, [_display, _texX, _texY, _texW, _texH]] call CBA_fnc_addPerFrameHandler;
-    uiNamespace setVariable ["RW_NotebookCursorPFH", _pfhId];
-};
+// CBA only listens on the mission display and the map, so the notebook's own keys are read here, as the player set them.
+_display displayAddEventHandler ["KeyDown", {
+    params ["", "_key", "_shift", "_ctrl", "_alt"];
+    private _pressed = [_key, [_shift, _ctrl, _alt]];
+    private _handled = false;
+    {
+        private _entry = ["RW", _x] call CBA_fnc_getKeybind;
+        if (!isNil "_entry" && {(_entry param [8, []]) findIf { _x isEqualTo _pressed } != -1}) exitWith {
+            call (_entry select 3);
+            _handled = true;
+        };
+    } forEach ["RW_OpenNotebook", "RW_NotebookPagePrev", "RW_NotebookPageNext"];
+    _handled
+}];
 
 _display displayAddEventHandler ["Unload", {
     if !(missionNamespace getVariable ["RW_notebook_skipCapture", false]) then {
@@ -275,12 +251,6 @@ _display displayAddEventHandler ["Unload", {
     };
     RW_notebook_skipCapture = false;
     if (!isNil "RW_notebook_PAGES") then { call RW_fnc_poNotebookSave };
-
-    private _pfh = uiNamespace getVariable ["RW_NotebookCursorPFH", -1];
-    if (typeName _pfh == "SCALAR" && {_pfh >= 0}) then {
-        [_pfh] call CBA_fnc_removePerFrameHandler;
-    };
-    uiNamespace setVariable ["RW_NotebookCursorPFH", -1];
 
     // End the reading pose on every machine (matches the open broadcast).
     if (!isNil "tsp_fnc_gesture_stop") then {

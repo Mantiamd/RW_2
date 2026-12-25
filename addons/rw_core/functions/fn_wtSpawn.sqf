@@ -20,7 +20,7 @@ private _poles = _objective get "poles";
 } forEach _line;
 
 if (_poles isEqualTo []) exitWith {
-    [format ["Wiretap '%1' found a road but every pole spot was on a bridge or in water, so it was skipped.", _id]] call RW_fnc_warn;
+    [format ["Wiretap '%1' found a road but every pole spot was on a bridge, in water or inside a Home Base area, so it was skipped.", _id]] call RW_fnc_warn;
     grpNull
 };
 

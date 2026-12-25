@@ -56,15 +56,8 @@ private _triggerSide = [east, west, independent, civilian] select (["east", "wes
     // Deleting in view of players would look like boats vanishing, so it waits until none are near.
     if (_finished && {allPlayers findIf { alive _x && {side group _x isEqualTo _side} && {(_x distance2D _boat) < _safeDistance} } == -1}) then {
         private _group = _record get "group";
-        ["arrived", [_boat, _group]] call RW_fnc_tagGone;
-        _boat setVariable ["RW_waterway_deleting", true];
-        { _boat deleteVehicleCrew _x } forEach (crew _boat);
-        deleteVehicle _boat;
-        // Crew who died or got out on the water are no longer in the boat's crew.
-        if (!isNull _group) then {
-            { deleteVehicle _x } forEach (units _group);
-            deleteGroup _group;
-        };
+        // The group too: crew who died or got out on the water are no longer in the boat's crew.
+        ["arrived", [_boat], [_group]] call RW_fnc_removeSpawned;
         [_handle] call CBA_fnc_removePerFrameHandler;
     };
 }, 5, [_lane, _record, _triggerSide, _settings get "deleteSafeDistance", _settings get "stuckTime", _settings get "debug", false, [-1, 1e9, time]]] call CBA_fnc_addPerFrameHandler;

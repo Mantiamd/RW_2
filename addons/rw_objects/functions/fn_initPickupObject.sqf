@@ -50,8 +50,8 @@ private _actionId = _object addAction [
             hint "Not enough inventory space.";
         };
 
-        _caller addMagazine _inventoryClass;
-        [_target] remoteExec ["deleteVehicle", 2];
+        // The server gives it out, so two players taking it at once cannot both get one.
+        [_target, _caller, _inventoryClass] remoteExec ["rw_fnc_takeObject", 2];
     },
     [_inventoryClass],
     1.5,

@@ -4,7 +4,9 @@
     counts of candidates left out, logged in debug.
     The photo goes on the newest tracked film roll the player carries. Without one, the photographer's machine is
     asked for a new roll, and photos taken while that roll is on its way go on it too. Only the first photo of a
-    site counts for it. Server only; sent by RW_fnc_phShot.
+    site counts for it, until the film holding it is lost: once no living player carries that roll, the site can be
+    photographed again. The old roll still counts if someone finds it and turns it in first. Server only; sent by
+    RW_fnc_phShot.
 */
 params [
     ["_target", objNull, [objNull]],
@@ -24,6 +26,14 @@ if (!isNull _target) then {
     // The frame and line of sight need the photographer's view, so only the distance is checked again here. The
     // slack covers movement while the message travels.
     if (_unit distance _target > ((_site get "settings") get "maxDistance") + 10) exitWith {};
+    private _film = _site get "film";
+    if ((_site get "status") != "photographed" && {!(_film in ["", "pending"])}
+        && {allPlayers findIf { alive _x && {_film in ([_x] call RW_fnc_phFilmIds)} } == -1}) then {
+        _site set ["film", ""];
+        if ((_site get "settings") get "debug") then {
+            diag_log format ["RW Photograph '%1': nobody carries film %2 any more, so the site can be photographed again.", _site get "id", _film];
+        };
+    };
     if ((_site get "status") == "photographed" || {(_site get "film") isNotEqualTo ""}) exitWith {
         _notes pushBack "This site has already been photographed.";
     };

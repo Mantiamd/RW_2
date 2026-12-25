@@ -4,7 +4,7 @@
     No valid defender or patrol classnames means the objective spawns without defenders.
     _label names the owner in warnings, for example "Destroy 'D1'".
     _defenderClassnames is used when the source leaves the list out, so one objective can default to its own men.
-    _patrolRadiusMax is the default maximum patrol radius, which must match the module's RW_OBJ_DEFENDERS_DEF value.
+    _patrolRadiusMax is the default maximum patrol radius, which must match the module's PATROLMAX value.
     Below the minimum radius it means every patrol walks the minimum radius.
     _outerPatrolCount is the default number of outer patrols, which walk a wider band than the patrols, and must match
     the module's RW_OBJ_DEFENDERS_OUTER value. 0 keeps the objective without them.

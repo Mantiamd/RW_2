@@ -32,7 +32,7 @@ if !(_unit getVariable ["RW_aiTweaks_inventoryDone", false]) then {
 
     if ((_profile getOrDefault ["animSpeedCoef", 1]) != 1) then {
         // setAnimSpeedCoef only affects the machine it runs on, so every machine needs it, including JIP.
-        [_unit, _profile get "animSpeedCoef"] remoteExec ["setAnimSpeedCoef", 0, _unit];
+        [_unit, "RW_fnc_aiAnimSpeed", [_profile get "animSpeedCoef"]] call RW_fnc_unitJip;
     };
 };
 

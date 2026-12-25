@@ -58,8 +58,11 @@ private _spawned = 0;
                     private _village = _unit getVariable "RW_ca_village";
                     if (isNil "_resident" || {isNil "_village"}) exitWith {};
                     // FiredNear only reaches about 70 m, so this is the close gunfire. The 300 m fight is RW_fnc_caWalk.
-                    _village set ["combatAt", time];
-                    [_village] call RW_fnc_caWalk;
+                    // Every resident near the gun gets this for every round, so the village acts on it once a second.
+                    if (time - (_village getOrDefault ["combatAt", -1e9]) >= 1) then {
+                        _village set ["combatAt", time];
+                        [_village] call RW_fnc_caWalk;
+                    };
                     private _panic = (_village get "settings") get "panicTime";
                     if (_panic > 0 && {_distance < 100}) then { _resident set ["panicUntil", time + _panic] };
                 }];
@@ -82,7 +85,7 @@ private _spawned = 0;
                     };
                 };
 
-                if (_settings get "talkEnabled") then { [_unit] remoteExec ["RW_fnc_caAction", 0, _unit] };
+                if (_settings get "talkEnabled") then { [_unit, "RW_fnc_caAction"] call RW_fnc_unitJip };
                 _spawned = _spawned + 1;
             };
         };

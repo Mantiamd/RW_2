@@ -53,16 +53,22 @@ if (_waypoints isEqualTo []) exitWith {
 };
 
 // A car appearing in front of players, or on top of another vehicle, breaks the ambience.
-private _players = allPlayers - entities "HeadlessClient_F";
-if (_players findIf { alive _x && {(_x distance2D _origin) < (_settings get "minSpawnDistance")} } != -1) exitWith {
-    if (_settings get "debug") then {
-        diag_log format ["RW Civilian traffic '%1': a player is near the spawn point, so this spawn was skipped.", _id];
-    };
-    grpNull
+private _fnc_blockedBy = {
+    if ((allPlayers - entities "HeadlessClient_F") findIf { alive _x && {(_x distance2D _origin) < (_settings get "minSpawnDistance")} } != -1) exitWith { "a player near the spawn point" };
+    ["", "another vehicle on the spawn point"] select ((nearestObjects [_origin, ["LandVehicle"], 18]) isNotEqualTo [])
 };
-if ((nearestObjects [_origin, ["LandVehicle"], 18]) isNotEqualTo []) exitWith {
+private _blockedBy = call _fnc_blockedBy;
+// A route without repeat gets only this one spawn, so it waits for the spot to clear instead of losing its vehicle.
+if (_blockedBy isNotEqualTo "" && {(_settings get "mode") == "route"} && {!(_settings get "repeat")}) then {
     if (_settings get "debug") then {
-        diag_log format ["RW Civilian traffic '%1': the spawn point is blocked by another vehicle, so this spawn was skipped.", _id];
+        diag_log format ["RW Civilian traffic '%1': waiting because of %2.", _id, _blockedBy];
+    };
+    waitUntil { sleep 10; (call _fnc_blockedBy) isEqualTo "" };
+    _blockedBy = "";
+};
+if (_blockedBy isNotEqualTo "") exitWith {
+    if (_settings get "debug") then {
+        diag_log format ["RW Civilian traffic '%1': this spawn was skipped because of %2.", _id, _blockedBy];
     };
     grpNull
 };

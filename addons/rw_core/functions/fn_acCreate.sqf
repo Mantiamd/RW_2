@@ -46,10 +46,12 @@ if (isNil "RW_ac_entries") then { RW_ac_entries = [] };
     _vehicle setVariable ["RW_ac_group", grpNull, true];
     _vehicle setVariable ["RW_ac_locked", []];
 
-    // Killed runs where the vehicle is local, which is the pilot's machine while it is being flown.
-    _vehicle addEventHandler ["Killed", {
+    // Killed only fires where the vehicle is local, which is the pilot's machine while it is being flown, and this
+    // runs on the server. MPKilled fires on every machine.
+    _vehicle addMPEventHandler ["MPKilled", {
+        if (!isServer) exitWith {};
         params ["_vehicle"];
-        [_vehicle, true] remoteExec ["RW_fnc_acDismiss", 2];
+        [_vehicle, true] call RW_fnc_acDismiss;
     }];
     _vehicle addEventHandler ["Local", {
         params ["_vehicle"];

@@ -24,7 +24,11 @@ publicVariable "RW_core_active";
 // Recon photos are on in every campaign mission, whether or not it has a place to turn film in.
 [false] call RW_fnc_phReconEnable;
 
-[_campaignId] call RW_fnc_importLoad;
+// A script of its own, because a script error ends the script it happens in, and the lines below always have to run.
+RW_core_importQueue = [];
+private _load = [_campaignId] spawn RW_fnc_importLoad;
+waitUntil { scriptDone _load };
+[] call RW_fnc_importQueue;
 
 // Set even when the import fails, so modules waiting on settings don't hang.
 RW_core_importDone = true;

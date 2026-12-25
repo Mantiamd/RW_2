@@ -15,9 +15,9 @@ private _apply = {
     private _faces = _settings get "forcedFaces";
     if ((toLower face _unit) in _faces) exitWith {};
 
-    // setFace only affects the machine it runs on. Using the unit as the JIP key replaces its previous
-    // queued face instead of stacking them, and drops the entry when the unit is deleted.
-    [_unit, selectRandom _faces] remoteExec ["setFace", 0, _unit];
+    // setFace only affects the machine it runs on, so every machine sets it, including ones that join later.
+    // A new face replaces the queued one.
+    [_unit, "RW_fnc_objectiveIdentity", ["", selectRandom _faces, ""]] call RW_fnc_unitJip;
 };
 
 [player] call _apply;

@@ -27,9 +27,10 @@ RW_aa_active = true;
 // When the import file has a section it replaces the Eden values entirely, as Player Options does.
 private _import = ["smarterAA"] call RW_fnc_getSettings;
 private _settings = [[_logic, _import] select (count _import > 0)] call RW_fnc_aaParseSettings;
-if (isNil "_settings") exitWith { true };
+// Other systems leave their guns to Smarter AA while this is set, so it is cleared when it does not start.
+if (isNil "_settings") exitWith { RW_aa_active = false; true };
 
-if !(["smarterAA", "Smarter AA"] call RW_fnc_claimId) exitWith { true };
+if !(["smarterAA", "Smarter AA"] call RW_fnc_claimId) exitWith { RW_aa_active = false; true };
 
 RW_aa_settings = _settings;
 RW_aa_result = createHashMapFromArray [

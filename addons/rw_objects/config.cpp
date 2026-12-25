@@ -78,6 +78,7 @@ class CfgFunctions
 		{
 			file = "\rw_objects\functions";
 			class initPickupObject {};
+			class takeObject {};
 			class monitorDroppedItems
 			{
 				postInit = 1;

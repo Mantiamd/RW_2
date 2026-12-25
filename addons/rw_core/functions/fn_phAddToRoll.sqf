@@ -18,7 +18,10 @@ private _id = _roll get "id";
 if (count _objective > 0 && {(_objective get "status") != "photographed"} && {(_objective get "film") in ["", "pending"]}) then {
     _added = true;
     _objective set ["film", _id];
-    (_roll get "objectives") pushBack _objective;
+    // A roll that was lost and found again may already hold this site.
+    if ((_roll get "objectives") findIf { (_x get "id") isEqualTo (_objective get "id") } == -1) then {
+        (_roll get "objectives") pushBack _objective;
+    };
 
     // Same callsign, clock and seconds as completedBy and completedAt, so the backend reads both the same way.
     private _hours = floor dayTime;

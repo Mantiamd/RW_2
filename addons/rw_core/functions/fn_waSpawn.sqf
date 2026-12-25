@@ -78,7 +78,9 @@ _boat engineOn true;
 // alive is put back. Deferred a frame because moving a unit in during its own GetOut doesn't take.
 _boat addEventHandler ["GetOut", {
     params ["_boat", "_role", "_unit"];
-    if (alive _unit && {alive _boat} && {!(_boat getVariable ["RW_waterway_deleting", false])}) then {
+    // Only the crew: a player who climbed aboard, or a prisoner being taken off, is free to leave.
+    if (alive _unit && {!isPlayer _unit} && {!(_unit getVariable ["ace_captives_isHandcuffed", false])}
+        && {alive _boat} && {!(_boat getVariable ["RW_waterway_deleting", false])}) then {
         [{
             params ["_boat", "_unit", "_role"];
             if (alive _unit && {alive _boat} && {isNull objectParent _unit}) then {

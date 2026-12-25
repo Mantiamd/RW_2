@@ -62,6 +62,8 @@ private _fnc_trace = {
                 if (_next isEqualTo []) exitWith {};
                 _previous = _current;
                 _current = _next select 0;
+                // A link known from one side only can lead into a closed loop, which would never end.
+                if ((_previous + "|" + _current) in _usedEdges) exitWith {};
                 _usedEdges set [_previous + "|" + _current, true];
                 _usedEdges set [_current + "|" + _previous, true];
             };

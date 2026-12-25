@@ -52,6 +52,8 @@ switch (_mode) do {
                 ["fired", _unit] call RW_fnc_cdApply;
             }]];
         };
+        // A respawned unit can start with the old body's variables but without ACE's captive state, so it starts undisguised.
+        [_unit, false, ""] call _fnc_set;
         RW_cd_worn = nil;
         ["headgear", _unit] call RW_fnc_cdApply;
     };

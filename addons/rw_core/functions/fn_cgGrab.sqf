@@ -40,7 +40,8 @@ if (_objects isEqualTo []) exitWith {
 private _text = "[" + endl + ((_entries apply { "    " + str _x }) joinString ("," + endl)) + endl + "]";
 copyToClipboard _text;
 diag_log format ["RW Composition Grabber: %1 objects at grid %2:", count _entries, [_origin] call RW_fnc_posToGrid];
-diag_log _text;
+// One RPT entry per line: a log line is cut off after about 1000 characters.
+{ diag_log text _x } forEach (_text splitString endl);
 
 private _target = [objNull, _objects select _targetIndex] select (_targetIndex != -1);
 private _targetNote = switch (true) do {

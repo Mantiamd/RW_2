@@ -84,7 +84,7 @@ if ((_settings get "mode") == "route") then {
             _trigger setVariable ["RW_airRadius", _settings getOrDefault ["airRadius", 0]];
             _trigger setTriggerArea [_radius, _radius, 0, false, -1];
             _trigger setTriggerActivation [_activation, "PRESENT", true];
-            _trigger setTriggerStatements ["(thisList findIf { ((getPosATL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear} || {[thisTrigger] call RW_fnc_airTrigger}", "", ""];
+            _trigger setTriggerStatements ["(thisList findIf { ((ASLToAGL getPosASL _x) select 2) <= (thisTrigger getVariable ['RW_triggerHeight', 1e9]) } != -1) || {[thisTrigger] call RW_fnc_cdNear} || {[thisTrigger] call RW_fnc_airTrigger}", "", ""];
         } else {
             sleep (_settings get "spawnDelay");
         };

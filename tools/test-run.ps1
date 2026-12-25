@@ -20,6 +20,8 @@
 #                 that joins in a BLUFOR slot as the test player. The client opens a game window. The mission copy goes
 #                 into Arma 3\MPMissions for the run and is removed afterwards. arma.rpt is the server's RPT, and
 #                 client.rpt and any screenshots are kept next to it (tools\TEST_HARNESS.md section 9).
+#                 A probe can have the client leave and join again, to see what a late joiner gets: it logs "RWT PROBE
+#                 REJOIN close", then "RWT PROBE REJOIN open" (tools\TEST_HARNESS.md section 9).
 #   -ClientModPath <folder>: -Dedicated only. The client loads this RW_2 build instead of Finished\RW_2, e.g. an older
 #                 build for the version check probe. The server keeps Finished\RW_2. The server does not check
 #                 signatures (verifySignatures = 0), so the build needs no key.
@@ -172,13 +174,23 @@ try {
         if ($PerfFile) {
             Copy-Item -LiteralPath $PerfFile -Destination (Join-Path $mission "rwt\perf.txt")
             $perfText = [IO.File]::ReadAllText($PerfFile)
-            $perfValue = { param($key, $default) $m = [regex]::Match($perfText, '\[\s*"' + $key + '"\s*,\s*(\d+(?:\.\d+)?)\s*\]'); if ($m.Success) { [double]$m.Groups[1].Value } else { $default } }
+            $perfValue = { param($key, $default) $m = [regex]::Match($perfText, '\[\s*"' + $key + '"\s*,\s*(\d+(?:\.\d+)?)\s*\]', 'IgnoreCase'); if ($m.Success) { [double]$m.Groups[1].Value } else { $default } }
             $contacts = 0
             if ($DirectivesFile) { $contacts = ([regex]::Matches([IO.File]::ReadAllText($DirectivesFile), '\[\s*"contact"\s*,')).Count }
             $importCount = ([regex]::Matches($importText, '\[\s*"id"\s*,')).Count
             $perfExtraSec = (& $perfValue "baseline" 0) + (& $perfValue "settle" 0) +
                 $importCount * [math]::Max(0, (& $perfValue "dwell" 25) - 25) + $contacts * [math]::Max(0, (& $perfValue "contactDwell" 25) - 25)
         }
+        # Each directive takes its own time on top of the visits (TEST_HARNESS.md section 7), and so do the pictures.
+        $directiveSec = 0
+        if ($DirectivesFile) {
+            $slow = @{ contact = 25; die = 75; bag = 40; destroy = 3; kill = 3; complete = 3 }
+            foreach ($d in [regex]::Matches([IO.File]::ReadAllText($DirectivesFile), '\[\s*"([A-Za-z]+)"\s*,')) {
+                $verb = $d.Groups[1].Value.ToLower()
+                if ($slow.ContainsKey($verb)) { $directiveSec += $slow[$verb] } else { $directiveSec += 20 }
+            }
+        }
+        if ($Screenshots) { $directiveSec += 10 * ([regex]::Matches($importText, '\[\s*"id"\s*,')).Count }
         # Campaign Core must expect the import's campaign ID, so the copy's Core module gets it.
         $sqmPath = Join-Path $mission "mission.sqm"
         $sqm = [IO.File]::ReadAllText($sqmPath, $utf8)
@@ -234,7 +246,7 @@ try {
         Finish 0 "prepared"
     }
     if ($TimeoutMin -le 0) {
-        $TimeoutMin = switch ($Mode) { "import" { 10 + [math]::Ceiling(0.5 * $count) + [math]::Ceiling($perfExtraSec / 60) } "mapindex" { 240 } "probe" { 60 } default { 45 } }
+        $TimeoutMin = switch ($Mode) { "import" { 10 + [math]::Ceiling(0.5 * $count) + [math]::Ceiling(($perfExtraSec + $directiveSec) / 60) } "mapindex" { 240 } "probe" { 60 } default { 45 } }
         # The server and client start and the client joins.
         if ($Dedicated) { $TimeoutMin += 5 }
     }
@@ -315,6 +327,8 @@ class TestMissions
 # ---------------------------------------------------------------- run
 $rptFolder = if ($ProfilesDir) { $ProfilesDir } else { Join-Path $env:LOCALAPPDATA "Arma 3" }
 $client = $null; $mpCopy = $null
+# A probe's rejoin: "" until it asks, "closed" while no client may run, "open" once a new client may join.
+$rejoin = ""; $joinPattern = "RWT (IMPORT|AUTO) TESTPLAYER ([^\r\n]*)"
 if ($Dedicated) {
     # Fresh profile folders per run, so each RPT is unambiguous. The server writes its RPT into its -profiles folder.
     $serverProfiles = (New-Item -ItemType Directory -Path (Join-Path $runFolder "server") -Force).FullName
@@ -459,9 +473,33 @@ try {
             }
             break
         }
+        # The probe asked for the client to leave. Its RPT is kept as client_first.rpt. The next client gets a profile
+        # folder of its own, so its RPT and its warning box count from nothing.
+        if ($Dedicated -and $Mode -eq "probe" -and $client -and $rejoin -eq "" -and $text -match "RWT PROBE REJOIN close") {
+            Write-Host "The probe asked for the client to leave; closing it."
+            if (-not $client.HasExited) {
+                Stop-Process -Id $client.Id -Force -ErrorAction SilentlyContinue
+                $client.WaitForExit(60000) | Out-Null
+            }
+            Move-Screenshots 0
+            $firstRpt = Get-ChildItem -LiteralPath $clientProfiles -Filter *.rpt -Recurse -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if ($firstRpt) {
+                $firstCopy = Join-Path $runFolder "client_first.rpt"
+                Copy-Item -LiteralPath $firstRpt $firstCopy
+                $result.firstClientRptPath = $firstCopy
+                $result.firstClientScriptErrors = ([regex]::Matches([IO.File]::ReadAllText($firstCopy, $utf8), "Error in expression")).Count
+            }
+            $oldProfiles = $clientProfiles
+            $clientProfiles = (New-Item -ItemType Directory -Path (Join-Path $runFolder "client2") -Force).FullName
+            $clientArgs = @($clientArgs | ForEach-Object { $_.Replace("-profiles=$oldProfiles", "-profiles=$clientProfiles") })
+            $client = $null; $rejoin = "closed"; $joinPattern = "RWT (PROBE) REJOIN joined ([^\r\n]*)"
+            $script:joined = $false; $script:warnsAtClick = 0; $script:closeClicks = 0; $script:cliSize = $null
+        }
+        if ($rejoin -eq "closed" -and $text -match "RWT PROBE REJOIN open") { $rejoin = "open" }
         # The server's mission waits for a player; the client is started once it says so. A normal window: a
         # minimized client fails to create its graphics device.
-        if ($Dedicated -and -not $client -and ($text -match "WAITING for a BLUFOR player" -or ($started -and $elapsed -gt 3))) {
+        if ($Dedicated -and -not $client -and $rejoin -ne "closed" -and ($text -match "WAITING for a BLUFOR player" -or ($started -and $elapsed -gt 3))) {
             Write-Host "Server mission is waiting for a player; starting the client."
             $client = Start-Process -FilePath (Join-Path $arma "arma3_x64.exe") -ArgumentList ($clientArgs -join " ") -WorkingDirectory $arma -PassThru
         }
@@ -488,7 +526,7 @@ try {
                 }
                 $script:cliSize = $cliSize
             }
-            if (-not $script:joined -and $text -match "RWT (IMPORT|AUTO) TESTPLAYER ([^\r\n]*)") { $script:joined = $true; Write-Host "Client joined as $($Matches[2])." }
+            if (-not $script:joined -and $text -match $joinPattern) { $script:joined = $true; Write-Host "Client joined as $($Matches[2])." }
             if ($client.HasExited) {
                 $read = Read-Rpt $rpt; if ($null -ne $read) { $text = $read }
                 if ($text -notmatch "RWT AUTO done") { $code = 3; $outcome = "client exited early"; break }

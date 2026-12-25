@@ -3,6 +3,9 @@
     guns spawned after mission start by any system are picked up. Ignored guns stay in the list; RW_fnc_aaGunTick
     parks them, so the RW_aa_ignore switch takes effect within a second. Server only.
 */
+// Another system can ask for a scan before the module has finished starting.
+if (isNil "RW_aa_settings" || {isNil "RW_aa_gunTypes"}) exitWith {};
+
 RW_aa_guns = (entities [["StaticWeapon"], [], false, true]) select {
     // doWatch, disableAI and fire only work where the crew is local.
     local _x && {

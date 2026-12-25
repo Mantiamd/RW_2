@@ -364,7 +364,7 @@ private _handoffs = createHashMap;
             private _startRoad = objNull;
             if (_start isEqualTo "edge") then {
                 // An edge end needs a position to look from, so an edge start looks toward the first stop instead.
-                private _entries = [_roadTypes] call RW_fnc_rnEdgeEntries;
+                private _entries = ([_roadTypes] call RW_fnc_rnEdgeEntries) select { [_x call _fnc_center] call RW_fnc_hbOutside };
                 if (_ref isEqualTo "edge") then { _ref = [worldSize / 2, worldSize / 2, 0] };
                 if (_entries isNotEqualTo []) then { _startRoad = [_entries, _ref] call BIS_fnc_nearestPosition };
             } else {
@@ -386,7 +386,7 @@ private _handoffs = createHashMap;
             if (_end isEqualTo "edge") then {
                 private _from = (_stops select (count _stops - 1)) call _fnc_center;
                 private _startPos = _startRoad call _fnc_center;
-                private _entries = ([_roadTypes] call RW_fnc_rnEdgeEntries) select { (_x distance2D _startPos) > 1000 };
+                private _entries = ([_roadTypes] call RW_fnc_rnEdgeEntries) select { (_x distance2D _startPos) > 1000 && {[_x call _fnc_center] call RW_fnc_hbOutside} };
                 if (_entries isNotEqualTo []) then { _endRoad = [_entries, _from] call BIS_fnc_nearestPosition };
             } else {
                 _endRoad = [_end, _roadTypes, _snapRoad] call RW_fnc_rnSnap;
@@ -403,7 +403,12 @@ private _handoffs = createHashMap;
                 _roads append _leg;
             };
             if (_bad isNotEqualTo "") exitWith {};
-            _path = [_roads, 150] call RW_fnc_rnPoints;
+            // The road itself keeps out of Home Base areas, but a straight line between two points far apart can cut the edge
+            // of one. Points closer together follow the road more exactly.
+            {
+                _path = [_roads, _x] call RW_fnc_rnPoints;
+                if ([_path] call RW_fnc_hbPathOutside) exitWith {};
+            } forEach [150, 60, 20];
             if (count _path < 2) then { _path = [_startRoad call _fnc_center, _endRoad call _fnc_center] };
         };
         case "carry": {

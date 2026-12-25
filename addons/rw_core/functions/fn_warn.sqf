@@ -17,5 +17,10 @@ if (count _log < 500) then { _log pushBack [time, _message] };
 private _text = format ["RW Core: %1", _message];
 diag_log _text;
 
-// JIP so players who load in after mission start still see import problems.
-[_text] remoteExec ["systemChat", 0, true];
+// JIP so players who load in after mission start still see import problems. Only the first 40: every queued message stays
+// for the whole mission, and a warning that keeps coming back would flood everyone who joins later.
+RW_core_warnQueued = (missionNamespace getVariable ["RW_core_warnQueued", 0]) + 1;
+[_text] remoteExec ["systemChat", 0, RW_core_warnQueued <= 40];
+if (RW_core_warnQueued == 41) then {
+    ["RW Core: There are more warnings than shown here. The server RPT has all of them."] remoteExec ["systemChat", 0, true];
+};

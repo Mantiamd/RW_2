@@ -69,9 +69,12 @@ if (isNil "RW_notebook_ready") then {
             [49, [false, true, false]]
         ] call CBA_fnc_addKeybind;
 
+        // Page Up and Page Down, because the arrow keys move the text cursor. While the notebook is open the keys reach its
+        // dialog and not CBA, so RW_fnc_poNotebookOpen looks these up and runs them. CBA keeps the first default it saw in
+        // the player's profile, which for the older IDs RW_NotebookPrev and RW_NotebookNext was the arrow keys.
         [
             "RW",
-            "RW_NotebookPrev",
+            "RW_NotebookPagePrev",
             ["Notebook Previous Page", "Go to the previous notebook spread while the notebook is open."],
             {
                 if (isNil "RW_notebook_OPEN" || {!RW_notebook_OPEN}) exitWith { false };
@@ -85,12 +88,12 @@ if (isNil "RW_notebook_ready") then {
                 true
             },
             {},
-            [203, [false, false, false]]
+            [201, [false, false, false]]
         ] call CBA_fnc_addKeybind;
 
         [
             "RW",
-            "RW_NotebookNext",
+            "RW_NotebookPageNext",
             ["Notebook Next Page", "Go to the next notebook spread while the notebook is open."],
             {
                 if (isNil "RW_notebook_OPEN" || {!RW_notebook_OPEN}) exitWith { false };
@@ -104,7 +107,7 @@ if (isNil "RW_notebook_ready") then {
                 true
             },
             {},
-            [205, [false, false, false]]
+            [209, [false, false, false]]
         ] call CBA_fnc_addKeybind;
     };
 

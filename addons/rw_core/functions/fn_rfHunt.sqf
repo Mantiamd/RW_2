@@ -46,13 +46,26 @@ private _lastKnown = _spotted;
 private _origin = _group getVariable ["RW_rf_origin", _spotted];
 private _lastMove = 0;
 
-private _fnc_alive = { (units _group) findIf { alive _x } != -1 };
+// A group of prisoners hunts nobody, so the hunt ends when the last free man is gone.
+private _fnc_alive = { [_group] call RW_fnc_groupActive };
+
+// The dog's invisible target rides on it and is a unit of its own. Deleting the dog does not fire its Killed handler,
+// which is what removes the target, so it is deleted here. Read now, because a dead group is deleted by itself.
+private _dog = _group getVariable ["RW_tracker_dog", objNull];
+private _fnc_dogGone = {
+    if (isNull _dog) exitWith {};
+    _dog setVariable ["RW_tracker_silentDelete", true];
+    private _dogGroup = group _dog;
+    deleteVehicle (_dog getVariable ["RW_tracker_magnet", objNull]);
+    deleteVehicle _dog;
+    if (!isNull _dogGroup) then { deleteGroup _dogGroup };
+};
 
 private _fnc_draw = {
     if (!_debug) exitWith {};
     private _markers = [["circle", _zone get "pos", _settings get "triggerRadius", ["ColorRed", "ColorGrey"] select ((_zone get "commsCut") != "")]];
     {
-        if (!isNull _x && {(units _x) findIf { alive _x } != -1}) then {
+        if (!isNull _x && {[_x] call RW_fnc_groupActive}) then {
             _markers pushBack ["icon", getPosATL leader _x, "mil_dot", _x getVariable ["RW_rf_color", "ColorRed"], _x getVariable ["RW_rf_label", ""]];
         };
     } forEach (_zone get "groups");
@@ -60,9 +73,9 @@ private _fnc_draw = {
 };
 
 private _fnc_drop = {
-    _zone set ["groups", (_zone get "groups") select { !isNull _x && {_x != _group} && {(units _x) findIf { alive _x } != -1} }];
+    _zone set ["groups", (_zone get "groups") select { !isNull _x && {_x != _group} && {[_x] call RW_fnc_groupActive} }];
     if (!isNil "RW_rf_groups") then {
-        RW_rf_groups = RW_rf_groups select { !isNull _x && {_x != _group} && {(units _x) findIf { alive _x } != -1} };
+        RW_rf_groups = RW_rf_groups select { !isNull _x && {_x != _group} && {[_x] call RW_fnc_groupActive} };
     };
     call _fnc_draw;
 };
@@ -70,8 +83,8 @@ private _fnc_drop = {
 while { call _fnc_alive } do {
     _leader = leader _group;
     private _stop = false;
-    if (!alive _leader) then {
-        private _alive = units _group select { alive _x };
+    if (!alive _leader || {_leader getVariable ["ace_captives_isHandcuffed", false]}) then {
+        private _alive = units _group select { alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} };
         if (_alive isEqualTo []) then {
             _stop = true;
         } else {
@@ -108,20 +121,13 @@ while { call _fnc_alive } do {
 
     // Directly in the loop body, so this leaves the loop once the living units are gone.
     if (_gaveUp) exitWith {
-        private _dog = _group getVariable ["RW_tracker_dog", objNull];
-        if (!isNull _dog) then {
-            _dog setVariable ["RW_tracker_silentDelete", true];
-            private _dogGroup = group _dog;
-            deleteVehicle _dog;
-            if (!isNull _dogGroup) then { deleteGroup _dogGroup };
-        };
+        call _fnc_dogGone;
+        private _alive = (units _group) select { alive _x };
+        // Any other way he goes counts as a loss (RW_fnc_rfSpawn), so a prisoner, who is kept, is not marked.
         {
-            if (alive _x) then {
-                _x setVariable ["RW_rf_removing", true];
-                deleteVehicle _x;
-            };
-        } forEach units _group;
-        if ((units _group) isEqualTo []) then { deleteGroup _group };
+            if !(_x getVariable ["ace_captives_isHandcuffed", false]) then { _x setVariable ["RW_rf_removing", true] };
+        } forEach _alive;
+        ["", [], _alive, [_group]] call RW_fnc_removeSpawned;
         _zone set ["gaveUp", (_zone get "gaveUp") + 1];
         [_zone] call RW_fnc_rfReport;
         if (_debug) then {
@@ -132,11 +138,12 @@ while { call _fnc_alive } do {
     if ((_group getVariable ["RW_rf_chain", false])
         && {!(_group getVariable ["RW_rf_next", false])}
         && {_wave < 1 + (_settings get "extraWaves")}) then {
+        // Not a tracker's signal shot target, a short-lived invisible unit in the sky (see RW_fnc_trackContacts).
         private _prey = [];
         {
             if ((side _x) isEqualTo _huntSide) then {
                 {
-                    if (alive _x && {((getPosATL _x) select 2) <= _height} && {!(_x getVariable ["RW_cd_disguised", false])}) then { _prey pushBack _x };
+                    if (alive _x && {((ASLToAGL getPosASL _x) select 2) <= _height} && {!(_x getVariable ["RW_cd_disguised", false])} && {!(_x getVariable ["RW_signalTarget", false])}) then { _prey pushBack _x };
                 } forEach units _x;
             };
         } forEach allGroups;
@@ -236,7 +243,7 @@ while { call _fnc_alive } do {
             private _pool = selectRandom _pools;
             if (_pool isNotEqualTo []) then {
                 // playSound3D is heard on every machine, so the server plays it once.
-                playSound3D [format ["\rw_core\sounds\reinforcements\%1.ogg", selectRandom _pool], _leader, false, getPosASL _leader, 5, 1, 300];
+                playSound3D [format ["rw_core\sounds\reinforcements\%1.ogg", selectRandom _pool], _leader, false, getPosASL _leader, 5, 1, 300];
             };
         };
         _lastSound = time;
@@ -246,7 +253,7 @@ while { call _fnc_alive } do {
         && {allPlayers findIf { alive _x && {_x distance2D _leader <= 100} } != -1}) then {
         private _radio = _settings get "radioSounds";
         if (_radio isNotEqualTo []) then {
-            playSound3D [format ["\rw_core\sounds\reinforcements\%1.ogg", selectRandom _radio], _leader, false, getPosASL _leader, 2, 1, 150];
+            playSound3D [format ["rw_core\sounds\reinforcements\%1.ogg", selectRandom _radio], _leader, false, getPosASL _leader, 2, 1, 150];
             _lastRadio = time;
         };
     };
@@ -259,4 +266,13 @@ call _fnc_drop;
 
 if (_debug) then {
     diag_log format ["RW Reinforcements '%1': hunt ended for %2.", _id, _group];
+};
+
+// A dog that outlived its handlers stays where it is (RW_fnc_trDogTick) until nobody is near enough to see it go.
+if (alive _dog) then {
+    waitUntil {
+        sleep 10;
+        !alive _dog || {allPlayers findIf { alive _x && {_x distance2D _dog < 300} } == -1}
+    };
+    if (alive _dog) then { call _fnc_dogGone };
 };

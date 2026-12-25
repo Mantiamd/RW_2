@@ -51,4 +51,7 @@ isNil {
     ];
 };
 
+// A script error in the block above ends it early. The flag must not stay set, or no later change would be exported.
+RW_core_exportBuilding = false;
+
 _export

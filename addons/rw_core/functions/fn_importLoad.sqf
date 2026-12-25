@@ -1,6 +1,6 @@
 /*
-    Reads and validates rw_import.txt from the mission folder, stores state, then runs instructions.
-    The file is parsed as pure data and never executed.
+    Reads and validates rw_import.txt from the mission folder, stores state, then queues the instructions in
+    RW_core_importQueue for RW_fnc_importRun. The file is parsed as pure data and never executed.
 */
 params [["_campaignId", "", [""]]];
 
@@ -82,19 +82,4 @@ private _rest = [];
         _rest pushBack _x;
     };
 } forEach _instructions;
-_instructions = _bases + _rest;
-
-private _handlers = missionNamespace getVariable ["RW_core_instructionHandlers", createHashMap];
-{
-    private _instruction = [_x] call RW_fnc_pairsToHashMap;
-    if (isNil "_instruction") then {
-        [format ["Instruction %1 is malformed.", _forEachIndex + 1]] call RW_fnc_warn;
-    } else {
-        private _instructionType = _instruction getOrDefault ["type", ""];
-        if (_instructionType in _handlers) then {
-            [_instruction] call (_handlers get _instructionType);
-        } else {
-            [format ["Instruction type '%1' is not supported by this mission.", _instructionType]] call RW_fnc_warn;
-        };
-    };
-} forEach _instructions;
+RW_core_importQueue = _bases + _rest;

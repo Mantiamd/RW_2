@@ -19,7 +19,8 @@ if (hasInterface) then {
         _unit addEventHandler ["Put", {
             params ["_unit", "_container", "_item"];
             if (isNull _container || {!(_item isEqualType "")}) exitWith {};
-            [_container, _item, _unit] remoteExec ["RW_fnc_esPlant", 2];
+            // Called, not spawned: two rounds put in at once are counted one after the other.
+            [_container, _item, _unit] remoteExecCall ["RW_fnc_esPlant", 2];
         }];
     }, true, [], true] call CBA_fnc_addClassEventHandler;
 };

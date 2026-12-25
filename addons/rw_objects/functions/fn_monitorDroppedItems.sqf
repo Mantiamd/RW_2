@@ -142,6 +142,7 @@ if (!isServer) exitWith {};
         }
         forEach _holders;
 
-        uiSleep 0.25;
+        // Two searches of every mission object, so not more often than a dropped item needs.
+        uiSleep 1;
     };
 };

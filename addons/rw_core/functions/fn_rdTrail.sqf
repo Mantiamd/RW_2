@@ -40,7 +40,7 @@ while { true } do {
     {
         private _id = _x;
         private _still = RW_rd_hunters findIf {
-            !isNull _x && {(units _x) findIf { alive _x } != -1} && {(_x getVariable ["RW_rd_target", ""]) == _id}
+            !isNull _x && {[_x] call RW_fnc_groupActive} && {(_x getVariable ["RW_rd_target", ""]) == _id}
         } != -1;
         // Keep the id while a group is still walking the old prints, but stop laying new ones.
         if (_still) then {
@@ -52,8 +52,8 @@ while { true } do {
 
     if !(RW_rd_settings get "debug") then { continue };
 
-    RW_rd_patrols = RW_rd_patrols select { !isNull _x && {(units _x) findIf { alive _x } != -1} };
-    RW_rd_hunters = RW_rd_hunters select { !isNull _x && {(units _x) findIf { alive _x } != -1} };
+    RW_rd_patrols = RW_rd_patrols select { !isNull _x && {[_x] call RW_fnc_groupActive} };
+    RW_rd_hunters = RW_rd_hunters select { !isNull _x && {[_x] call RW_fnc_groupActive} };
 
     private _markers = [];
     {

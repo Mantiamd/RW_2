@@ -12,9 +12,11 @@ private _caller = remoteExecutedOwner;
 [_unit, _caller] spawn {
     params ["_unit", "_caller"];
 
-    private _until = diag_tickTime + 30;
+    // The munitions come back only once the import has run, which a large one can hold up for a while.
+    private _until = time + 300;
     waitUntil {
-        missionNamespace getVariable ["RW_em_ready", false] || {diag_tickTime > _until} || {isNull _unit}
+        sleep 1;
+        missionNamespace getVariable ["RW_em_ready", false] || {time > _until} || {isNull _unit}
     };
     if (isNull _unit || {!alive _unit} || {!isPlayer _unit}) exitWith {};
     if !(missionNamespace getVariable ["RW_em_ready", false]) exitWith {};

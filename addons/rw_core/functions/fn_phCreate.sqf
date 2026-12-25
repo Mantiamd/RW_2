@@ -48,8 +48,8 @@ if (_settings get "debug") then { _objective set ["debugDraw", [_pos, _settings]
 
 if (!_photographed) then {
     private _class = _settings get "targetClass";
-    // Keyed by class: every site of the same class needs the camera to search for it only once.
-    [_class, _settings get "maxDistance"] remoteExec ["RW_fnc_phCamera", 0, format ["RW_photograph_%1", toLower _class]];
+    // Keyed by site: sites of one class can differ in distance, and a player who joins later needs the farthest.
+    [_class, _settings get "maxDistance"] remoteExec ["RW_fnc_phCamera", 0, format ["RW_photograph_site_%1", _id]];
 };
 
 if (_settings get "debug") then {

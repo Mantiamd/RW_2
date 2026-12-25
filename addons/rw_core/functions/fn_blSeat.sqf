@@ -50,7 +50,10 @@ if (_seatClass isNotEqualTo "") then {
         _seat enableSimulationGlobal false;
     };
 
+    // The wind can carry it away from the planned spot, so the export gets the spot where it came down.
     _objective set ["seatPos", _ground];
+    _objective set ["seatGrid", [_ground] call RW_fnc_posToGrid];
+    [_objective] call RW_fnc_blReport;
 
     if (_debug) then {
         diag_log format ["RW Brightlight '%1': %2 landed at grid %3 after %4 s.", _objective get "id", ["ejector seat", "parachute"] select (isNull _seat), [_ground] call RW_fnc_posToGrid, round (time - _start)];

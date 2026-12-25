@@ -34,6 +34,7 @@ if (isNil "RW_sp_added") then { RW_sp_added = createHashMap };
                 [_target getVariable ["RW_sp_settings", []]] call RW_fnc_spEnter;
             }, { true }] call ace_interact_menu_fnc_createAction;
             [_object, 0, ["ACE_MainActions"], _action] call ace_interact_menu_fnc_addActionToObject;
-        }, _entry] call CBA_fnc_waitUntilAndExecute;
+        // One deleted before this player joined never comes, so the wait ends. A later message starts it again.
+        }, _entry, 300, { RW_sp_added deleteAt (_this select 0) }] call CBA_fnc_waitUntilAndExecute;
     };
 } forEach _entries;

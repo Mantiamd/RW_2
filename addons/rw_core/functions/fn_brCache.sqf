@@ -88,21 +88,7 @@ private _fnc_release = {
 
 private _fnc_delete = {
     params ["_entity"];
-    ["cache", _entity get "vehicleObjects"] call RW_fnc_tagGone;
-    {
-        private _boat = _x;
-        if (!isNull _boat) then {
-            _boat setVariable ["RW_boatRoute_deleting", true];
-            { _boat deleteVehicleCrew _x } forEach (crew _boat);
-            deleteVehicle _boat;
-        };
-    } forEach (_entity get "vehicleObjects");
-    {
-        if (!isNull _x) then {
-            { deleteVehicle _x } forEach (units _x);
-            deleteGroup _x;
-        };
-    } forEach ([_entity get "group"] + (_entity get "passengerGroups"));
+    ["arrived", _entity get "vehicleObjects", [_entity get "group"] + (_entity get "passengerGroups")] call RW_fnc_removeSpawned;
 };
 
 private _fnc_despawn = {
@@ -203,7 +189,10 @@ while { true } do {
 
             if (_entity get "finished") then {
                 // Deleting in view of players would look like boats vanishing, so it waits until none are near.
-                if (_boats findIf { !isNull _x && {[_x, _safeDistance, _side] call RW_fnc_cacheNear} } == -1) then {
+                // Men who got out on the bank count too, but not prisoners, who stay anyway.
+                private _things = +_boats;
+                { _things append (units _x select { alive _x && {!(_x getVariable ["ace_captives_isHandcuffed", false])} }) } forEach ([_entity get "group"] + (_entity get "passengerGroups"));
+                if (_things findIf { !isNull _x && {[_x, _safeDistance, _side] call RW_fnc_cacheNear} } == -1) then {
                     [_entity] call _fnc_release;
                     [_entity] call _fnc_delete;
                     _entity set ["done", true];
@@ -226,7 +215,12 @@ while { true } do {
             // The lead is the first boat that can still be driven, the same one RW_fnc_brMove steers as the lead.
             private _driven = _crewed select { alive driver (_x get "boat") };
             if (_driven isNotEqualTo []) then {
-                private _lead = _driven select 0;
+                // An unconscious driver steers nothing, so an awake one leads.
+                private _awake = _driven select {
+                    private _driver = driver (_x get "boat");
+                    lifeState _driver != "INCAPACITATED" && {!(_driver getVariable ["ACE_isUnconscious", false])}
+                };
+                private _lead = (_awake + _driven) select 0;
                 private _index = (_lead get "index") max 1;
                 private _along = (_cum select (_index - 1)) + ([[_route select (_index - 1), _route select _index], getPosATL (_lead get "boat")] call RW_fnc_lrAlong);
                 if (_along > (_entity get "progress")) then { _entity set ["progress", _along] };
@@ -274,9 +268,11 @@ while { true } do {
             private _men = [_entity] call _fnc_men;
             private _things = _men + (_boats select { alive _x });
             if (_things findIf { [_x, _radius + 200, _side, -1, _airKeep] call RW_fnc_cacheNear } != -1) then { continue };
+            // A boat with a prisoner aboard cannot go back to data, so it keeps the column on the map.
             private _usable = _boats select {
                 alive _x && {canMove _x} && {surfaceIsWater getPosASL _x} && {alive driver _x} && {driver _x in _men}
                 && {!((driver _x) getVariable ["ACE_isUnconscious", false])}
+                && {(crew _x) findIf { alive _x && {_x getVariable ["ace_captives_isHandcuffed", false]} } == -1}
             };
             if (_usable isNotEqualTo [] && {_men findIf { !((objectParent _x) in _usable) } == -1}) then {
                 [_entity, _men, _usable] call _fnc_despawn;

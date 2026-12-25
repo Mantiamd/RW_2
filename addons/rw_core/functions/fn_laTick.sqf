@@ -4,7 +4,8 @@
 
     A square is rolled at most once, including a roll that places nothing. At most two new squares are rolled
     each pass so the first visit does not scan the map. The leave distance is larger than the arrive distance,
-    and a flock that has walked toward a player is kept while he is still near one of the animals.
+    and a flock that has walked toward a player is kept while he is still near one of the animals. An animal that was
+    killed does not come back with the rest.
 */
 if (!isServer) exitWith {};
 if (isNil "RW_la_squares" || {isNil "RW_la_settings"}) exitWith {};
@@ -241,6 +242,7 @@ if (_positions isNotEqualTo []) then {
             _keep = _units findIf { [getPosATL _x, _leave] call _fnc_near } != -1;
         };
         if (!_keep) then {
+            _site set ["members", (_units select { alive _x }) apply { _x getVariable "RW_la_member" }];
             _units call _fnc_remove;
             _site set ["units", []];
             _site set ["spawned", false];
@@ -254,7 +256,10 @@ if (_positions isNotEqualTo []) then {
             {
                 _x params ["_class", "_at"];
                 private _animal = [_class, _at, random 360] call _fnc_make;
-                if (!isNull _animal) then { _created pushBack _animal };
+                if (!isNull _animal) then {
+                    _animal setVariable ["RW_la_member", _x];
+                    _created pushBack _animal;
+                };
             } forEach (_site get "members");
             _site set ["units", _created];
             // Stay spawned even when nothing could be created, so a bad class does not retry every tick.

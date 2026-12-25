@@ -6,13 +6,14 @@
     bearing from the base centre through _pos first and then bearings further round, and takes the first spot of
     the right kind that is outside every base:
       "ground" - dry land
-      "road"   - the nearest road segment within 50 m of the ring point (its position)
+      "road"   - the nearest road segment within 50 m of the ring point (its position); with _types given, only
+                 segments of those types (RW_fnc_rnInfo's names), so a trail patrol does not end up on a highway
       "water"  - water
     The move is warned about in chat with the instruction's label, base and distance, and logged to the RPT with
     the old and new grid. The new spot is what the instruction then uses and reports. Returns [] when nothing suitable is found within 1 km of the area's edge, so
     the caller skips the instruction; that is warned about too.
 */
-params [["_pos", [], [[]]], ["_kind", "ground", [""]], ["_margin", 0, [0]], ["_label", "", [""]]];
+params [["_pos", [], [[]]], ["_kind", "ground", [""]], ["_margin", 0, [0]], ["_label", "", [""]], ["_types", [], [[]]]];
 
 if (_pos isEqualTo [] || {[_pos, _margin] call RW_fnc_hbOutside}) exitWith { _pos };
 
@@ -33,6 +34,7 @@ private _fnc_fits = {
         case "road": {
             private _result = [];
             private _roads = _try nearRoads 50;
+            if (_types isNotEqualTo []) then { _roads = _roads select { (([_x] call RW_fnc_rnInfo) select 1) in _types } };
             if (_roads isNotEqualTo []) then {
                 private _at = getPosATL (([_roads, [], { _x distance2D _try }, "ASCEND"] call BIS_fnc_sortBy) select 0);
                 if ([_at, _margin] call RW_fnc_hbOutside) then { _result = [_at select 0, _at select 1, 0] };

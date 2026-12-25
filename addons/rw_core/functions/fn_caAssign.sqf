@@ -64,6 +64,7 @@ for "_i" from 0 to (_population - 1) do {
         ["givenTopic", "nothing"],
         ["givenAbout", ""],
         ["talkedTo", []],
+        ["toldTo", []],
         ["dead", false],
         ["unit", objNull],
         ["mat", objNull],

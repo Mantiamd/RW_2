@@ -34,7 +34,7 @@ if (_fires isNotEqualTo []) then { _lookAt = getPosATL (_fires select 0); };
 _camp set ["lookAt", _lookAt];
 
 // playMoveNow only changes the machine it runs on, so it is sent to every machine, JIP included, with the unit as
-// the JIP ID. A later switchMove when they stand up replaces it. ANIM stays on: turning it off blocks the sit.
+// the JIP ID. It is dropped when they stand up (RW_fnc_cpAlert) or die. ANIM stays on: turning it off blocks the sit.
 private _fnc_sit = {
     params ["_unit", "_lookAt"];
     if (!alive _unit || {!(_unit getVariable ["RW_cp_sitting", false])}) exitWith {};
@@ -45,6 +45,7 @@ private _fnc_sit = {
     _unit setDir (_unit getDir _lookAt);
     _unit doWatch _lookAt;
     [_unit, _unit getVariable ["RW_cp_anim", ""]] remoteExec ["playMoveNow", 0, _unit];
+    _unit setVariable ["RW_cp_sentAt", time];
 };
 
 private _group = createGroup [_side, true];
@@ -80,6 +81,8 @@ _camp set ["spawned", true];
     _x setVariable ["RW_camp", _camp];
     _x addEventHandler ["Killed", {
         params ["_unit"];
+        // Drop the queued sit, so a player who joins later does not see the body sitting.
+        remoteExec ["", _unit];
         private _camp = _unit getVariable "RW_camp";
         _camp set ["kia", (_camp get "kia") + 1];
         [_camp, "loss", getPosATL _unit] call RW_fnc_recordContact;
@@ -110,8 +113,15 @@ private _enemySide = [east, west, independent, civilian] select (["east", "west"
         [_handle] call CBA_fnc_removePerFrameHandler;
     };
 
-    // playMoveNow does not stick, so a sentry who is still sitting is put back into the pose on every pass.
-    { [_x, _lookAt] call _fnc_sit } forEach units _group;
+    // playMoveNow does not stick, so a sentry who is still sitting is put back into the pose when he has left it here.
+    // His copy on a player's machine can leave it while he still sits here, so with a player close enough to see that
+    // it is sent on every pass, and otherwise every 20 s.
+    private _seen = (allPlayers - entities "HeadlessClient_F") findIf { (_x distance2D _lookAt) < 300 } != -1;
+    {
+        if (_seen || {animationState _x != (_x getVariable ["RW_cp_anim", ""])} || {time - (_x getVariable ["RW_cp_sentAt", -1e9]) >= 20}) then {
+            [_x, _lookAt] call _fnc_sit;
+        };
+    } forEach units _group;
 
     if ((units _group) findIf { alive _x && {behaviour _x == "COMBAT"} } != -1) exitWith { [_camp] call RW_fnc_cpAlert };
 
@@ -122,7 +132,7 @@ private _enemySide = [east, west, independent, civilian] select (["east", "west"
     if (_enemies findIf { (_group knowsAbout _x) >= _threshold } != -1) then { [_camp] call RW_fnc_cpAlert };
 }, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _lookAt, _fnc_sit]] call CBA_fnc_addPerFrameHandler;
 
-[_pos, _settings] call RW_fnc_objectiveSmell;
+[_pos, _settings, _camp, _group] call RW_fnc_objectiveSmell;
 
 [_camp] call RW_fnc_cpReport;
 

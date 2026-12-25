@@ -207,7 +207,7 @@ _settings set ["crewClassnames", (_settings get "crewClassnames") select {
 
 // A missing animal class turns that species off. The boats still run.
 // Seagulls are a species on the Animals module (value "Seagull"). That value is not a placeable vehicle,
-// and the module creates it with createAgent, so a match here is kept.
+// and RW_fnc_waAnimals creates the bird its own way, so a match here is kept.
 private _moduleSeagull = getText (configFile >> "CfgVehicles" >> "ModuleAnimals_F" >> "Arguments" >> "Type" >> "values" >> "Seagulls" >> "value");
 private _fnc_animalClass = {
     params ["_flag", "_classKey", "_name", ["_moduleValue", ""]];

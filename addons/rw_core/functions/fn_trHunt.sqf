@@ -158,8 +158,14 @@ if (_gaveUp) then {
     if (_debug) then { diag_log format ["RW Tracker '%1': %2 gave up the hunt.", _id, _group] };
 };
 
-// Whatever is left (the group after giving up, or a dog that outlived its handlers) is deleted out of sight.
-private _fnc_left = { ((units _group) select { alive _x }) + ([[], [_dog]] select (alive _dog)) };
+// Whatever is left (the group after giving up, or a dog that outlived its handlers) is deleted out of sight. Prisoners
+// are not part of it: they leave the group and stay.
+private _fnc_left = {
+    private _alive = (units _group) select { alive _x };
+    private _cuffed = _alive select { _x getVariable ["ace_captives_isHandcuffed", false] };
+    if (_cuffed isNotEqualTo []) then { ["", [], _cuffed] call RW_fnc_removeSpawned };
+    (_alive - _cuffed) + ([[], [_dog]] select (alive _dog))
+};
 if ((call _fnc_left) isEqualTo []) exitWith {};
 
 private _despawnDistance = _settings get "despawnDistance";

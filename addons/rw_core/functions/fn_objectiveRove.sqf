@@ -65,15 +65,31 @@ _unit addEventHandler ["Killed", {
     params ["_unit", "_positions"];
     private _index = 0;
     private _count = count _positions;
+    private _fnc_held = { behaviour _unit == "COMBAT" || {_unit getVariable ["ace_captives_isHandcuffed", false]} };
     while {alive _unit} do {
+        // In a fight he may run, take cover and lie down. The round waits until it is over.
+        if (call _fnc_held) then {
+            _unit forceSpeed -1;
+            _unit setUnitPos "AUTO";
+            waitUntil { sleep 2; !alive _unit || {!(call _fnc_held)} };
+            if (alive _unit) then {
+                _unit setUnitPos "UP";
+                _unit forceSpeed 2;
+                (group _unit) setBehaviour "SAFE";
+                (group _unit) setSpeedMode "LIMITED";
+            };
+        };
+        if (!alive _unit) exitWith {};
+
         private _target = _positions select _index;
         _unit doMove _target;
         private _until = time + 60;
         waitUntil {
             sleep 0.5;
-            !alive _unit || {_unit distance2D _target < 2} || {time > _until}
+            !alive _unit || {_unit distance2D _target < 2} || {time > _until} || {call _fnc_held}
         };
         if (!alive _unit) exitWith {};
+        if (call _fnc_held) then { continue };
         _unit doWatch ((getPosATL _unit) getPos [50, random 360]);
         sleep 10;
         _index = (_index + 1) mod _count;

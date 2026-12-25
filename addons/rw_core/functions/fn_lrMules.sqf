@@ -50,6 +50,9 @@ private _side = [east, west, independent, civilian] select (["east", "west", "in
     _unit setVariable ["RW_lr_revealed", true];
     _unit enableAI "MOVE";
     private _own = createGroup [_side, true];
+    // His kills still count for the route (RW_fnc_trackContacts looks up the killer's group).
+    private _tracked = (group _unit) getVariable "RW_contacts_tracked";
+    if (!isNil "_tracked") then { _own setVariable ["RW_contacts_tracked", _tracked] };
     [_unit] joinSilent _own;
 
     if (random 100 < (_settings get "pistolChance")) then {

@@ -27,10 +27,7 @@ _pole setVariable ["RW_wiretap_tapped", false, true];
 
 private _reward = _settings get "rewardItem";
 if (_reward isNotEqualTo "") then {
-    // addItem and addMagazine need the player to be local, which on a dedicated server it never is here.
-    private _command = ["addItem", "addMagazine"] select (isClass (configFile >> "CfgMagazines" >> _reward));
-    [_player, _reward] remoteExec [_command, _player];
-    ["Wiretap retrieved. Take the intel to a turn-in point."] remoteExec ["hint", _player];
+    [_pole, _player, _reward] remoteExec ["RW_fnc_wtReward", _player];
 } else {
     ["Wiretap retrieved."] remoteExec ["hint", _player];
 };

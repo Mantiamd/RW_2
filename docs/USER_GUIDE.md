@@ -63,6 +63,7 @@ Optional:
 
 - **ACRE2**, for the Radio module. Without it the Radio module does nothing.
 - **LAMBS Danger**, if you want patrols to use LAMBS group reinforcement.
+- **Glass**, for the Sensor System module. Without it that module does nothing.
 
 ### Installing
 
@@ -138,7 +139,7 @@ That's the basic pattern for every system: place the module, set its attributes,
 
 | Module | Why |
 | --- | --- |
-| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Radio calls made here don't draw patrols, and players leave no tracks here. RW systems pick no spawn spots inside its exclusion area: Civilian Activity leaves out homes, fields and fishing spots there, and traps, ambush lines, land and waterway animals, trackers, radio hunters, reinforcements, QRF columns, random-zone traffic, garrison posts, rovers, bad civis, captives, the SR-71 blackbox and the downed pilot are placed outside it. An instruction whose own grid or position is inside the area (an objective, decoy, camp, static gun site, Kit Carson, village centre, Area Patrol, Booby Trap Area, Near Ambush, Tracker or Waterway Ambush) is moved just outside it with a warning, and its result reports the new grid. Player tools (Area Arsenal, JIP, Spectator, AI Crew, Disable Rations) are not moved. Our AI also keep out: road and trail routes (traffic, convoys, foot and trail patrols, logistics trucks) go round a base, and their start, end and points of interest move to the nearest road outside; a boat route, waterway lane or logistics route that crosses a base is skipped with a warning; patrol waypoints, flee and search moves stop at the edge, and Tracker teams and radio hunters do not follow players in. Every 10 seconds any RW unit found inside a base is sent back out, except Mounted QRF, Reinforcements, AI Crew, prisoners and anyone with players. A group heading for a waypoint on the far side gets extra waypoints round the edge, so it walks round instead of back in; they are removed once it is past. Mortar rounds and POO Site fire can still land inside. With **Disable rations** on (the default; import key `disableRations`) players inside the exclusion area do not get hungry or thirsty: their food and water stay where they are, and drain again once they leave. The Player Options class exemption still applies everywhere. |
+| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Radio calls made here don't draw patrols, and players leave no tracks here. RW systems pick no spawn spots inside its exclusion area: Civilian Activity leaves out homes, fields and fishing spots there, and traps, ambush lines, land and waterway animals, trackers, radio hunters, reinforcements, QRF columns, random-zone traffic, garrison posts, rovers, bad civis, captives, the SR-71 blackbox and the downed pilot are placed outside it. An instruction whose own grid or position is inside the area (an objective, decoy, camp, static gun site, Kit Carson, village centre, Area Patrol, Booby Trap Area, Near Ambush, Tracker or Waterway Ambush) is moved just outside it with a warning, and its result reports the new grid. Player tools (Area Arsenal, JIP, Spectator, AI Crew) are not moved. Our AI also keep out: road and trail routes (traffic, convoys, foot and trail patrols, logistics trucks) go round a base, and their start, end and points of interest move to the nearest road outside; a boat route, waterway lane or logistics route that crosses a base is skipped with a warning; patrol waypoints, flee and search moves stop at the edge, and Tracker teams and radio hunters do not follow players in. Every 10 seconds any RW unit found inside a base is sent back out, except Mounted QRF, Reinforcements, AI Crew, prisoners and anyone with players. A group heading for a waypoint on the far side gets extra waypoints round the edge, so it walks round instead of back in; they are removed once it is past. Mortar rounds and POO Site fire can still land inside. With **Disable rations** on (the default; import key `disableRations`) players inside the exclusion area do not get hungry or thirsty: their food and water stay where they are, and drain again once they leave. The Player Options class exemption still applies everywhere. |
 | **Intel Turn-In** | Where intel, film rolls, soil samples, wiretap intel and SR-71 blackboxes are handed in. Sync a table or an officer to it. |
 | **Area Arsenal** | Gives players an ACE arsenal action on a synced box while they are inside the area. |
 | **JIP** | Lets players teleport to their group leader from the base, and lets new joiners do it from anywhere for a short time. |
@@ -365,15 +366,16 @@ For example:
 
 ### Check the file before you play
 
-For Tien Giang imports, if you have Python, you can check the file in a few seconds without starting Arma. The checker
-currently assumes Tien Giang, so on other maps it will flag the header's `map`.
+If you have Python, you can check the file in a few seconds without starting Arma. The checker reads the map from the
+header and checks the grids against that map's size. It knows every map that has an index in
+[`examples/`](../examples/). For any other map it gives a warning and uses Tien Giang's size.
 
 ```powershell
 python tools\static_check.py --import "C:\path\to\rw_import.txt"
 ```
 
 It checks that the file parses, that every type exists, that IDs are unique and have no spaces, that grids are on the
-map, and that the header is complete. Exit code 0 means nothing failed.
+map, and that the header is complete. Exit code 0 means nothing failed, though there may still be warnings.
 
 ---
 
@@ -462,7 +464,7 @@ start. Only men and vehicles (static guns, aircraft and boats included) are list
 the Brightlight pilot, HVT and POW captives, Kit Carson, AI Crew gunners and each Mobile Mortar tube. A respawned group
 gives a new `RW Spawn` line. The despawn reason is `cache`, `leave`, `arrived`, `handoff`, `caDespawn`, `lrDespawn`,
 `acRelease`, `pack` (a Mobile Mortar tube or Mobile AA gun taken down), `unsprung` (a Near Ambush nobody walked into), `stash` (a Logistics Route boat left at the stash), `leftover` (Logistics
-Route men and vehicles cleared once players are away), `guard` (a Logistics Route stash guard), a Civilian Traffic reason (`despawn`, `done`, `stuckFar`), `deleted`
+Route men and vehicles cleared once players are away), `guard` (a Logistics Route stash guard), a Civilian Traffic reason (`despawn`, `done`, `stuckFar`, `stuckNear`), `deleted`
 for any other delete of a living unit, or `corpse` when the dead are cleaned up.
 
 The export looks like this:
@@ -492,8 +494,8 @@ Each result is keyed by the system's ID. Common fields:
 | `enemyKilled` | Players or friendlies the system killed. |
 | `contacts` | Grids of its latest contacts. |
 
-Mission-wide systems report under fixed IDs: `weather`, `players`, `emplaced`, `sensors`, `remains`, `smarterAA`, `radio`,
-`eldestSon`, `psychWarfare`, `air` and `prisoners`.
+Mission-wide systems report under fixed IDs: `weather`, `players`, `ron`, `emplaced`, `sensors`, `remains`, `smarterAA`,
+`radio`, `eldestSon`, `psychWarfare`, `air` and `prisoners`.
 
 `air` reports what aircraft killed or destroyed among the men, vehicles, guns and targets RW_2 systems spawned. It counts
 only kills made from an aircraft whose crew is on a player's side, while the shooter is alive and in the aircraft, so a
@@ -510,8 +512,11 @@ of the system that spawned him, or empty for an Eden unit), `takenGrid` (where h
 `broughtAt` (mission time) and `by` (the group callsign credited). A man stays listed if he dies afterwards. The result
 appears once the first prisoner is brought in.
 
-Each Home Base reports a `homeBase` result under its ID with its `grid`, `turnInRadius`, `exclusionRadius` and
-`height`, so the backend knows where every base is. `referenceObject` is the variable name of its intel turn-in
+Anyone players have handcuffed stays in the world when the system that spawned him clears its men away, and so does a
+vehicle he is sitting in.
+
+Each Home Base reports a `homeBase` result under its ID with its `grid`, `turnInRadius`, `exclusionRadius`,
+`height` and `disableRations`, so the backend knows where every base is. `referenceObject` is the variable name of its intel turn-in
 object (empty when it has none, or when an Eden-synced object has no variable name). A base with an intel turn-in object has `hasIntelTurnIn` set to
 true and lists its `itemsTotal` and `turnIns` in the same result, instead of in a separate `intelTurnIn` result.
 
@@ -537,7 +542,9 @@ the parts to carry over:
    completed state spawns that way and doesn't re-arm. A destroyed cache spawns destroyed with no defenders, and a
    rescued POW or captured HVT doesn't come back. Leave out an objective to remove it. For a POW with several
    prisoners, also give each prisoner its exported `state` (`extracted` or `dead`) so only the remaining prisoners
-   spawn. A Wiretap carries over only when it was `retrieved`; anything else stands again untapped.
+   spawn. A Wiretap that was `retrieved` stays completed. With any other status its line stands again. If the export
+   says `tapped` is `true`, send `["tapped", true]` with the instruction: the tap is then still in place and can be
+   retrieved straight away. Leave it out and the line stands untapped.
    ```
    [
      ["type", "destroy"],
@@ -588,8 +595,7 @@ The check only warns. It does not kick anyone.
   active RW systems on the server and each headless client.
 - **RW Test mission.** [`missions/RW_Test.rtbf_tien_giang`](../missions/RW_Test.rtbf_tien_giang/README.md) lets you
   spawn any system on demand from an ACE menu, teleport to it, see what to check, and mark it passed or failed.
-- **Static check.** `python tools\static_check.py --import <file>` checks a Tien Giang import without starting the
-  game.
+- **Static check.** `python tools\static_check.py --import <file>` checks an import without starting the game.
 
 ---
 
@@ -638,7 +644,7 @@ The file has a syntax error. Look for:
 - an unclosed bracket or quote;
 - a comment (`//` or `/* */`). The file is pure data, so comments are not allowed.
 
-For Tien Giang imports, `python tools\static_check.py --import <file>` finds it faster.
+`python tools\static_check.py --import <file>` finds it faster.
 
 **Chat says "Instruction type 'X' is not supported by this mission."**
 The `type` is misspelled or doesn't exist. Types are case-sensitive: `footPatrol`, not `FootPatrol`. See the
@@ -676,6 +682,10 @@ Restrain the person with ACE handcuffs and bring them alive and still handcuffed
 They have to use **Turn in intel** at an Intel Turn-In. The item must belong to an objective that isn't complete yet.
 Extra items count as ordinary intel.
 
+**The film roll of a Photograph objective was lost.**
+Photograph the site again. This works once no living player carries the roll that shows it. If the old roll turns up
+first, turning it in still completes the objective.
+
 **Enemy AI ignore me.**
 If a Covert Disguise module is placed, some headgear makes you count as a civilian. Take it off, or check the module's
 headgear list.
@@ -696,7 +706,9 @@ Log in with `#login <password>`. Voted admins can't export. In single player or 
 The mission has no Campaign Core module.
 
 **I closed the mission before exporting.**
-The results are lost. They only exist while the mission is running, so always export before ending the mission.
+Look in the server's RPT: with Campaign Core placed, the server keeps writing the export there as `RW EXPORT` lines, and
+the newest complete copy is the one to use (see [Export the results](#7-export-the-results)). Results from the last
+seconds may be missing, and a server started with `-noLogs` has no RPT, so type `#rwexport` before ending the mission.
 
 **Should I export more than once?**
 You can. Each export shows the whole session so far. Use the last one.

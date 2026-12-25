@@ -41,10 +41,9 @@ _unit allowFleeing 0;
 _unit setUnitPos (selectRandom ["MIDDLE", "DOWN"]);
 if (_settings get "dynamicSimulation") then { _group enableDynamicSimulation true };
 
-// Name, face and voice reach every machine, including players who join later. The JIP entry is keyed to the unit, so
-// it is dropped when the unit is deleted. Empty values keep the unit's own.
+// Name, face and voice reach every machine, including players who join later. Empty values keep the unit's own.
 if ([_person get "name", _person get "face", _person get "speaker"] findIf { _x isNotEqualTo "" } != -1) then {
-    [_unit, _person get "name", _person get "face", _person get "speaker"] remoteExec ["RW_fnc_objectiveIdentity", 0, _unit];
+    [_unit, "RW_fnc_objectiveIdentity", [_person get "name", _person get "face", _person get "speaker"]] call RW_fnc_unitJip;
 };
 if ((_person get "name") isEqualTo "") then { _objective set ["pilotName", name _unit] };
 _objective set ["pilotState", "free"];

@@ -1,7 +1,7 @@
 /*
     Server transaction for one Kit Carson choice. The client sends the unit, the player and the line id. The line
-    is claimed here before the item is taken, so two players buying the same line get it once. The item is removed
-    on the player's machine, where the inventory is local. A line with a tip is read to the whole group; the reply
+    is claimed here before the item is taken, so two players buying the same line get it once. RW_fnc_kcAction sends it with
+    remoteExecCall, so nothing runs between the check and the claim. The item is removed on the player's machine, where the inventory is local. A line with a tip is read to the whole group; the reply
     is the text, and the tip's grid is only for the export.
 
     Every reply turns him toward the buyer and plays one unarmed gesture. A later reply replaces it, and it is

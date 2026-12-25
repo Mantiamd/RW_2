@@ -24,6 +24,3 @@ private _claimed = missionNamespace getVariable ["RW_core_ids", createHashMap];
         };
     } forEach (_x select 2);
 } forEach (call RWT_fnc_catalog);
-
-RWT_hubReady = true;
-publicVariable "RWT_hubReady";

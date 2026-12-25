@@ -3,7 +3,7 @@
 
     Armed: the first boat or wading player inside the trigger radius spawns the line planned at Create
     (RW_fnc_wySpawn). Waiting: springs when one of them is abreast of the line, is wiped if every ambusher died
-    first, and despawns and re-arms when no player has been near for the last part of a minute. The abreast check
+    first, and despawns and re-arms once no player has been near for a full minute. The abreast check
     is a stretch of river rather than a point, because a boat covers more ground between ticks than a walking man.
     Players on the bank do not trip that check; coming within 15 m of an ambusher does. Sprung and wiped sites are
     dropped. The planned line is kept, so a re-armed site uses the same bank.
@@ -73,10 +73,9 @@ private _fnc_travelDir = {
             };
             if (_spring) exitWith { [_site, false] call RW_fnc_wySpring };
 
-            if (time - (_site get "spawnTime") > 60
-                && {([_triggerSide, "ground"] call RW_fnc_wyPlayers) findIf { _x distance2D _pos < (_settings get "triggerRadius") + 100 } == -1}) then {
-                { deleteVehicle _x } forEach units _group;
-                deleteGroup _group;
+            if (([_triggerSide, "ground"] call RW_fnc_wyPlayers) findIf { _x distance2D _pos < (_settings get "triggerRadius") + 100 } != -1) then { _site set ["lastNear", time] };
+            if (time - ((_site getOrDefault ["lastNear", 0]) max (_site get "spawnTime")) > 60) then {
+                ["unsprung", [], [_group]] call RW_fnc_removeSpawned;
                 _site set ["group", grpNull];
                 _site set ["status", "armed"];
                 [_site] call RW_fnc_wyReport;

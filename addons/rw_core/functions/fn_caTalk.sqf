@@ -8,7 +8,8 @@
     find something the mission has produced since. The reply goes to the asking player only.
 
     The export counts a conversation, a refusal and what was told once per resident and player, so asking five times
-    is one conversation.
+    is one conversation. What was told is counted apart from the conversation: a resident can know nothing the first
+    time a player asks and tell him something later.
 
     Each reply also turns him toward the player and plays one unarmed gesture. The village tick would put a working
     man back into his pose, or send a walking man on, so the reply pauses that tick for the same 8 seconds. The tick
@@ -76,32 +77,36 @@ if (_reply isNotEqualTo "") then {
 // The first time this player asks this resident is a conversation. Repeats only hear the answer again.
 private _uid = getPlayerUID _player;
 private _talkedTo = _resident get "talkedTo";
+private _changed = false;
 if !(_uid in _talkedTo) then {
     _talkedTo pushBack _uid;
     _village set ["conversations", (_village get "conversations") + 1];
     if (_topic == "refuse") then { _village set ["refused", (_village get "refused") + 1] };
-
-    if (_topic in ["objective", "opfor"]) then {
-        private _hours = floor dayTime;
-        private _minutes = floor ((dayTime - _hours) * 60);
-        private _fnc_pad = { if (_this < 10) then { "0" + str _this } else { str _this } };
-
-        private _given = _village get "intelGiven";
-        _given pushBack [
-            ["topic", _topic],
-            ["about", _about],
-            ["player", name _player],
-            ["uid", _uid],
-            ["group", groupId group _player],
-            ["clock", format ["%1:%2", _hours call _fnc_pad, _minutes call _fnc_pad]],
-            ["seconds", round time]
-        ];
-        // The newest few only, so a long mission cannot grow the export without limit.
-        _village set ["intelGiven", _given select [(count _given - 10) max 0, 10]];
-    };
-
-    [_village] call RW_fnc_caReport;
+    _changed = true;
 };
+
+private _toldTo = _resident get "toldTo";
+if (_topic in ["objective", "opfor"] && {!(_uid in _toldTo)}) then {
+    _toldTo pushBack _uid;
+    private _hours = floor dayTime;
+    private _minutes = floor ((dayTime - _hours) * 60);
+    private _fnc_pad = { if (_this < 10) then { "0" + str _this } else { str _this } };
+
+    private _given = _village get "intelGiven";
+    _given pushBack [
+        ["topic", _topic],
+        ["about", _about],
+        ["player", name _player],
+        ["uid", _uid],
+        ["group", groupId group _player],
+        ["clock", format ["%1:%2", _hours call _fnc_pad, _minutes call _fnc_pad]],
+        ["seconds", round time]
+    ];
+    // The newest few only, so a long mission cannot grow the export without limit.
+    _village set ["intelGiven", _given select [(count _given - 10) max 0, 10]];
+    _changed = true;
+};
+if (_changed) then { [_village] call RW_fnc_caReport };
 
 // One-shots, chosen from what he actually said. A refusal waves the player off. A direction is told with the hands.
 private _moves = ["Acts_CivilListening_1", "Acts_Ambient_Huh", "Acts_Ambient_Disagreeing"];

@@ -1,7 +1,7 @@
 /*
     Applies an objective person's name, face and voice. setName, setFace and setSpeaker only take effect on the
-    machine that runs them, so RW_fnc_objectiveCaptive sends this to every machine, including players who join
-    later. Empty values keep the unit's own.
+    machine that runs them, so the callers send this to every machine with RW_fnc_unitJip, which includes players
+    who join later. Empty values keep the unit's own.
 */
 params [["_unit", objNull, [objNull]], ["_name", "", [""]], ["_face", "", [""]], ["_speaker", "", [""]]];
 

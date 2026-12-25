@@ -27,7 +27,7 @@ The map diary has the same checklist under **RW Test**.
 The hub facilities (Home Base, Intel Turn-In, Area Arsenal, ACE Spectator, and JIP) start
 on their own. AI Crew is for boats, so it is spawned on demand on the river instead.
 
-`mission.sqm` places Campaign Core (with the header-only `rw_import.txt`, so `#rwexport` works), the twelve
+`mission.sqm` places Campaign Core (with the header-only `rw_import.txt`, so `#rwexport` works), the fourteen
 mission-wide settings modules, Debug, and Performance Monitor, all with default settings. They check for their module
 once at start, so they cannot be spawned later. They are always on and affect every test: for example, the RON System
 gives a group leader the ACE actions to take a RON and, in the next session, to move the team back to it, and Covert
