@@ -2187,7 +2187,7 @@ class CfgVehicles {
             RW_A_NUM(SpawnDelay,Spawn delay,"Seconds after mission start before a timer camp spawns.",0)
 
             RW_HEADING(HeadingDetection,Detection)
-            RW_A_NUM(DetectionThreshold,Detection threshold,"The sentries stand up once they know about an enemy this well. The scale is 0 to 4; higher needs a clearer sighting. Also used for the contacts in the export.",1.5)
+            RW_A_NUM(DetectionThreshold,Detection threshold,"The sentries stand up once they know about an enemy this well. The scale is 0 to 4; higher needs a clearer sighting. Whatever the value they notice an enemy in front of them within 8 m or in plain view within 40 m. The 40 m is less for a crouched or prone enemy and half at night. Behind them they only notice one within 3 m. Also used for the contacts in the export.",1.5)
             RW_A_BOOL(DetectAI,Detect AI,"Off detects only players of the trigger side. On also detects their AI units. On costs more performance.",false)
 
             RW_OBJ_SMELL(150)

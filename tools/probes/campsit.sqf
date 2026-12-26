@@ -8,10 +8,15 @@
     2. The same after the player has been 900 m away and came back.
     3. One man of the first camp dies: the others there stand up and can move and fight, on the client too, and the
        other camps stay seated.
-    4. A player 9 m from the fire, straight in front of a sentry, is noticed and the second camp stands up. As a control
+    4. A player 60 m from the second camp, and one lying down 30 m from it, is left alone for 12 s. A player 9 m from the
+       fire, straight in front of a sentry, is noticed within 10 s and the camp stands up. As a control
        three men seated the old way (animation left on) get the same view at the third camp. Knowledge and line of sight
        of every man are logged.
-    Logs "RWT PROBE ..." lines, with "PASS" or "FAIL" on each check, a summary and a RESULT line at the end. Takes about 8
+    5. A fresh camp with the player standing 20 m from the fire in plain view of a sentry: too far to be noticed by
+       distance alone, so this is the check of what the sentries see. Noticed within 10 s, and the camp stands up.
+    6. Two fresh camps of one man each, so no other sentry has the player in front of him. 5 m behind the first man the
+       player is left alone for 12 s, and 2 m behind him he is noticed. 6 m in front of the second man he is noticed.
+    Logs "RWT PROBE ..." lines, with "PASS" or "FAIL" on each check, a summary and a RESULT line at the end. Takes about 11
     minutes. The runner rewrites the word player to RWT_tp outside strings, so client code is sent as strings.
 */
 private _log = { diag_log text ("RWT PROBE " + _this) };
@@ -214,11 +219,25 @@ private _threshold = 1.5;
 private _seats = (_groups select 2) apply { [getPosATL _x, getDir _x] };
 { { deleteVehicle _x } forEach (_groups select _x) } forEach [0, 2, 3];
 ["4 the second camp still sits", !((_camps select 1) get "alerted")] call _fnc_check;
+private _fire = (_camps select 1) get "lookAt";
+// Out of the camp's sight before he counts as an enemy: a captive is not looked for.
+[[_fire, 60] call _fnc_dryNear] call _fnc_movePlayer;
 [player, false] remoteExec ["setCaptive", player];
-[10, { !captive player }] call _fnc_waitFor;
+["4 control: the player counts as an enemy", [10, { !captive player }] call _fnc_waitFor] call _fnc_check;
+sleep 12;
+["4 a player 60 m away is not noticed", !((_camps select 1) get "alerted"), format ["%1 m, %2", round (player distance _fire), stance player]] call _fnc_check;
+["player playActionNow 'PlayerProne'; true"] call _fnc_ask;
+["4 control: the server sees him lying down", [10, { stance player == "PRONE" }] call _fnc_waitFor, stance player] call _fnc_check;
+[[_fire, 30] call _fnc_dryNear] call _fnc_movePlayer;
+sleep 12;
+["4 a player lying 30 m away is not noticed", !((_camps select 1) get "alerted"), format ["%1 m, %2", round (player distance _fire), stance player]] call _fnc_check;
+[[_fire, 60] call _fnc_dryNear] call _fnc_movePlayer;
+["player playActionNow 'PlayerStand'; true"] call _fnc_ask;
+["4 control: the server sees him standing", [10, { stance player == "STAND" }] call _fnc_waitFor, stance player] call _fnc_check;
 // Puts the player 9 m past the fire as seen from the first man, and waits up to 90 s for the men to know of him.
 private _fnc_notice = {
     params ["_name", "_men", "_fire"];
+    RWP_took = -1;
     private _group = group (_men select 0);
     private _to = _fire getPos [9, (_men select 0) getDir _fire];
     [_to] call _fnc_movePlayer;
@@ -229,6 +248,7 @@ private _fnc_notice = {
         _best = _best max (_group knowsAbout player);
         _best >= _threshold || {time - _since > 90}
     };
+    if (_best >= _threshold) then { RWP_took = time - _since };
     format ["%1: knowledge %2 after %3 s, behaviour %4, player captive %5, side %6", _name, _best, round (time - _since), behaviour (_men select 0), captive player, side group player] call _log;
     {
         format ["%1 man %2: %3 m away, %4 degrees off his front, line of sight %5, knows %6, move %7", _name, _forEachIndex + 1, round (_x distance player),
@@ -236,8 +256,8 @@ private _fnc_notice = {
     } forEach _men;
     _best >= _threshold
 };
-private _fire = (_camps select 1) get "lookAt";
 private _noticed = ["the camp", _groups select 1, _fire] call _fnc_notice;
+private _took = RWP_took;
 sleep 4;
 private _stood = (_camps select 1) get "alerted";
 { deleteVehicle _x } forEach (_groups select 1);
@@ -273,8 +293,104 @@ terminate _old;
 { deleteVehicle _x } forEach units _control;
 format ["the camp noticed him: %1, men seated the old way did: %2", _noticed, _controlNoticed] call _log;
 ["4 the camp notices him", _noticed, ["men seated the old way did not either", "men seated the old way did"] select _controlNoticed] call _fnc_check;
+["4 within 10 s", _noticed && {_took <= 10}, format ["%1 s", round _took]] call _fnc_check;
 ["4 and stands up", _stood] call _fnc_check;
 [player, true] remoteExec ["setCaptive", player];
+
+"part 5: a player 20 m away in plain view" call _log;
+// Moves the player 60 m off and spawns a fresh camp there. Returns the camp, or an empty hashmap when it did not come up.
+private _fnc_freshCamp = {
+    params ["_id", "_at", "_men"];
+    [[_at, 60] call _fnc_dryNear] call _fnc_movePlayer;
+    [createHashMapFromArray [
+        ["type", "camp"], ["id", _id], ["grid", [_at] call RW_fnc_posToGrid], ["spawnMode", "timer"], ["spawnDelay", 0], ["sentryMin", _men], ["sentryMax", _men],
+        ["sentryClassnames", ["O_hssn_nlf68_rifleman_k98k_localforce"]], ["sitAnimations", [_anims select 0]], ["patrolChance", 0], ["outerPatrolChance", 0],
+        ["smellHints", false], ["intelChance", 0], ["clearRadius", 0], ["debug", true]
+    ]] call RW_fnc_cpInstruction;
+    private _sites = missionNamespace getVariable ["RW_cp_sites", []];
+    private _camp = _sites param [_sites findIf { (_x get "id") == _id }, createHashMap];
+    private _ok = [60, { _camp getOrDefault ["spawned", false] }] call _fnc_waitFor;
+    [format ["%1 setup: a fresh camp of %2 spawned", _id select [count _id - 1, 1], _men], _ok] call _fnc_check;
+    if (!_ok) exitWith { createHashMap };
+    sleep 5;
+    _groups pushBack units (_camp get "group");
+    _camp
+};
+private _camp5 = ["PROBE_SIT_5", _spots select 3, 3] call _fnc_freshCamp;
+if ("group" in _camp5) then {
+    private _men5 = units (_camp5 get "group");
+    private _fire5 = _camp5 get "lookAt";
+    // Dry ground 20 m out that a sentry facing it has in plain view at the height of a standing man.
+    private _view = [];
+    {
+        private _man = _x;
+        {
+            private _to = _fire5 getPos [20, (getDir _man) + _x];
+            private _bearing = _man getRelDir _to;
+            if (_view isEqualTo [] && {!surfaceIsWater _to} && {_bearing < 60 || {_bearing > 300}}
+                && {([_man, "VIEW", player] checkVisibility [eyePos _man, (AGLToASL [_to select 0, _to select 1, 0]) vectorAdd [0, 0, 1.5]]) > 0.9}) then { _view = _to };
+        } forEach [0, 20, -20, 40, -40];
+    } forEach _men5;
+    ["5 control: a sentry has a plain view 20 m out", _view isNotEqualTo []] call _fnc_check;
+    if (_view isNotEqualTo []) then {
+        [_view] call _fnc_movePlayer;
+        sleep 4;
+        ["5 control: as a captive he is left alone", !(_camp5 get "alerted")] call _fnc_check;
+        private _nearest = selectMin (_men5 apply { _x distance player });
+        ["5 control: no sentry is within 8 m", _nearest > 8, format ["nearest %1 m, %2", round _nearest, stance player]] call _fnc_check;
+        [player, false] remoteExec ["setCaptive", player];
+        [10, { !captive player }] call _fnc_waitFor;
+        private _since = time;
+        private _alerted = [10, { _camp5 get "alerted" }] call _fnc_waitFor;
+        ["5 the camp notices him within 10 s", _alerted, format ["%1 s, knowledge %2", round (time - _since), (_camp5 get "group") knowsAbout player]] call _fnc_check;
+        sleep 3;
+        private _moves5 = (_men5 select { alive _x }) apply { animationState _x };
+        ["5 and stands up", _moves5 findIf { "amovpsit" in toLower _x } == -1, str _moves5] call _fnc_check;
+        [player, true] remoteExec ["setCaptive", player];
+    };
+    { deleteVehicle _x } forEach _men5;
+};
+
+"part 6: behind and in front of a single sentry" call _log;
+// Puts the player _distance m from the man, _turn degrees off his front, and checks where he ended up. He is a captive
+// on the way, so only this place counts.
+private _fnc_beside = {
+    params ["_man", "_distance", "_turn", "_label", "_least", "_most"];
+    [player, true] remoteExec ["setCaptive", player];
+    [10, { captive player }] call _fnc_waitFor;
+    [_man getPos [_distance, (getDir _man) + _turn]] call _fnc_movePlayer;
+    private _real = _man distance player;
+    private _off = abs (((_man getRelDir player) + 180) % 360 - 180);
+    [format ["%1 control: the player is %2 him", _label, ["in front of", "behind"] select (_turn == 180)],
+        _real > _least && {_real < _most} && {[_off < 60, _off > 120] select (_turn == 180)},
+        format ["%1 m, %2 degrees off his front, %3", _real toFixed 1, round _off, stance player]] call _fnc_check;
+    [player, false] remoteExec ["setCaptive", player];
+    [10, { !captive player }] call _fnc_waitFor;
+};
+private _camp6 = ["PROBE_SIT_6", _spots select 0, 1] call _fnc_freshCamp;
+if ("group" in _camp6) then {
+    private _group6 = _camp6 get "group";
+    private _man6 = leader _group6;
+    [_man6, 5, 180, "6 at 5 m", 3.5, 7] call _fnc_beside;
+    sleep 12;
+    // If this fails without a "the sentries saw" line from the camp, the game's own AI noticed him and not the camp.
+    ["6 the player 5 m behind him is not noticed", !(_camp6 get "alerted"), format ["%1 m, knowledge %2", (_man6 distance player) toFixed 1, _group6 knowsAbout player]] call _fnc_check;
+    [_man6, 2, 180, "6 at 2 m", 0.5, 3] call _fnc_beside;
+    private _since = time;
+    private _alerted = [10, { _camp6 get "alerted" }] call _fnc_waitFor;
+    ["6 the player 2 m behind him is noticed within 10 s", _alerted, format ["%1 s, %2 m", round (time - _since), (_man6 distance player) toFixed 1]] call _fnc_check;
+    [player, true] remoteExec ["setCaptive", player];
+    deleteVehicle _man6;
+};
+private _camp7 = ["PROBE_SIT_7", _spots select 1, 1] call _fnc_freshCamp;
+if ("group" in _camp7) then {
+    private _man7 = leader (_camp7 get "group");
+    [_man7, 6, 0, "7", 4, 8] call _fnc_beside;
+    private _since = time;
+    private _alerted = [10, { _camp7 get "alerted" }] call _fnc_waitFor;
+    ["7 the player 6 m in front of him is noticed within 10 s", _alerted, format ["%1 s, %2 m", round (time - _since), (_man7 distance player) toFixed 1]] call _fnc_check;
+    [player, true] remoteExec ["setCaptive", player];
+};
 
 { { deleteVehicle _x } forEach _x } forEach _groups;
 format ["summary: %1 of %2 checks failed", _fails, _checks] call _log;

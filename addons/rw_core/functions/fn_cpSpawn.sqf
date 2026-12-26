@@ -3,7 +3,8 @@
     fire. Simulation stays on, because a frozen man does not take the pose. Their AI movement and animation are off while
     they sit, as in the Foot Patrol breaks (RW_fnc_fpBreakRun): with animation on, the AI stands them up again. They face
     the fire when the composition has one, otherwise the camp centre. They stand up and fight once they detect the
-    enemy, come under fire or lose one of their own (RW_fnc_cpAlert). Returns the sentry group, or grpNull when it
+    enemy, come under fire or lose one of their own (RW_fnc_cpAlert). Seated like this the game does not alert them
+    to anyone, so the camp also looks for the enemy itself (_fnc_sees below). Returns the sentry group, or grpNull when it
     failed to spawn. Server only; called by RW_fnc_spawnScheduler.
 */
 params [["_camp", createHashMap, [createHashMap]], ["_settings", createHashMap, [createHashMap]], ["_pos", [], [[]]]];
@@ -46,6 +47,24 @@ private _fnc_sit = {
     _unit doWatch _lookAt;
     [_unit, _unit getVariable ["RW_cp_anim", ""]] remoteExec ["switchMove", 0, _unit];
     _unit setVariable ["RW_cp_next", time + 25 + random 25];
+};
+
+// Whether a seated sentry notices this enemy. A player stood 9 m in front of three of them for 91 s and the game never
+// told them (tools\probes\campsit.sqf). In the half the sentry faces he is always noticed within 8 m, and further out
+// when he is in plain view and within 40 m standing, 28 m crouched or 16 m prone. At night those three are halved. In the
+// half behind the sentry he is only noticed within 3 m.
+private _fnc_sees = {
+    params ["_sentry", "_enemy"];
+    private _distance = _sentry distance _enemy;
+    private _bearing = _sentry getRelDir _enemy;
+    if (_bearing > 90 && {_bearing < 270}) exitWith { _distance <= 3 };
+    if (_distance <= 8) exitWith { true };
+    // In a vehicle the stance is UNDEFINED, which counts as standing.
+    private _range = 40 * ([1, 0.7, 0.4] select ((["STAND", "CROUCH", "PRONE"] find stance _enemy) max 0));
+    if (sunOrMoon < 0.5) then { _range = _range / 2 };
+    if (_distance > _range) exitWith { false };
+    private _eyes = eyePos _sentry;
+    [eyePos _enemy, aimPos _enemy] findIf { ([_sentry, "VIEW", vehicle _enemy] checkVisibility [_eyes, _x]) >= 0.3 } != -1
 };
 
 private _group = createGroup [_side, true];
@@ -107,10 +126,10 @@ private _badSide = [east, west, independent, civilian] select (["east", "west", 
 
 private _enemySide = [east, west, independent, civilian] select (["east", "west", "independent", "civilian"] find (_settings get "triggerSide"));
 
-// Every few seconds is enough: an enemy close enough to be noticed takes longer than that to reach the fire.
+// Every few seconds is enough: an enemy who comes into view takes longer than that to reach the fire.
 [{
     params ["_args", "_handle"];
-    _args params ["_camp", "_group", "_enemySide", "_threshold", "_detectAi", "_lookAt", "_fnc_sit", "_sent"];
+    _args params ["_camp", "_group", "_enemySide", "_threshold", "_detectAi", "_lookAt", "_fnc_sit", "_sent", "_fnc_sees"];
 
     if ((_camp get "alerted") || {(units _group) findIf { alive _x } == -1}) exitWith {
         [_handle] call CBA_fnc_removePerFrameHandler;
@@ -135,8 +154,24 @@ private _enemySide = [east, west, independent, civilian] select (["east", "west"
     private _enemies = (if (_detectAi) then { allUnits } else { allPlayers }) select {
         alive _x && {(side group _x) isEqualTo _enemySide} && {!(_x getVariable ["RW_cd_disguised", false])}
     };
-    if (_enemies findIf { (_group knowsAbout _x) >= _threshold } != -1) then { [_camp] call RW_fnc_cpAlert };
-}, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _lookAt, _fnc_sit, false]] call CBA_fnc_addPerFrameHandler;
+    if (_enemies findIf { (_group knowsAbout _x) >= _threshold } != -1) exitWith { [_camp] call RW_fnc_cpAlert };
+
+    // The game's own AI leaves captives alone (handcuffed or unconscious men), so the look does too.
+    private _sentries = (units _group) select { alive _x };
+    private _seen = _enemies select {
+        private _enemy = _x;
+        !captive _enemy && {_sentries findIf { [_x, _enemy] call _fnc_sees } != -1}
+    };
+    if (_seen isNotEqualTo []) then {
+        // They are told who it is, so they fight him instead of only standing up.
+        { _group reveal [_x, 4] } forEach _seen;
+        if (_camp get "debug") then {
+            diag_log format ["RW Camp '%1': the sentries saw %2 (%3 m from the fire, %4).",
+                _camp get "id", name (_seen select 0), round ((_seen select 0) distance _lookAt), stance (_seen select 0)];
+        };
+        [_camp] call RW_fnc_cpAlert;
+    };
+}, 2, [_camp, _group, _enemySide, _settings get "detectionThreshold", _settings get "detectAi", _lookAt, _fnc_sit, false, _fnc_sees]] call CBA_fnc_addPerFrameHandler;
 
 [_pos, _settings, _camp, _group] call RW_fnc_objectiveSmell;
 
