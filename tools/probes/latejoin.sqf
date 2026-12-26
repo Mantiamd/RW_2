@@ -14,7 +14,10 @@
     While nobody is on: one captive and one camp sentry die, and a second villager is despawned.
     The late joiner must have every face, voice, action, trait and speed, must see the living captive sitting and the
     dead ones not posed, must look for the Photograph target out to 120 m, and must not still be waiting for a unit that
-    was deleted (the second villager, and the first client's own unit).
+    was deleted (the second villager, and the first client's own unit). The living captive is looked at for 30 s.
+    Every question goes to the late joiner's own machine: the probe waits until the server has handed it the unit (its
+    owner ID is above 2) and the machine that answers must say it is that client with that unit. If not, the probe stops
+    there, because answers from the server would pass or fail for the wrong reason (probe_latejoin_ded5).
     At the end the late joiner escorts the sitting captive, lets him go, and he is freed.
     Controls: a man sent a face and then a pose the old way (both with the unit as the JIP ID) must have lost the face,
     and a queued call for a unit that does not exist must show up as waiting. If a control fails, the checks beside it
@@ -267,8 +270,8 @@ private _seen = [_old] call _fnc_look;
 ["control, first client: the man sent the old way has his face", (_seen select 0) == toLower _face, _seen select 0] call _fnc_check;
 // Both captives must stay seated. The sitting moves only leave through "..._out", which ends standing, so about 30 s of
 // samples of each man from both machines show whether one gets up and where.
-{
-    _x params ["_label", "_man"];
+private _fnc_staysSeated = {
+    params ["_who", "_label", "_man"];
     private _onClient = [];
     private _onServer = [];
     for "_i" from 0 to 7 do {
@@ -277,8 +280,10 @@ private _seen = [_old] call _fnc_look;
         sleep 4;
     };
     private _bad = _onClient findIf { !(_x call _fnc_sits) || {"_out" in _x} };
-    [format ["first client: %1 stays seated", _label], _bad == -1, format ["client %1, server %2", _onClient, _onServer]] call _fnc_check;
-} forEach [["captive A", _captiveA], ["captive B", _captiveB]];
+    [format ["%1: %2 stays seated", _who, _label], _bad == -1, format ["client %1, server %2", _onClient, _onServer]] call _fnc_check;
+};
+["first client", "captive A", _captiveA] call _fnc_staysSeated;
+["first client", "captive B", _captiveB] call _fnc_staysSeated;
 
 // ---- The client leaves.
 "part 2: nobody is on" call _log;
@@ -308,14 +313,25 @@ private _fnc_players = { allPlayers select { alive _x && {side group _x == west}
 private _back = [600, { (call _fnc_players) isNotEqualTo [] }] call _fnc_waitFor;
 if (!_back) exitWith { ["a new client joined", false] call _fnc_check; "RESULT FAIL (no client joined again within 10 minutes)" call _log };
 RWT_tp = (call _fnc_players) select 0;
-publicVariable "RWT_tp";
-_clientId = owner RWT_tp;
 format ["REJOIN joined %1", name RWT_tp] call _log;
+// A unit that has just appeared can still belong to the server for a moment. 0 and 2 are not a client, and a question
+// sent to 0 is answered by the server too. The list is read again each time in case the unit is replaced.
+private _joinedAt = time;
+private _firstOwner = owner RWT_tp;
+private _owned = [90, { RWT_tp = (call _fnc_players) param [0, objNull]; !isNull RWT_tp && {owner RWT_tp > 2} }] call _fnc_waitFor;
+_clientId = owner RWT_tp;
+publicVariable "RWT_tp";
+["the late joiner's unit belongs to his own machine", _owned, format ["owner %1 at first, %2 after %3 s", _firstOwner, _clientId, round (time - _joinedAt)]] call _fnc_check;
+if (!_owned) exitWith { "RESULT FAIL (the late joiner's unit was never handed to his machine, so nothing could be asked)" call _log; "done" call _log };
 [RWT_tp, false] remoteExec ["allowDamage", RWT_tp];
 [RWT_tp, true] remoteExec ["setCaptive", RWT_tp];
 RWT_tp setVariable ["ace_medical_allowDamage", false, true];
 sleep 10;
 call _fnc_ready;
+private _who = ["[clientOwner, isServer, netId player]"] call _fnc_ask;
+private _right = _who isEqualTo [_clientId, false, netId RWT_tp] && {owner RWT_tp == _clientId};
+["the late joiner's own machine answers", _right, format ["answered by %1, asked %2 with unit %3, owner now %4", _who, _clientId, netId RWT_tp, owner RWT_tp]] call _fnc_check;
+if (!_right) exitWith { "RESULT FAIL (the answers do not come from the late joiner)" call _log; "done" call _log };
 
 "part 3: the late joiner" call _log;
 private _jip = ["didJIP"] call _fnc_ask;
@@ -330,6 +346,7 @@ private _fnc_waits = { (str _this) in _waiting };
 ["player setPosATL _this; true", _pos vectorAdd [0, 12, 0]] call _fnc_ask;
 sleep 10;
 ["late joiner"] call _fnc_all;
+["late joiner", "captive A", _captiveA] call _fnc_staysSeated;
 _seen = [_old] call _fnc_look;
 ["control: the man sent the old way lost his face", (_seen select 0) != toLower _face, _seen select 0] call _fnc_check;
 
