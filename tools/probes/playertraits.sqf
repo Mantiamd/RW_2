@@ -2,7 +2,7 @@
     Probe for tools\test-run.ps1 -Mode probe [-Dedicated]: Player Options camouflage and audible traits
     (RW_fnc_modulePlayerOptions, RW_fnc_initPlayerOptions, RW_fnc_poTraits).
     RW_Test has a Player Options module with Eden defaults and its import has no playerOptions section, so the
-    published settings come from the module's own values (camo 0.2, audible 0.2, override 0.6/0.6, no override units).
+    published settings come from the module's own values (camo 0.3, audible 0.3, override 0.6/0.6, no override units).
     Each check reads getUnitTrait for the test player on its own machine and on the server, and compares both with the
     values RW_playerOptions_settings asks for. The server reading matters most: AI detection runs where the AI is local.
     1. Start: the client's state (module seen, settings received, traitsEnabled) and both readings.
