@@ -1,6 +1,7 @@
 /*
     Scans the map's buildings and builds the building index export text.
-    Each building keeps a stable id, its roofed positions (AGL, so a spawn can use them as ATL) and a role.
+    Each building keeps a stable id, its roofed positions (AGL, so a spawn can use them as ATL), a role and a size:
+    width, length and height of its model in metres, before it is turned to "dir".
     Buildings within the join distance form a village, named from the nearest map location when one is close.
     Returns [text, buildingCount, villageCount]. Run scheduled on the server.
 */
@@ -29,9 +30,11 @@ private _raw = [];
         };
     } forEach _positions;
 
+    // [low corner, high corner, sphere diameter]. The box is the whole model, so the height takes in the stilts and
+    // footings under the ground.
     private _box = boundingBoxReal _x;
     private _span = [0, 0, 0];
-    if (count _box == 2) then {
+    if (count _box >= 2) then {
         private _low = _box select 0;
         private _high = _box select 1;
         _span = [

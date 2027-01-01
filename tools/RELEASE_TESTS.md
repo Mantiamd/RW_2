@@ -98,6 +98,7 @@ When everything passes, sign that same build and release it. Building again woul
 | Player Options traits | `playertraits` |
 | Covert Disguise | `disguise` |
 | The version check | `versioncheck` |
+| The Building Index or Map Index scan | `buildingsize` |
 
 Some of these only log facts and give `probeResult` `none`, so read their `probe.txt`. The other files in `tools\probes\`
 answered one question each and are kept for reference.
