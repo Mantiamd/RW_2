@@ -46,7 +46,9 @@ private _actionId = _object addAction [
 
         if (isNull _target || {!alive _caller}) exitWith {};
 
-        if !(_caller canAdd _inventoryClass) exitWith {
+        // true: only room in the uniform, vest or pack counts. Without it, a player over the game's total load
+        // limit (maxSoldierLoad, 1000, about 100 lb) is refused even with an empty pack.
+        if !(_caller canAdd [_inventoryClass, 1, true]) exitWith {
             hint "Not enough inventory space.";
         };
 

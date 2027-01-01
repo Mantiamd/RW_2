@@ -85,7 +85,7 @@ for every system.
 | **Time, Date & Weather** | Weather presets plus calendar date and time of day, carried from cycle to cycle. Synced objects get an ACE weather menu. |
 | **Area Arsenal** | An ACE arsenal action on a synced box, available to players inside the area. |
 | **JIP** | Players inside the area can teleport to their group leader, and new joiners can do it from anywhere for a short time. |
-| **Home Base** | Where captured HVTs and POWs are extracted. Radio calls there don't draw patrols and players leave no tracks. Players inside don't get hungry or thirsty (can be turned off). Can host an intel turn-in. |
+| **Home Base** | Where captured HVTs and POWs are extracted. Radio calls there don't draw patrols and players leave no tracks. Players inside don't get hungry or thirsty (can be turned off). Players turn in intel, film and samples with an ACE self-action anywhere inside it. |
 | **ACE Spectator** | A terminal object that opens ACE spectator with set camera limits. |
 
 ### RW Systems: enemy activity, intel and informants
@@ -104,7 +104,7 @@ for every system.
 | **Logistics Route** | An overnight supply chain from map edge to map edge, with boats, trucks, disguised porters, stashes and drop points. Deliveries are credited to the nearest Destroy or Camp. |
 | **Covert Disguise** | Players in listed headgear count as civilians until they fire or are recognised up close. |
 | **Bad Civi** | Men who look unarmed until players come close, then may draw a pistol. |
-| **Intel Turn-In** | Where players hand in intel items with an ACE action. Every turn-in is reported. |
+| **Intel Turn-In** | An object where players hand in intel items with an ACE action, for use away from a Home Base. Every turn-in is reported. |
 | **Kit Carson** | A paid informant with a branching ACE conversation. Tips can name objective IDs and grids. |
 | **Civilian Activity** | A living village. Residents sleep at home and work the fields or fish by day, light their homes at night, and can be questioned for vague intel. |
 

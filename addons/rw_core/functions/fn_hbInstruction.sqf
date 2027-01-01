@@ -1,7 +1,8 @@
 /*
     Import instruction handler for type "homeBase". Requires "id" and an 8-digit "grid". Every other setting is
-    optional and falls back to its default. referenceObject names the Eden object used as the intel turn-in.
-    disableRations (default true) pauses ACE hunger and thirst inside the exclusion cylinder.
+    optional and falls back to its default. referenceObject names an Eden object that also takes intel;
+    players can always turn intel in with the self-action inside the exclusion radius. disableRations (default true)
+    pauses ACE hunger and thirst inside the exclusion cylinder.
 */
 params [["_instruction", createHashMap, [createHashMap]]];
 

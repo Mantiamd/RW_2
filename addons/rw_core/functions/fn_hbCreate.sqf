@@ -1,10 +1,11 @@
 /*
-    Registers one Home Base and, when an object is attached, the intel turn-in on it, then reports the base once.
+    Registers one Home Base and its intel turn-in, then reports the base once. Players turn intel in with an ACE
+    self-action anywhere inside the exclusion radius (RW_fnc_hbTurnIn), and on an attached object when there is one.
     Server only.
 
     Deviation: there is no hbSpawn. A base is a placed facility. Its homeBase row tells the backend where the base
-    is and how far it reaches. A synced object's intel turn-in shares this ID, so RW_fnc_itAttach is given the base
-    and its turn-ins are written into the same homeBase row through RW_fnc_hbReport.
+    is and how far it reaches. The intel turn-in shares this ID, so RW_fnc_itAttach is given the base and its
+    turn-ins are written into the same homeBase row through RW_fnc_hbReport.
 */
 params [["_id", "", [""]], ["_pos", [], [[]]], ["_settings", createHashMap, [createHashMap]]];
 
@@ -59,12 +60,16 @@ private _base = createHashMapFromArray [
     ["referenceObject", _reference]
 ];
 
-// itAttach reports the base along with its turn-in; a base with no object reports here.
-if (_objects isNotEqualTo []) then {
-    [_id, _pos, _objects, _settings get "debug", _base] call RW_fnc_itAttach;
-} else {
-    [_base] call RW_fnc_hbReport;
-};
+// itAttach reports the base along with its turn-in. RW_fnc_itTurnIn finds the turn-in by the base's ID when a player
+// uses the self-action, because there may be no object. The self-action covers the exclusion area; HVTs and prisoners
+// still have to be inside the turn-in radius. When the turn-in radius is the larger one (an exclusion radius of 0 keeps
+// nothing out), the self-action covers that instead.
+if (isNil "RW_hb_turnInPoints") then { RW_hb_turnInPoints = createHashMap };
+RW_hb_turnInPoints set [_id, [_id, _pos, _objects, _settings get "debug", _base] call RW_fnc_itAttach];
+if (isNil "RW_hb_turnInZones") then { RW_hb_turnInZones = [] };
+// [id, position, radius, height]
+RW_hb_turnInZones pushBack [_id, _pos, (_settings get "exclusionRadius") max (_settings get "turnInRadius"), _settings get "height"];
+[+ RW_hb_turnInZones] remoteExec ["RW_fnc_hbTurnIn", 0, "RW_hb_turnIn"];
 
 if (_settings get "debug") then {
     diag_log format ["RW Home Base '%1': grid %2, turn-in %3 m, exclusion %4 m, height %5 m, %6 intel objects, rations paused %7.",

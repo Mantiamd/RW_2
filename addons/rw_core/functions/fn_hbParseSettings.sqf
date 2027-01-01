@@ -33,7 +33,7 @@ if (_source isEqualType objNull) then {
         if (_found isEqualType objNull && {!isNull _found}) then {
             _objects = [_found];
         } else {
-            [format ["%1 referenceObject '%2' is not an object, so it has no intel turn-in.", _label, _name]] call RW_fnc_warn;
+            [format ["%1 referenceObject '%2' is not an object, so intel can be turned in only with the self-action inside the exclusion radius.", _label, _name]] call RW_fnc_warn;
         };
     };
 };

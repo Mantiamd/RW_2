@@ -130,8 +130,8 @@ That's the basic pattern for every system: place the module, set its attributes,
   Ambush, Tracker, Reinforcements, Mounted QRF, Booby Trap Area and footprints stay ground only. Set it to 0 to keep
   one module ground only. Camps, sites and guns stay once spawned, so long flights over the area spawn a lot of it.
 - **Active time.** Day, night or both.
-- **Intel drops.** Systems that spawn enemy AI can give some of them intel items. Players hand these in at an
-  **Intel Turn-In**.
+- **Intel drops.** Systems that spawn enemy AI can give some of them intel items. Players hand these in at a
+  **Home Base** or an **Intel Turn-In**.
 - **ID.** Every system has an ID. In Eden it defaults to the module's grid. IDs must be unique across the whole
   mission because all results share one table.
 
@@ -139,8 +139,8 @@ That's the basic pattern for every system: place the module, set its attributes,
 
 | Module | Why |
 | --- | --- |
-| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Radio calls made here don't draw patrols, and players leave no tracks here. RW systems pick no spawn spots inside its exclusion area: Civilian Activity leaves out homes, fields and fishing spots there, and traps, ambush lines, land and waterway animals, trackers, radio hunters, reinforcements, QRF columns, random-zone traffic, garrison posts, rovers, bad civis, captives, the SR-71 blackbox and the downed pilot are placed outside it. An instruction whose own grid or position is inside the area (an objective, decoy, camp, static gun site, Kit Carson, village centre, Area Patrol, Booby Trap Area, Near Ambush, Tracker or Waterway Ambush) is moved just outside it with a warning, and its result reports the new grid. Player tools (Area Arsenal, JIP, Spectator, AI Crew) are not moved. Our AI also keep out: road and trail routes (traffic, convoys, foot and trail patrols, logistics trucks) go round a base, and their start, end and points of interest move to the nearest road outside; a boat route, waterway lane or logistics route that crosses a base is skipped with a warning; patrol waypoints, flee and search moves stop at the edge, and Tracker teams and radio hunters do not follow players in. Every 10 seconds any RW unit found inside a base is sent back out, except Mounted QRF, Reinforcements, AI Crew, prisoners and anyone with players. A group heading for a waypoint on the far side gets extra waypoints round the edge, so it walks round instead of back in; they are removed once it is past. Mortar rounds and POO Site fire can still land inside. With **Disable rations** on (the default; import key `disableRations`) players inside the exclusion area do not get hungry or thirsty: their food and water stay where they are, and drain again once they leave. The Player Options class exemption still applies everywhere. |
-| **Intel Turn-In** | Where intel, film rolls, soil samples, wiretap intel and SR-71 blackboxes are handed in. Sync a table or an officer to it. |
+| **Home Base** | Required for HVT, POW and Brightlight: captives must be brought here, handcuffed. Captives count once inside its **turn-in radius** (50 m by default). Players anywhere inside its **exclusion radius** (500 m by default) get **Turn in intel** in their ACE self-interaction menu, which hands in everything an Intel Turn-In takes; no object is needed, and a synced object still works. Radio calls made here don't draw patrols, and players leave no tracks here. RW systems pick no spawn spots inside its exclusion area: Civilian Activity leaves out homes, fields and fishing spots there, and traps, ambush lines, land and waterway animals, trackers, radio hunters, reinforcements, QRF columns, random-zone traffic, garrison posts, rovers, bad civis, captives, the SR-71 blackbox and the downed pilot are placed outside it. An instruction whose own grid or position is inside the area (an objective, decoy, camp, static gun site, Kit Carson, village centre, Area Patrol, Booby Trap Area, Near Ambush, Tracker or Waterway Ambush) is moved just outside it with a warning, and its result reports the new grid. Player tools (Area Arsenal, JIP, Spectator, AI Crew) are not moved. Our AI also keep out: road and trail routes (traffic, convoys, foot and trail patrols, logistics trucks) go round a base, and their start, end and points of interest move to the nearest road outside; a boat route, waterway lane or logistics route that crosses a base is skipped with a warning; patrol waypoints, flee and search moves stop at the edge, and Tracker teams and radio hunters do not follow players in. Every 10 seconds any RW unit found inside a base is sent back out, except Mounted QRF, Reinforcements, AI Crew, prisoners and anyone with players. A group heading for a waypoint on the far side gets extra waypoints round the edge, so it walks round instead of back in; they are removed once it is past. Mortar rounds and POO Site fire can still land inside. With **Disable rations** on (the default; import key `disableRations`) players inside the exclusion area do not get hungry or thirsty: their food and water stay where they are, and drain again once they leave. The Player Options class exemption still applies everywhere. |
+| **Intel Turn-In** | Where intel, film rolls, soil samples, wiretap intel and SR-71 blackboxes are handed in away from a Home Base. Sync a table or an officer to it. A Home Base takes the same things anywhere inside its exclusion radius, so a mission with one doesn't need this. |
 | **Area Arsenal** | Gives players an ACE arsenal action on a synced box while they are inside the area. |
 | **JIP** | Lets players teleport to their group leader from the base, and lets new joiners do it from anywhere for a short time. |
 
@@ -293,9 +293,9 @@ Home Base instructions always run first, so an HVT or POW instruction can appear
 
 #### Facilities that need an object
 
-Area Arsenal, Home Base (for intel turn-in), ACE Spectator, AI Crew and Bad Civi work on objects you place in
-Eden. Give the object a **variable name** in Eden and put that name in the instruction (`referenceObject`, `object` or
-the module's equivalent setting). For example, a Home Base whose turn-in table is named `test_intel`:
+Area Arsenal, ACE Spectator, AI Crew and Bad Civi work on objects you place in Eden. A Home Base can have one too, as
+an extra place to turn in intel. Give the object a **variable name** in Eden and put that name in the instruction
+(`referenceObject`, `object` or the module's equivalent setting). For example, a Home Base whose turn-in table is named `test_intel`:
 
 ```
 [
@@ -405,14 +405,14 @@ Debug markers, the performance view and the RON save wipe are also in the ACE se
 
 Most of RW_2 shows up for players as ACE interactions:
 
-- **Turn in intel** at an Intel Turn-In.
+- **Turn in intel** at an Intel Turn-In, or from the self-interaction menu anywhere inside a Home Base's exclusion radius.
 - **Handcuff** HVTs, POWs and downed pilots (ACE captives) and bring them to the Home Base.
 - **Ask** villagers about the area (Civilian Activity), **question** captured couriers (Logistics Route) and **buy
   tips** from a Kit Carson informant.
 - **Collect soil** with an empty tin can (Soil Sample), **climb** a telephone pole to tap a line (Wiretap), **take
   photos** with the SOG camera (Photograph). Photos of enemy troops, vehicles, bodies and wrecks also go on the
-  photographer's film roll as recon photos, reported when the roll is turned in at an Intel Turn-In or a Home Base's
-  intel object.
+  photographer's film roll as recon photos, reported when the roll is turned in at an Intel Turn-In or a Home
+  Base.
 - **Plant** death cards (Psychological Warfare) and Eldest Son rounds on enemy dead.
 - **Request AI gunners** for a boat (AI Crew).
 - **Open the arsenal**, **teleport to the leader** (JIP) and **enter spectator** at the base.
@@ -517,8 +517,10 @@ vehicle he is sitting in.
 
 Each Home Base reports a `homeBase` result under its ID with its `grid`, `turnInRadius`, `exclusionRadius`,
 `height` and `disableRations`, so the backend knows where every base is. `referenceObject` is the variable name of its intel turn-in
-object (empty when it has none, or when an Eden-synced object has no variable name). A base with an intel turn-in object has `hasIntelTurnIn` set to
-true and lists its `itemsTotal` and `turnIns` in the same result, instead of in a separate `intelTurnIn` result.
+object (empty when it has none, or when an Eden-synced object has no variable name). Every base takes intel inside its
+exclusion radius, so `hasIntelTurnIn` is always true and the result lists the base's `itemsTotal` and `turnIns`, instead of a
+separate `intelTurnIn` result. Before 0.9.35 `hasIntelTurnIn` was false, without those two fields, for a base with no
+turn-in object.
 
 A `mobileAA` result adds `gunClass`, `roundsFired`, `firingPositions` (positions it fired from), `moves`,
 `lastFiringGrid`, `gunsLost` (1 once its gun was destroyed; the crew gets no other), `crewAlive`, `aircraftEngaged` and `aircraftDowned`.
@@ -680,8 +682,12 @@ These objectives are skipped when the mission has no Home Base. Add a Home Base 
 Restrain the person with ACE handcuffs and bring them alive and still handcuffed into the Home Base turn-in radius.
 
 **Players turned in a film roll, soil cans or a blackbox but nothing happened.**
-They have to use **Turn in intel** at an Intel Turn-In. The item must belong to an objective that isn't complete yet.
+They have to use **Turn in intel** at an Intel Turn-In or inside a Home Base's exclusion radius. The item must belong to an objective that isn't complete yet.
 Extra items count as ordinary intel.
+
+**"Your uniform, vest and pack are full, so the photo was not kept."**
+A new film roll needs a little room in the uniform, vest or pack. How much the player carries in total doesn't matter.
+(Up to 0.9.34 a player carrying more than about 100 lb was also refused, even with an empty pack.)
 
 **The film roll of a Photograph objective was lost.**
 Photograph the site again. This works once no living player carries the roll that shows it. If the old roll turns up

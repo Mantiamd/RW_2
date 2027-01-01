@@ -9,7 +9,8 @@ if (isNull _player || {!local _player} || {_reward isEqualTo ""}) exitWith {};
 
 private _isMagazine = isClass (configFile >> "CfgMagazines" >> _reward);
 
-if (_player canAdd _reward) exitWith {
+// true: only room in the uniform, vest or pack counts, not the total load (see RW_fnc_phFilm).
+if (_player canAdd [_reward, 1, true]) exitWith {
     if (_isMagazine) then { _player addMagazine _reward } else { _player addItem _reward };
     hint "Wiretap retrieved. Take the intel to a turn-in point.";
 };

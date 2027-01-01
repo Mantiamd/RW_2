@@ -40,6 +40,18 @@ private _fnc_check = {
     format ["%1 -> %2%3", _label, ["FAIL", "PASS"] select _ok, [" (" + _detail + ")", ""] select (_detail == "")] call _log;
 };
 
+// What the client's camera has of the man with net ID _this, by the rule RW_fnc_phShot uses for men: [seen, per point
+// (eye, body, ground) [in frame, visibility, screen position], eye height, view pitch, animation].
+private _viewCode =
+    "private _man = objectFromNetId _this; "
+    + "private _eye = eyePos player; "
+    + "private _points = [eyePos _man, aimPos _man, (getPosASL _man) vectorAdd [0, 0, 0.3]] apply { "
+        + "private _s = worldToScreen ASLToAGL _x; "
+        + "private _in = _s isNotEqualTo [] && {(_s select 0) >= safeZoneX} && {(_s select 0) <= safeZoneX + safeZoneW} && {(_s select 1) >= safeZoneY} && {(_s select 1) <= safeZoneY + safeZoneH}; "
+        + "[_in, (round (100 * ([player, 'VIEW', _man] checkVisibility [_eye, _x]))) / 100, _s apply { (round (_x * 100)) / 100 }] "
+    + "}; "
+    + "[(_points findIf { (_x select 0) && {(_x select 1) >= 0.4} }) != -1, _points, "
+    + "(round (100 * ((_eye select 2) - ((getPosASL player) select 2)))) / 100, round asin ((getCameraViewDirection player) select 2), animationState player] ";
 // Runs code (a string) on the client with _this = _args and returns its result, or nil after 20 s.
 private _fnc_ask = {
     params ["_code", ["_args", []]];
@@ -79,6 +91,15 @@ private _fnc_clearView = {
         terrainIntersectASL [_eye, (AGLToASL (_p vectorAdd [_x select 0, _x select 1, 0])) vectorAdd [0, 0, 1]]
     }) == -1
 };
+// Bodies lie low, so a dip or bank that leaves a standing man in view can hide one (probe_reconphoto_ded4). The dead
+// man's spot and the spot of the man killed for photo 3 are checked again just above the ground, a little way round.
+private _fnc_lowView = {
+    params ["_p"];
+    private _eye = (AGLToASL _p) vectorAdd [0, 0, 1.6];
+    ([[-12, 35], [-13, 34], [-11, 36], [-12, 37], [0, 40], [-1, 39], [1, 41], [0, 42]] findIf {
+        terrainIntersectASL [_eye, (AGLToASL (_p vectorAdd [_x select 0, _x select 1, 0])) vectorAdd [0, 0, 0.2]]
+    }) == -1
+};
 private _pos = [];
 private _best = 1e9;
 {
@@ -88,13 +109,15 @@ private _best = 1e9;
     if ((_p nearEntities [["CAManBase", "LandVehicle"], 100]) isNotEqualTo []) then { continue };
     // Fewest buildings and walls to hide, then fewest terrain objects of any kind.
     private _score = 1000 * count (nearestTerrainObjects [_p vectorAdd [0, 30, 0], ["HOUSE", "BUILDING", "WALL", "FENCE"], 70])
-        + count (nearestTerrainObjects [_p vectorAdd [0, 30, 0], _types, 70]);
+        + count (nearestTerrainObjects [_p vectorAdd [0, 30, 0], _types, 70])
+        + ([500, 0] select ([_p] call _fnc_lowView));
     if (_score < _best) then { _best = _score; _pos = _p };
 } forEach (selectBestPlaces [getPosATL player, 3000, "meadow - houses - sea", 30, 60]);
 if (_pos isEqualTo []) exitWith { "FAIL: no dry place with a clear view north found near the player" call _log; "done" call _log };
 private _hidden = (nearestTerrainObjects [_pos vectorAdd [0, 30, 0], _types, 70]) select { !isObjectHidden _x };
 { _x hideObjectGlobal true } forEach _hidden;
 format ["hid %1 terrain objects around the test place (%2 buildings or walls)", count _hidden, floor (_best / 1000)] call _log;
+format ["the ground leaves the bodies in view: %1", [_pos] call _fnc_lowView] call _log;
 format ["open ground at %1 (grid %2)", _pos, [_pos] call RW_fnc_posToGrid] call _log;
 [format ["player setPosATL %1; player setDir 0; player switchCamera 'INTERNAL'; true", _pos]] call _fnc_ask;
 sleep 3;
@@ -144,7 +167,13 @@ format ["truck crew %1 (%2), side %3", count crew _truck, side _truck, crew _tru
 private _expected = (_men + [_dead, _truck]) apply { netId _x };
 private _excluded = [_west, _civ, _behind, _far] apply { netId _x };
 
-// 3. Photo 1.
+// 3. Photo 1. What the camera has of each man first, so a man left out of the photo can be told from a hidden one.
+["player setDir 0; player switchCamera 'INTERNAL'; sleep 1; true"] call _fnc_ask;
+{
+    private _view = [_viewCode, netId _x] call _fnc_ask;
+    if (isNil "_view") then { _view = ["no answer"] };
+    [format ["control: %1 %2 (%3) is in frame and in view", typeOf _x, netId _x, ["dead", "alive"] select alive _x], (_view select 0) isEqualTo true, str _view] call _fnc_check;
+} forEach (_men + [_dead]);
 private _before = call _fnc_filmCount;
 ["photo 1"] call _fnc_shoot;
 private _after = call _fnc_filmCount;

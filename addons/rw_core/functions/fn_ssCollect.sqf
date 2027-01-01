@@ -22,7 +22,8 @@ _unit playMoveNow "AinvPknlMstpSnonWnonDnon_medic_1";
     _unit removeMagazine _emptyClass;
 
     private _canId = "";
-    if (_unit canAdd _fullClass) then {
+    // true: only room in the uniform, vest or pack counts, not the total load (see RW_fnc_phFilm).
+    if (_unit canAdd [_fullClass, 1, true]) then {
         private _before = [_unit] call RW_fnc_phFilmIds;
         _unit addMagazine _fullClass;
         _canId = (([_unit] call RW_fnc_phFilmIds) - _before) param [0, ""];
@@ -30,7 +31,7 @@ _unit playMoveNow "AinvPknlMstpSnonWnonDnon_medic_1";
 
     if (_canId isEqualTo "") exitWith {
         _unit addMagazine _emptyClass;
-        hint "You have no room for the full can, so no sample was taken.";
+        hint "Your uniform, vest and pack are full, so no sample was taken.";
     };
 
     hint "Soil sample collected. Take the can to an intel turn-in point.";

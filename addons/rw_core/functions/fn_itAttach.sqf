@@ -1,7 +1,9 @@
 /*
-    Marks _objects as one intel turn-in for _id and records the initial export result. The caller has already
-    claimed the ID. Server only. Shared by Intel Turn-In and Home Base. _base is the Home Base's tracked hashmap,
-    or empty for a standalone Intel Turn-In; with a base, RW_fnc_itReport writes the turn-in into its homeBase row.
+    Creates the intel turn-in _id, marks _objects as the places to use it, records the initial export result and
+    returns the turn-in's tracked hashmap. The caller has already claimed the ID. Server only. Shared by Intel
+    Turn-In and Home Base. _base is the Home Base's tracked hashmap, or empty for a standalone Intel Turn-In; with a
+    base, RW_fnc_itReport writes the turn-in into its homeBase row. Only a base may have no objects, because its
+    players also have the self-action from RW_fnc_hbTurnIn.
 */
 params [
     ["_id", "", [""]],
@@ -11,7 +13,7 @@ params [
     ["_base", createHashMap, [createHashMap]]
 ];
 
-if (!isServer || {_objects isEqualTo []}) exitWith {};
+if (!isServer || {_objects isEqualTo [] && {count _base == 0}}) exitWith {};
 
 private _point = createHashMapFromArray [
     ["id", _id],
@@ -34,3 +36,5 @@ private _point = createHashMapFromArray [
 [_debug] call RW_fnc_phReconEnable;
 
 [_point] call RW_fnc_itReport;
+
+_point

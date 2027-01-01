@@ -1,6 +1,7 @@
 /*
     Server-side init for an Eden-placed Home Base. The cylinder is where an HVT or prisoner is turned in, and where
-    a radio call sends nobody and nobody leaves footprints. Synced objects are the intel turn-in.
+    a radio call sends nobody and nobody leaves footprints. Players turn intel in
+    anywhere inside the exclusion radius, and on synced objects.
 */
 params [["_logic", objNull, [objNull]], ["_units", [], [[]]], ["_activated", true, [true]]];
 

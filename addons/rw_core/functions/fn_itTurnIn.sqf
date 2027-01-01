@@ -1,17 +1,26 @@
 /*
-    Takes every intel item and magazine _player carries at the turn-in object _object and records them in the
-    turn-in point's result. Intel is any class a system's intel drop settings can give (RW_fnc_intelDropSettings);
-    what it is worth is left to the backend. Tracked film rolls complete the Photograph objectives photographed on
+    Takes every intel item and magazine _player carries and records them in a turn-in point's result. _at is the
+    turn-in object, or the ID of the Home Base whose zone the player is in. Intel is any class a system's intel drop
+    settings can give (RW_fnc_intelDropSettings); what it is worth is left to the backend. Tracked film rolls complete the Photograph objectives photographed on
     them and hand over their recon photos, full cans from a Soil Sample site count toward it, and SR71 blackboxes
     complete an SR71 Blackbox Recovery objective, instead of counting as intel. Server only;
-    sent by the action from RW_fnc_itAction.
+    sent by the actions from RW_fnc_itAction (object) and RW_fnc_hbTurnIn (Home Base).
 */
-params [["_object", objNull, [objNull]], ["_player", objNull, [objNull]]];
+params [["_at", objNull, [objNull, ""]], ["_player", objNull, [objNull]]];
 
-if (!isServer || {isNull _object} || {isNull _player}) exitWith {};
+if (!isServer || {isNull _player}) exitWith {};
 
-private _point = _object getVariable "RW_intelTurnIn_point";
-if (isNil "_point") exitWith {};
+private _point = createHashMap;
+if (_at isEqualType "") then {
+    private _zone = ((missionNamespace getVariable ["RW_hb_turnInZones", []]) select { (_x select 0) isEqualTo _at }) param [0, []];
+    // The slack covers movement while the message travels.
+    if (_zone isNotEqualTo [] && {(_player distance2D (_zone select 1)) <= (_zone select 2) + 10}) then {
+        _point = RW_hb_turnInPoints get _at;
+    };
+} else {
+    _point = _at getVariable ["RW_intelTurnIn_point", createHashMap];
+};
+if (count _point == 0) exitWith {};
 
 // The items are removed on the player's machine and are gone only a moment later, so a second use before then
 // would count them twice.
