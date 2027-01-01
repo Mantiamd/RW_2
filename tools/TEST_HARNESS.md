@@ -111,7 +111,7 @@ RWT AUTO done at <s> s
 | Code | Meaning |
 | --- | --- |
 | 0 | Finished. No script errors, the import loaded, the export was rebuilt, and every instruction is PASS or SKIP with no directive FAIL. |
-| 1 | Finished, but with script errors, an IMPORT ERROR, a WARN, a DIRECTIVE FAIL, or no usable export. |
+| 1 | Finished, but with script errors, an IMPORT ERROR, a WARN, a DIRECTIVE FAIL, or no usable export. A probe run also gives 1 when a check failed or the probe never wrote its result (`probeResult` in section 5). |
 | 2 | The mission did not start within `-StartTimeoutMin`. |
 | 3 | Arma exited before `RWT AUTO done`, or the run hit `-TimeoutMin`. |
 | 4 | Setup error: bad arguments or RunId, file not found, preset or mods missing, Arma or its launcher already running, build failed, mission hook failed. |
@@ -160,6 +160,18 @@ of stdout is always `RWT RUN FOLDER <absolute path>`, for every exit code, once 
 items of a WARN line, and `detail` is everything after ` : `. With `-PerfFile` it also holds `perfLines` (how many
 `RWT PERF` sample lines the RPT has; the lines themselves stay in `arma.rpt`) and `perfErrors` (the messages of any
 `RWT PERF ERROR` lines, which also make the run exit 1).
+
+A probe run adds `probeResult` and `probeSummary`, the line the result was read from:
+
+| `probeResult` | Meaning | Exit code |
+| --- | --- | --- |
+| `pass` | The probe wrote a result and nothing failed. | 0, or 1 with script errors |
+| `fail` | `RESULT FAIL`, failed checks in the summary, or a `FAIL` line and no result. | 1 |
+| `unfinished` | The probe writes a result at its end, but this run has none. | 1 |
+| `none` | The probe writes no result. Many older ones only log facts, so read `probe.txt`. | 0, or 1 with script errors |
+
+A run that exits 2, 3 or 4 keeps that code. For the runner to read its result, a new probe ends with
+`RWT PROBE summary: <failed> of <total> checks failed` and `RWT PROBE RESULT PASS` or `RWT PROBE RESULT FAIL`.
 
 ## 6. Directives
 

@@ -229,6 +229,7 @@ commands are also in the ACE self-interaction menu.
   shows what to check for each one, and records a verdict.
 - **Unattended runs:** `tools\test-run.ps1` plays the test catalog or an import file in Arma without anyone at the
   keyboard, in single player or, with `-Dedicated`, on a local dedicated server. [tools/TEST_HARNESS.md](tools/TEST_HARNESS.md) is the contract for tools that drive it.
+- **Before a release:** run the list in [tools/RELEASE_TESTS.md](tools/RELEASE_TESTS.md). It takes about 2 hours of Arma time.
 - **Versioning:** `mod.cpp` `version` and `rwVersion` in `addons/rw_core/config.cpp` must match. Bump them whenever an
   instruction type, a setting, or an export or import field changes. The export includes `rwVersion`, so the backend
   knows which format it is reading.

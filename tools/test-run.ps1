@@ -32,7 +32,8 @@
 #        [-Preset <name>] [-StartTimeoutMin <n>] [-TimeoutMin <n>]
 # Output: %TEMP%\RW_test_run\<RunId>\ with results.json, arma.rpt, the mission copy, and rw_export.txt (import mode),
 #         map_index.txt (mapindex mode) or probe.txt (probe mode).
-# Exit codes: 0 clean, 1 finished with problems, 2 did not start, 3 Arma exited early or timed out, 4 setup error.
+# Exit codes: 0 clean, 1 finished with problems (a probe with failed checks included), 2 did not start, 3 Arma exited
+# early or timed out, 4 setup error.
 # The last line of stdout is always "RWT RUN FOLDER <path>" once the run folder exists.
 
 param(
@@ -80,6 +81,30 @@ $result = [ordered]@{
     runId = $RunId; mode = $Mode; world = ""; exitCode = 4; outcome = "setup error"; campaignId = ""; cycle = -1; loaded = $false
     instructions = @(); globalWarnings = @(); directives = @(); scriptErrors = 0
     exportChars = 0; exportOk = $false; mapIndexChars = 0; mapIndexOk = $false; rptPath = ""; startedAt = (Get-Date).ToString("o"); durationSec = 0; setupError = ""
+}
+
+# What a probe's own lines say about it, as @(verdict, the line it comes from):
+#   fail        a RESULT FAIL line, failed checks in its summary, or a FAIL line and no result at all
+#   pass        a RESULT PASS line or a summary, with nothing failed
+#   unfinished  the script writes a result at its end, but this run has none
+#   none        the script writes no result; many older probes only log facts
+# The summaries in use: "summary: 1 of 38 checks failed", "summary: 25 pass, 0 fail", "summary: 0 fail(s)" and
+# "26 checks, 0 failed".
+function Get-ProbeVerdict([string[]]$lines, [string]$source) {
+    $passLine = ""
+    foreach ($line in $lines) {
+        if ($line -cmatch '^RESULT FAIL\b') { return @("fail", $line) }
+        if ($line -cmatch '^RESULT PASS\b') { $passLine = $line; continue }
+        if ($line -cnotmatch '^(summary:|\d+ checks, )') { continue }
+        $counts = @([regex]::Matches($line, '(\d+)(?: of \d+ checks)? fail') | ForEach-Object { [int]$_.Groups[1].Value })
+        if (@($counts | Where-Object { $_ -gt 0 }).Count -gt 0) { return @("fail", $line) }
+        if ($counts.Count -gt 0 -and $passLine -eq "") { $passLine = $line }
+    }
+    if ($passLine -ne "") { return @("pass", $passLine) }
+    $failed = @($lines | Where-Object { $_ -cmatch '^FAIL\b' })
+    if ($failed.Count -gt 0) { return @("fail", $failed[0]) }
+    if ($source -cmatch '"(RWT PROBE )?(RESULT |summary: )|"%1 checks, ') { return @("unfinished", "") }
+    return @("none", "")
 }
 
 function Finish([int]$code, [string]$outcome) {
@@ -656,6 +681,9 @@ if ($Mode -eq "probe") {
     $probeLines = @([regex]::Matches($text, '(?m)RWT PROBE ([^\r\n]*)') | ForEach-Object { $_.Groups[1].Value })
     [IO.File]::WriteAllText((Join-Path $runFolder "probe.txt"), ($probeLines -join "`r`n"), $utf8)
     Write-Host "Probe wrote $($probeLines.Count) lines to probe.txt."
+    $verdict = Get-ProbeVerdict $probeLines $probeText
+    $result.probeResult = $verdict[0]
+    $result.probeSummary = $verdict[1]
 }
 
 # ---------------------------------------------------------------- summary and verdict
@@ -669,6 +697,7 @@ if ($code -eq 0) {
             @($result.directives | Where-Object { -not $_.ok }).Count -gt 0 -or $result.perfErrors.Count -gt 0
     }
     if ($Mode -eq "mapindex") { $problems = $problems -or -not $result.mapIndexOk }
+    if ($Mode -eq "probe") { $problems = $problems -or $result.probeResult -in @("fail", "unfinished") }
     if ($problems) { $code = 1 }
     if ($Mode -eq "probe" -and $text -match "RWT PROBE no player connected") { $code = 3; $outcome = "no player connected" }
 }
@@ -678,5 +707,12 @@ if ($Mode -eq "import") {
 if ($Mode -eq "mapindex") {
     $state = if ($result.mapIndexOk) { "written ($($result.mapIndexChars) characters)" } else { "missing" }
     Write-Host ("Map index run {0}: {1} script errors, map_index.txt {2}." -f $outcome, $result.scriptErrors, $state)
+}
+if ($Mode -eq "probe") {
+    $state = switch ($result.probeResult) {
+        "pass" { "PASS" } "fail" { "FAIL" } "unfinished" { "UNFINISHED, it never wrote its result" } default { "not given, this probe only logs facts (read probe.txt)" }
+    }
+    if ($result.probeSummary) { $state += " ($($result.probeSummary))" }
+    Write-Host ("Probe run {0}: {1} script errors, result {2}." -f $outcome, $result.scriptErrors, $state)
 }
 Finish $code $outcome
