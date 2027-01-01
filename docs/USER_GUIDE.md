@@ -689,6 +689,18 @@ Extra items count as ordinary intel.
 A new film roll needs a little room in the uniform, vest or pack. How much the player carries in total doesn't matter.
 (Up to 0.9.34 a player carrying more than about 100 lb was also refused, even with an empty pack.)
 
+**A photo of the objective didn't count.**
+The message after the photo says why when distance or foliage is the only problem:
+
+- **"The objective is too far away. Move closer."** The target can be made out in the picture, but it is farther than the
+  objective's photo distance (150 m by default). Zooming in doesn't extend that distance.
+- **"There is too much foliage in front of the objective."** Up to six trees, bushes or other plants in front of the
+  target are fine. Behind more than that, find a clearer line.
+- **"Nothing of note in this photo."** No objective is in the picture, or a building, a vehicle, a rock or the ground hides
+  it.
+
+Recon photos are stricter: enemy troops and vehicles hidden by foliage are not recorded.
+
 **The film roll of a Photograph objective was lost.**
 Photograph the site again. This works once no living player carries the roll that shows it. If the old roll turns up
 first, turning it in still completes the objective.

@@ -4,7 +4,9 @@
     RW_fnc_itTurnIn).
 
     The SOG picture event needs a real photo, so the probe calls RW_fnc_phShot on the client the way the event
-    handler does. The player is moved to the test place and faces north, looking level, in first person.
+    handler does. The player is moved to the test place and faces north, looking level, in first person. The client
+    ignores mouse and keyboard during the probe (in probe_reconphoto_ded7 the view was turned away), and the view is
+    checked before every photo.
 
     The test place is a dry spot with the ground in clear view out to 60 m north; the terrain objects within 70 m of
     the subjects are hidden for the probe and shown again at the end.
@@ -72,9 +74,17 @@ private _fnc_filmCount = {
     private _n = [format ["{ _x == '%1' } count magazines player", _film]] call _fnc_ask;
     if (isNil "_n") then { -1 } else { _n }
 };
+// The client's view: [bearing, pitch], both 0 when it looks level and north.
+private _fnc_level = {
+    private _level = ["private _v = getCameraViewDirection player; [round ((_v select 0) atan2 (_v select 1)), round asin (_v select 2)] "] call _fnc_ask;
+    if (isNil "_level") then { _level = [180, 90] };
+    ["control: " + _this, abs (_level select 0) <= 3 && {abs (_level select 1) <= 5}, str _level] call _fnc_check;
+};
 private _fnc_shoot = {
     params ["_label"];
-    ["player setDir 0; player switchCamera 'INTERNAL'; [player] call RW_fnc_phShot; true"] call _fnc_ask;
+    ["player setDir 0; player switchCamera 'INTERNAL'; sleep 0.5; true"] call _fnc_ask;
+    (format ["%1: the client looks level and north", _label]) call _fnc_level;
+    ["[player] call RW_fnc_phShot; true"] call _fnc_ask;
     sleep 3;
     format ["%1 taken", _label] call _log;
 };
@@ -91,17 +101,17 @@ private _fnc_clearView = {
         terrainIntersectASL [_eye, (AGLToASL (_p vectorAdd [_x select 0, _x select 1, 0])) vectorAdd [0, 0, 1]]
     }) == -1
 };
-// Bodies lie low, so a dip or bank that leaves a standing man in view can hide one (probe_reconphoto_ded4). The dead
-// man's spot and the spot of the man killed for photo 3 are checked again just above the ground, a little way round.
-private _fnc_lowView = {
-    params ["_p"];
-    private _eye = (AGLToASL _p) vectorAdd [0, 0, 1.6];
-    ([[-12, 35], [-13, 34], [-11, 36], [-12, 37], [0, 40], [-1, 39], [1, 41], [0, 42]] findIf {
-        terrainIntersectASL [_eye, (AGLToASL (_p vectorAdd [_x select 0, _x select 1, 0])) vectorAdd [0, 0, 0.2]]
-    }) == -1
-};
-private _pos = [];
-private _best = 1e9;
+// Bodies lie low, so a dip, a bank or ground cover that leaves a standing man in view can hide one
+// (probe_reconphoto_ded4 and ded6). Lowest visibility, from the client's own eye, of the spots of the two bodies and a
+// little way round them, just above the ground. _this is the test place.
+private _lowCode =
+    "private _eye = eyePos player; "
+    + "private _pos = _this; "
+    + "selectMin ([[-12, 35], [-13, 34], [-11, 36], [-12, 37], [0, 40], [-1, 39], [1, 41], [0, 42]] apply { "
+        + "[player, 'VIEW'] checkVisibility [_eye, (AGLToASL (_pos vectorAdd [_x select 0, _x select 1, 0])) vectorAdd [0, 0, 0.2]] "
+    + "}) ";
+["disableUserInput true; true"] call _fnc_ask;
+private _places = [];
 {
     private _p = _x select 0;
     _p set [2, 0];
@@ -109,15 +119,37 @@ private _best = 1e9;
     if ((_p nearEntities [["CAManBase", "LandVehicle"], 100]) isNotEqualTo []) then { continue };
     // Fewest buildings and walls to hide, then fewest terrain objects of any kind.
     private _score = 1000 * count (nearestTerrainObjects [_p vectorAdd [0, 30, 0], ["HOUSE", "BUILDING", "WALL", "FENCE"], 70])
-        + count (nearestTerrainObjects [_p vectorAdd [0, 30, 0], _types, 70])
-        + ([500, 0] select ([_p] call _fnc_lowView));
-    if (_score < _best) then { _best = _score; _pos = _p };
+        + count (nearestTerrainObjects [_p vectorAdd [0, 30, 0], _types, 70]);
+    _places pushBack [_score, count _places, _p];
 } forEach (selectBestPlaces [getPosATL player, 3000, "meadow - houses - sea", 30, 60]);
-if (_pos isEqualTo []) exitWith { "FAIL: no dry place with a clear view north found near the player" call _log; "done" call _log };
-private _hidden = (nearestTerrainObjects [_pos vectorAdd [0, 30, 0], _types, 70]) select { !isObjectHidden _x };
-{ _x hideObjectGlobal true } forEach _hidden;
-format ["hid %1 terrain objects around the test place (%2 buildings or walls)", count _hidden, floor (_best / 1000)] call _log;
-format ["the ground leaves the bodies in view: %1", [_pos] call _fnc_lowView] call _log;
+if (_places isEqualTo []) exitWith { "FAIL: no dry place with a clear view north found near the player" call _log; "done" call _log };
+_places sort true;
+_places resize (20 min count _places);
+
+// The player looks at each place in turn until one shows the ground where the bodies will lie; otherwise the best one.
+private _pos = [];
+private _best = -1;
+private _hidden = [];
+private _fnc_hide = {
+    _hidden = (nearestTerrainObjects [_this vectorAdd [0, 30, 0], _types, 70]) select { !isObjectHidden _x };
+    { _x hideObjectGlobal true } forEach _hidden;
+};
+private _fnc_show = { { _x hideObjectGlobal false } forEach _hidden; _hidden = [] };
+{
+    private _p = _x select 2;
+    _p call _fnc_hide;
+    [format ["player setPosATL %1; player setDir 0; player switchCamera 'INTERNAL'; sleep 2; true", _p]] call _fnc_ask;
+    private _low = [_lowCode, _p] call _fnc_ask;
+    if (isNil "_low") then { _low = -1 };
+    format ["place %1 at %2: ground visibility %3", _forEachIndex + 1, _p, _low] call _log;
+    call _fnc_show;
+    if (_low > _best) then { _best = _low; _pos = _p };
+    if (_best >= 0.6) exitWith {};
+} forEach _places;
+if (_pos isEqualTo []) exitWith { "FAIL: no answer about any place from the client" call _log; "done" call _log };
+_pos call _fnc_hide;
+format ["hid %1 terrain objects around the test place", count _hidden] call _log;
+["control: the ground where the bodies lie is in view", _best >= 0.5, str _best] call _fnc_check;
 format ["open ground at %1 (grid %2)", _pos, [_pos] call RW_fnc_posToGrid] call _log;
 [format ["player setPosATL %1; player setDir 0; player switchCamera 'INTERNAL'; true", _pos]] call _fnc_ask;
 sleep 3;
@@ -214,6 +246,9 @@ format ["photo 1: %1 subjects not placed by the probe: %2", count _others, _othe
 // 5. Kill one, photo 3.
 (_men select 1) setDamage 1;
 sleep 4;
+private _bodyView = [_viewCode, netId (_men select 1)] call _fnc_ask;
+if (isNil "_bodyView") then { _bodyView = ["no answer"] };
+["control: the man killed for photo 3 is in frame and in view", (_bodyView select 0) isEqualTo true, str _bodyView] call _fnc_check;
 ["photo 3"] call _fnc_shoot;
 _photos = _roll get "photos";
 ["photo 3: a second photo", count _photos == 2, str count _photos] call _fnc_check;
@@ -288,5 +323,6 @@ if (!isNil "_turnIns" && {count _turnIns >= 2}) then {
 "export written to the server RPT (RW EXPORT, source admin)" call _log;
 
 { _x hideObjectGlobal false } forEach _hidden;
+["disableUserInput false; true"] call _fnc_ask;
 format ["summary: %1 of %2 checks failed", _fails, _checks] call _log;
 "done" call _log;

@@ -1,8 +1,11 @@
 /*
     Checks a photo _unit just took and sends what it shows to the server:
-    - the nearest Photograph target within its photo distance with part of it in frame and in clear view;
+    - the nearest Photograph target within its photo distance with part of it in frame and in clear view, or behind
+      no more than six plants. Without one, a target that failed only for its distance or for foliage is sent with
+      that reason, so the player can be told;
     - when recon photos are on, every enemy man, vehicle, static weapon, body or wreck in frame and in clear view
-      that is big enough in the picture to make out.
+      that is big enough in the picture to make out. Foliage is not forgiven here: nobody gets credit for men they
+      could not see.
     Runs on the photographer's machine, because only it knows the view the photo was taken through. Called by the
     SOG picture event handler from RW_fnc_phCamera.
 */
@@ -19,11 +22,15 @@ private _fnc_inFrame = {
         && {(_screen select 1) >= safeZoneY} && {(_screen select 1) <= safeZoneY + safeZoneH}
 };
 
-// The centre and the corners of the bounding box, in world (ASL) positions.
+// The centre and the corners of the bounding box, in world (ASL) positions. A _scale below 1 draws the corners in
+// towards the centre: the box's own corners are mostly in open air beside the object.
 private _fnc_boxPoints = {
-    (boundingBoxReal _this) params ["_min", "_max"];
-    private _object = _this;
-    private _points = [(_min vectorAdd _max) vectorMultiply 0.5];
+    params ["_object", ["_scale", 1]];
+    (boundingBoxReal _object) params ["_min", "_max"];
+    private _centre = (_min vectorAdd _max) vectorMultiply 0.5;
+    _min = _centre vectorAdd ((_min vectorDiff _centre) vectorMultiply _scale);
+    _max = _centre vectorAdd ((_max vectorDiff _centre) vectorMultiply _scale);
+    private _points = [_centre];
     {
         private _px = _x;
         {
@@ -43,8 +50,34 @@ private _fnc_seen = {
     }) != -1
 };
 
+// The largest screen extent of the bounding box, as a share of the screen height.
+private _fnc_screenSize = {
+    params ["_object"];
+    private _screen = ((_object call _fnc_boxPoints) apply { worldToScreen ASLToAGL _x }) select { _x isNotEqualTo [] };
+    if (count _screen < 2) exitWith { 0 };
+    private _xs = _screen apply { _x select 0 };
+    private _ys = _screen apply { _x select 1 };
+    (((selectMax _xs) - (selectMin _xs)) max ((selectMax _ys) - (selectMin _ys))) / safeZoneH
+};
+
 // ---------------------------------------------------------------- Photograph targets
+// A few leaves in the way can take the game's own visibility below 40% in a photo that looks fine to the player.
+// The limit suits the dense jungle most missions are played in.
+private _maxPlants = 6;
+
+// How many plants stand before a target: 0 when it is in clear view, otherwise the fewest on any line to a point in
+// frame, or -1 when it is out of frame or something other than plants hides it.
+private _fnc_plantsBefore = {
+    params ["_object"];
+    private _inner = [_object, 0.6] call _fnc_boxPoints;
+    if ([_object, (_object call _fnc_boxPoints) + _inner] call _fnc_seen) exitWith { 0 };
+    // A line without a plant on it was refused for something else, such as smoke, and that still counts.
+    private _counts = ((_inner select { _x call _fnc_inFrame }) apply { [_eye, _x, _unit, _object] call RW_fnc_phPlants }) select { _x > 0 };
+    if (_counts isEqualTo []) then { -1 } else { selectMin _counts }
+};
+
 private _target = objNull;
+private _miss = [];  // [target, "foliage" or "far"]: the one that came closest to counting, when none did
 if (count RW_photograph_classes > 0) then {
     private _range = 0;
     { _range = _range max _y } forEach RW_photograph_classes;
@@ -54,8 +87,25 @@ if (count RW_photograph_classes > 0) then {
         private _maxDistance = _x getVariable "RW_photograph";
         !isNil "_maxDistance" && {_unit distance _x <= _maxDistance}
     };
-    private _index = _candidates findIf { [_x, _x call _fnc_boxPoints] call _fnc_seen };
-    if (_index != -1) then { _target = _candidates select _index };
+    {
+        private _plants = _x call _fnc_plantsBefore;
+        if (_plants >= 0 && {_plants <= _maxPlants}) exitWith { _target = _x; _miss = [] };
+        if (_plants > _maxPlants && {_miss isEqualTo []}) then { _miss = [_x, "foliage"] };
+    } forEach _candidates;
+
+    // Too far away: only a target that is big enough in the picture to make out, and would have counted closer up.
+    if (isNull _target && {_miss isEqualTo []}) then {
+        private _minSize = (missionNamespace getVariable ["RW_photograph_recon", createHashMap]) getOrDefault ["minSize", 0.015];
+        private _far = (nearestObjects [_unit, keys RW_photograph_classes, _range + 500]) select {
+            private _maxDistance = _x getVariable "RW_photograph";
+            !isNil "_maxDistance" && {_unit distance _x > _maxDistance} && {([_x] call _fnc_screenSize) >= _minSize}
+        };
+        private _index = _far findIf {
+            private _plants = _x call _fnc_plantsBefore;
+            _plants >= 0 && {_plants <= _maxPlants}
+        };
+        if (_index != -1) then { _miss = [_far select _index, "far"] };
+    };
 };
 
 // ---------------------------------------------------------------- Recon subjects
@@ -97,15 +147,8 @@ if (!isNil "RW_photograph_recon") then {
         };
         if !([_object, _points] call _fnc_seen) then { _rejected set [0, (_rejected select 0) + 1]; continue };
 
-        // Too small to make out: the largest screen extent of the bounding box, as a share of the screen height.
-        private _screen = ((_object call _fnc_boxPoints) apply { worldToScreen ASLToAGL _x }) select { _x isNotEqualTo [] };
-        private _size = 0;
-        if (count _screen > 1) then {
-            private _xs = _screen apply { _x select 0 };
-            private _ys = _screen apply { _x select 1 };
-            _size = (((selectMax _xs) - (selectMin _xs)) max ((selectMax _ys) - (selectMin _ys))) / safeZoneH;
-        };
-        if (_size < _minSize) then { _rejected set [1, (_rejected select 1) + 1]; continue };
+        // Too small to make out.
+        if (([_object] call _fnc_screenSize) < _minSize) then { _rejected set [1, (_rejected select 1) + 1]; continue };
 
         if (count _subjects >= _maxSubjects) then { _rejected set [2, (_rejected select 2) + 1]; continue };
         _subjects pushBack _object;
@@ -142,11 +185,12 @@ if (isNull _target && {missionNamespace getVariable ["RW_photograph_debug", fals
             ((getPosASL _object) vectorDiff _eye) call _fnc_bearing,
             format ["%1/%2", _inFrame, count _points],
             (round (_bestView * 100)) / 100,
-            _screen apply { (round (_x * 100)) / 100 }
+            _screen apply { (round (_x * 100)) / 100 },
+            _object call _fnc_plantsBefore
         ];
     } forEach _nearby;
 
-    private _miss = [
+    private _report = [
         name _unit,
         mapGridPosition _unit,
         (round ((_camera distance _eye) * 10)) / 10,
@@ -157,18 +201,19 @@ if (isNull _target && {missionNamespace getVariable ["RW_photograph_debug", fals
         (round ((deg getObjectFOV _unit) * 10)) / 10,
         cameraOn == vehicle _unit,
         _rejected,
-        _targets
+        _targets,
+        _miss param [1, ""]
     ];
-    diag_log format ["RW Photograph miss (client): %1", _miss];
-    _miss remoteExec ["RW_fnc_phMiss", 2];
+    diag_log format ["RW Photograph miss (client): %1", _report];
+    _report remoteExec ["RW_fnc_phMiss", 2];
 };
 
 // Candidates left out still go to the server, which logs them in debug for tuning, and answers the player.
-if (isNull _target && {_subjects isEqualTo []} && {(_rejected select 0) + (_rejected select 1) + (_rejected select 2) == 0}) exitWith {
+if (isNull _target && {_miss isEqualTo []} && {_subjects isEqualTo []} && {(_rejected select 0) + (_rejected select 1) + (_rejected select 2) == 0}) exitWith {
     hint (["There is no objective in this photo.", "Nothing of note in this photo."] select (!isNil "RW_photograph_recon"));
 };
 
 private _view = getCameraViewDirection _unit;
 private _facing = ((_view select 0) atan2 (_view select 1) + 360) % 360;
 
-[_target, _unit, _subjects, round _facing, _rejected] remoteExec ["RW_fnc_phPhoto", 2];
+[_target, _unit, _subjects, round _facing, _rejected, _miss] remoteExec ["RW_fnc_phPhoto", 2];

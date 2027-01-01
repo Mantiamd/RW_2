@@ -1,7 +1,8 @@
 /*
     Accepts a photo taken by _unit: _target is the Photograph target it shows (objNull for none) and _subjects the
     recon subjects in it (see RW_fnc_phShot). _facing is the camera's compass direction, and _rejected the client's
-    counts of candidates left out, logged in debug.
+    counts of candidates left out, logged in debug. Without a target, _miss can hold one that failed only for its
+    distance or for foliage, as [target, "far" or "foliage"], and the player is told why.
     The photo goes on the newest tracked film roll the player carries. Without one, the photographer's machine is
     asked for a new roll, and photos taken while that roll is on its way go on it too. Only the first photo of a
     site counts for it, until the film holding it is lost: once no living player carries that roll, the site can be
@@ -13,19 +14,22 @@ params [
     ["_unit", objNull, [objNull]],
     ["_subjects", [], [[]]],
     ["_facing", 0, [0]],
-    ["_rejected", [], [[]]]
+    ["_rejected", [], [[]]],
+    ["_miss", [], [[]]]
 ];
 
 if (!isServer || {isNull _unit} || {!alive _unit}) exitWith {};
 
 private _notes = [];
 private _objective = createHashMap;  // empty: no objective in this photo
-if (!isNull _target) then {
-    private _site = _target getVariable "RW_photograph_objective";
+_miss params [["_missed", objNull, [objNull]], ["_reason", "", [""]]];
+private _shown = [_target, _missed] select (isNull _target);
+if (!isNull _shown) then {
+    private _site = _shown getVariable "RW_photograph_objective";
     if (isNil "_site") exitWith {};
     // The frame and line of sight need the photographer's view, so only the distance is checked again here. The
     // slack covers movement while the message travels.
-    if (_unit distance _target > ((_site get "settings") get "maxDistance") + 10) exitWith {};
+    if (!isNull _target && {_unit distance _target > ((_site get "settings") get "maxDistance") + 10}) exitWith {};
     private _film = _site get "film";
     if ((_site get "status") != "photographed" && {!(_film in ["", "pending"])}
         && {allPlayers findIf { alive _x && {_film in ([_x] call RW_fnc_phFilmIds)} } == -1}) then {
@@ -36,6 +40,9 @@ if (!isNull _target) then {
     };
     if ((_site get "status") == "photographed" || {(_site get "film") isNotEqualTo ""}) exitWith {
         _notes pushBack "This site has already been photographed.";
+    };
+    if (isNull _target) exitWith {
+        _notes pushBack (["There is too much foliage in front of the objective.", "The objective is too far away. Move closer."] select (_reason == "far"));
     };
     _objective = _site;
 };
