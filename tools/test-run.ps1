@@ -424,7 +424,29 @@ function Move-Screenshots([int]$settleSec) {
         catch { Write-Host "Could not move screenshot $($s.FullName) yet: $($_.Exception.Message)" }
     }
 }
+# True when a warning box is blocking the client, so CLOSE should be clicked now. $text is the client's RPT so far and
+# $state is kept between calls, with clicks = 0 at the start; the caller sets warns, clickedAt and clicks at a click.
+# A mod config warning at client start ("No entry 'bin\config.bin/CfgWeapons/ItemInfo.scope'") opens the box, and it
+# stops the join until someone clicks CLOSE; single player's -autotest suppresses it. Several warning lines make one box.
+# The box comes up right after the client writes "sessionID:", and nothing follows that line until it is closed. Before that
+# line the client is still loading and a click is wasted. In about half of the 319 client RPTs kept on 1 Jan 2027 no box
+# came up in spite of the warnings and the client wrote on 1 to 3 s later, so the caller asks again after 5 s and clicks
+# only when both answers are true. A client that never writes the line counts as blocked after 30 s without a new line.
+# One click per box, because a client idling on the menu doesn't write either, and repeated clicks walked one into Game
+# Options on a second PC (7 Dec 2026). A click can miss, for example when someone moves the mouse (the client of
+# probe_trailpatrol_0937a waited 253 s), so it is repeated when 30 s later the RPT still has nothing new. At most 3.
+function Test-WarningBox([string]$text, [hashtable]$state, [datetime]$now) {
+    if ($text.Length -ne $state.length) { $state.length = $text.Length; $state.grewAt = $now }
+    $warns = [regex]::Matches($text, "Warning Message:").Count
+    if ($warns -eq 0 -or $state.clicks -ge 3) { return $false }
+    # 25 and not 30, so a check that comes a moment early still counts.
+    $quiet = ($now - $state.grewAt).TotalSeconds -ge 25
+    if (-not $quiet -and $text -notmatch 'sessionID: [^\r\n]*\s*\z') { return $false }
+    if ($state.clicks -eq 0 -or $warns -gt $state.warns) { return $true }
+    return $state.grewAt -le $state.clickedAt -and ($now - $state.clickedAt).TotalSeconds -ge 25
+}
 # Clicks CLOSE on the client's modal warning box: it sits at the same share of the client area at any window size.
+# Returns "" when it clicked, otherwise why it didn't.
 function Close-ClientWarning($process) {
     if (-not ("RWTWin" -as [type])) {
         Add-Type @"
@@ -436,6 +458,7 @@ public class RWTWin {
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e);
     [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, int f, int e);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -445,23 +468,32 @@ public class RWTWin {
     }
     $process.Refresh()
     $h = $process.MainWindowHandle
-    if ($h -eq [IntPtr]::Zero) { return $false }
+    if ($h -eq [IntPtr]::Zero) { return "the client has no window yet" }
     # Windows lets a background process take the foreground only right after a key event, so an Alt tap goes first.
     [RWTWin]::ShowWindow($h, 9) | Out-Null
     [RWTWin]::keybd_event(0x12, 0, 0, 0); [RWTWin]::keybd_event(0x12, 0, 2, 0)
     [RWTWin]::SetForegroundWindow($h) | Out-Null
     Start-Sleep -Milliseconds 500
-    # Never click unless the client is the window in front, so nothing else on the desktop gets the click.
-    if ([RWTWin]::GetForegroundWindow() -ne $h) { return $false }
+    if ([RWTWin]::GetForegroundWindow() -ne $h) { return "couldn't bring the client window to the front" }
     $r = New-Object RWTWin+RECT
     [RWTWin]::GetClientRect($h, [ref]$r) | Out-Null
     $pt = New-Object RWTWin+POINT
     $pt.X = [int](($r.Right - $r.Left) * 0.33); $pt.Y = [int](($r.Bottom - $r.Top) * 0.455)
     [RWTWin]::ClientToScreen($h, [ref]$pt) | Out-Null
-    [RWTWin]::SetCursorPos($pt.X, $pt.Y) | Out-Null
-    Start-Sleep -Milliseconds 150
-    [RWTWin]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80; [RWTWin]::mouse_event(4, 0, 0, 0, 0)
-    return $true
+    # Someone using the mouse can pull the pointer off the button before the click, so it is put back a few times. Never
+    # click unless it is on the button and the client is still in front, so nothing else on the desktop gets the click.
+    $at = New-Object RWTWin+POINT
+    for ($try = 0; $try -lt 5; $try++) {
+        [RWTWin]::SetCursorPos($pt.X, $pt.Y) | Out-Null
+        Start-Sleep -Milliseconds 150
+        if ([RWTWin]::GetForegroundWindow() -ne $h) { return "the client window lost the front" }
+        [RWTWin]::GetCursorPos([ref]$at) | Out-Null
+        if ([math]::Abs($at.X - $pt.X) -le 3 -and [math]::Abs($at.Y - $pt.Y) -le 3) {
+            [RWTWin]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80; [RWTWin]::mouse_event(4, 0, 0, 0, 0)
+            return ""
+        }
+    }
+    return "the mouse is in use"
 }
 # A map scan keeps the game busy from the first seconds, so its start line can reach the RPT late.
 if ($Mode -eq "mapindex" -and -not $PSBoundParameters.ContainsKey("StartTimeoutMin")) { $StartTimeoutMin = 20 }
@@ -519,7 +551,7 @@ try {
             $clientProfiles = (New-Item -ItemType Directory -Path (Join-Path $runFolder "client2") -Force).FullName
             $clientArgs = @($clientArgs | ForEach-Object { $_.Replace("-profiles=$oldProfiles", "-profiles=$clientProfiles") })
             $client = $null; $rejoin = "closed"; $joinPattern = "RWT (PROBE) REJOIN joined ([^\r\n]*)"
-            $script:joined = $false; $script:warnsAtClick = 0; $script:closeClicks = 0; $script:cliSize = $null
+            $script:joined = $false; $script:warningBox = @{ clicks = 0 }
         }
         if ($rejoin -eq "closed" -and $text -match "RWT PROBE REJOIN open") { $rejoin = "open" }
         # The server's mission waits for a player; the client is started once it says so. A normal window: a
@@ -530,26 +562,25 @@ try {
         }
         if ($Dedicated -and $client) {
             $client.Refresh()
-            # A mod config warning at client start ("No entry 'bin\config.bin/CfgWeapons/ItemInfo.scope'") opens a
-            # modal box that blocks the join until someone clicks CLOSE; single player's -autotest suppresses it.
-            # While the client hasn't joined, its RPT has stopped growing (the box blocks it) and it holds more
-            # "Warning Message:" lines than when CLOSE was last clicked, CLOSE is clicked, only with the client's window
-            # in front, and at most 3 times a run. Once a box is closed the old lines stay in the RPT and a client idling
-            # on the menu also stops writing, so clicking on the old lines alone walked a client into Game Options on a
-            # second PC and it never joined (7 Dec 2026). Several warning lines at once make one box.
             if (-not $script:joined -and -not $client.HasExited) {
+                if ($null -eq $script:warningBox) { $script:warningBox = @{ clicks = 0 } }
                 $cliRpt = Get-ChildItem -LiteralPath $clientProfiles -Filter *.rpt -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-                $cliSize = if ($cliRpt) { $cliRpt.Length } else { -1 }
                 $cliText = if ($cliRpt) { Read-Rpt $cliRpt.FullName } else { $null }
-                $cliWarns = if ($cliText) { [regex]::Matches($cliText, "Warning Message:").Count } else { 0 }
-                if ($null -eq $script:warnsAtClick) { $script:warnsAtClick = 0; $script:closeClicks = 0 }
-                if ($cliWarns -gt $script:warnsAtClick -and $cliSize -eq $script:cliSize -and $script:closeClicks -lt 3) {
-                    if (Close-ClientWarning $client) {
-                        $script:warnsAtClick = $cliWarns; $script:closeClicks++
-                        Write-Host "Clicked CLOSE on a client warning box ($cliWarns warning lines, click $($script:closeClicks) of at most 3)."
-                    } else { Write-Host "Client warning box: couldn't bring the client window to the front, will retry." }
+                $boxUp = $cliText -and (Test-WarningBox $cliText $script:warningBox (Get-Date))
+                if ($boxUp) {
+                    Start-Sleep -Seconds 5
+                    $cliText = Read-Rpt $cliRpt.FullName
+                    $boxUp = $cliText -and (Test-WarningBox $cliText $script:warningBox (Get-Date))
+                    if ($cliText -and -not $boxUp) { Write-Host "No client warning box: the client went on by itself." }
                 }
-                $script:cliSize = $cliSize
+                if ($boxUp) {
+                    $notClicked = Close-ClientWarning $client
+                    if ($notClicked -eq "") {
+                        $script:warningBox.warns = [regex]::Matches($cliText, "Warning Message:").Count
+                        $script:warningBox.clickedAt = Get-Date; $script:warningBox.clicks++
+                        Write-Host "Clicked CLOSE on a client warning box ($($script:warningBox.warns) warning lines, click $($script:warningBox.clicks) of at most 3)."
+                    } else { Write-Host "Client warning box: $notClicked, will retry." }
+                }
             }
             if (-not $script:joined -and $text -match $joinPattern) { $script:joined = $true; Write-Host "Client joined as $($Matches[2])." }
             if ($client.HasExited) {
